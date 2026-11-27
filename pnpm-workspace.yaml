@@ -1,3 +1,15 @@
 allowBuilds:
+  esbuild: true
   sharp: false
   unrs-resolver: false
+permissions:
+  drizzle-kit:
+    skills: true
+skills:
+  dirs:
+    - .agent/skills
+    - .agents/skills
+    - .claude/skills
+    - .cursor/skills
+    - .gemini/skills
+    - .github/skills

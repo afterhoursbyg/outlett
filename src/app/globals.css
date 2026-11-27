@@ -1,26 +1,109 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Brand: change these values to retheme the complete application. */
+  --brand-50: oklch(0.97 0.018 237);
+  --brand-100: oklch(0.93 0.035 237);
+  --brand-200: oklch(0.87 0.065 237);
+  --brand-300: oklch(0.78 0.105 237);
+  --brand-400: oklch(0.68 0.145 237);
+  --brand-500: oklch(0.58 0.17 237);
+  --brand-600: oklch(0.5 0.17 237);
+  --brand-700: oklch(0.43 0.145 237);
+
+  /* shadcn semantic tokens */
+  --background: oklch(0.99 0.004 237);
+  --foreground: oklch(0.22 0.025 252);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand-500);
+  --primary-foreground: oklch(0.99 0.004 237);
+  --secondary: var(--brand-50);
+  --secondary-foreground: var(--brand-700);
+  --muted: oklch(0.96 0.008 245);
+  --muted-foreground: oklch(0.52 0.025 250);
+  --accent: var(--brand-100);
+  --accent-foreground: var(--brand-700);
+  --destructive: oklch(0.59 0.22 27);
+  --border: oklch(0.91 0.018 245);
+  --input: oklch(0.91 0.018 245);
+  --ring: var(--brand-400);
+  --radius: 0.75rem;
+
+  --chart-1: var(--brand-500);
+  --chart-2: oklch(0.65 0.14 190);
+  --chart-3: oklch(0.67 0.15 155);
+  --chart-4: oklch(0.72 0.16 80);
+  --chart-5: oklch(0.64 0.17 300);
+
+  --sidebar: oklch(0.98 0.01 237);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--brand-100);
+  --sidebar-accent-foreground: var(--brand-700);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
