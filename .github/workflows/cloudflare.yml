@@ -1,0 +1,132 @@
+name: Cloudflare Workers CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      worker:
+        description: Worker to deploy from main
+        required: true
+        type: choice
+        default: all
+        options: [all, dashboard, billing, captain, realtime]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('outlett-ci-pr-{0}', github.event.pull_request.number) || 'outlett-cloudflare-production' }}
+  queue: max
+
+env:
+  VITE_BILLING_URL: ${{ vars.VITE_BILLING_URL || 'https://billing.outlett.in' }}
+  VITE_CAPTAIN_URL: ${{ vars.VITE_CAPTAIN_URL || 'https://captain.outlett.in' }}
+  NEXT_TELEMETRY_DISABLED: '1'
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  verify-and-deploy:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Select Workers
+        id: selection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.worker }}
+        run: |
+          set -euo pipefail
+          all_workers='realtime dashboard billing captain'
+
+          case "$GITHUB_EVENT_NAME" in
+            workflow_dispatch)
+              case "$TARGET" in
+                all) workers="$all_workers" ;;
+                dashboard|billing|captain|realtime) workers="$TARGET" ;;
+                *) exit 1 ;;
+              esac
+              ;;
+            pull_request) workers="$all_workers" ;;
+            push)
+              # An interrupted or failed rollout may have deployed only part of a push.
+              previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cloudflare.yml/runs?branch=main&event=push&status=completed&per_page=1" \
+                --jq '.workflow_runs[0] | select(.conclusion == "success") | .head_sha')
+              if [[ -z "$previous" ]] || ! git merge-base --is-ancestor "$previous" "$GITHUB_SHA"; then
+                workers="$all_workers"
+              else
+                TURBO_SCM_BASE="$previous" TURBO_SCM_HEAD="$GITHUB_SHA" \
+                  pnpm exec turbo ls --affected --output=json > "$RUNNER_TEMP/outlett-affected.json"
+                workers=()
+                for worker in $all_workers; do
+                  if jq -e --arg name "@outlett/$worker" 'any(.packages.items[]; .name == $name)' "$RUNNER_TEMP/outlett-affected.json" > /dev/null ||
+                     { [[ "$worker" != realtime ]] && ! git diff --quiet "$previous" "$GITHUB_SHA" -- deploy/frontend-worker.mjs; }; then
+                    workers+=("$worker")
+                  fi
+                done
+                workers="${workers[*]}"
+              fi
+              ;;
+          esac
+
+          echo "workers=$workers" >> "$GITHUB_OUTPUT"
+          echo "Selected Workers: ${workers:-none}"
+
+      - name: Typecheck workspace
+        run: pnpm typecheck
+      - name: Test frontend Worker proxy
+        run: node --test deploy/frontend-worker.test.mjs
+      - name: Build API for CI
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/outlett_ci
+          BETTER_AUTH_SECRET: outlett-ci-build-placeholder-not-a-production-secret
+        run: pnpm --filter @outlett/api build
+
+      - name: Build and validate selected Workers
+        if: steps.selection.outputs.workers != ''
+        env:
+          WORKERS: ${{ steps.selection.outputs.workers }}
+        run: |
+          set -euo pipefail
+          for worker in $WORKERS; do
+            if [[ "$worker" != realtime ]]; then
+              pnpm --filter "@outlett/$worker" build
+            fi
+            pnpm --filter @outlett/realtime exec wrangler deploy \
+              --config "../$worker/wrangler.toml" --dry-run --outdir "$RUNNER_TEMP/outlett-$worker"
+          done
+
+      - name: Deploy selected Workers
+        if: github.event_name != 'pull_request' && steps.selection.outputs.workers != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKERS: ${{ steps.selection.outputs.workers }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]] &&
+             [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" != "$GITHUB_SHA" ]]; then
+            echo "::error::This rerun is for an older revision. Run the workflow manually from main instead."
+            exit 1
+          fi
+          : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN GitHub Actions secret}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID GitHub Actions secret}"
+          for worker in $WORKERS; do
+            pnpm run "deploy:$worker" --keep-vars
+          done

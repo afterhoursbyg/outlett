@@ -109,6 +109,22 @@ If a different runtime role is needed, grant it only the schema, table, sequence
 
 SQLite-backed Durable Objects and the existing WebSocket Hibernation API are compatible with Workers Free. Free limits apply across the account, including the 100,000 daily Worker requests and separate Durable Object limits. Static assets served directly do not use Worker request quota. API routes and service worker script requests do invoke Worker code. Watch Workers and Durable Object analytics during the test. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object pricing and limits](https://developers.cloudflare.com/durable-objects/platform/pricing/)
 
+### Enable GitHub Actions deployments
+
+1. In Cloudflare, open **My Profile → API Tokens → Create Token**. Create a custom token named `outlett-github-deploy` with **Account → Workers Scripts → Edit** and **Zone → Workers Routes → Edit** (shown as **Write** in some views). Scope the account permission to the account hosting Outlett and the zone permission to `outlett.in`. Copy the token when Cloudflare shows it. [Worker permissions](https://developers.cloudflare.com/workers/authorization/workers/)
+2. In Cloudflare **Workers & Pages**, copy the **Account ID** for that same account. In the GitHub repository, open **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Add `CLOUDFLARE_API_TOKEN` with the token value, then add `CLOUDFLARE_ACCOUNT_ID` with the account ID. The existing Worker secrets stay in Cloudflare. [Cloudflare GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+3. If the Billing or Captain public URL differs from the current domains, set `VITE_BILLING_URL` or `VITE_CAPTAIN_URL` under **Settings → Secrets and variables → Actions → Variables**. Otherwise the workflow uses `https://billing.outlett.in` and `https://captain.outlett.in`.
+4. Merge the workflow into `main`. Pull requests run checks and Wrangler dry runs. Pushes to `main` deploy the affected Workers after verification. The first automatic rollout checks and deploys all four. An automatic run after an unsuccessful rollout also deploys all four so a partially deployed release can recover.
+5. For a manual rollout, open **Actions → Cloudflare Workers CI/CD → Run workflow**, select the `main` branch, and choose one Worker or `all`. Automatic and manual rollouts share a production queue. Verify the result in the Actions run and under **Workers & Pages** in Cloudflare.
+
+The workflow runs on a standard GitHub-hosted Linux runner and uses the
+repository's included Actions minutes where applicable. Wrangler uses the
+existing custom domains and Durable Object configuration. The deploy step uses
+`--keep-vars` to retain dashboard-managed variables and Wrangler preserves
+existing secrets. The API build is a CI check only. Vercel still deploys the
+API, and database migrations, resets, and administrator bootstrap stay manual.
+
+
 ## 5. Smoke-test the online deployment
 
 1. Run `curl -i 'https://api.outlett.in/api/billing/home?mode=pos'` and the same request at `https://billing.outlett.in`. Expect JSON directing a signed-out user to `/sign-in`. The frontend response should include `Cache-Control: private, no-store`. Open a frontend deep link directly to verify the SPA fallback. An unknown `/api/*` route must return the API's error response.
