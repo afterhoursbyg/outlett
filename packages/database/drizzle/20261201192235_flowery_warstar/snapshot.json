@@ -1,0 +1,56 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1db0eba2-8c4f-4450-bf2a-c87cc65f9894",
+  "prevIds": [
+    "923910fe-0822-4493-a71b-b5d5d6c2e0ba"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outlets",
+        "type"
+      ],
+      "writes": [
+        "s|col|public.outlets.type",
+        "n|col|public.outlets.type",
+        "e|col|public.outlets.type"
+      ],
+      "reads": [
+        "n|tbl|public.outlets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "outlet_type"
+      ],
+      "writes": [
+        "s|enum|public.outlet_type",
+        "n|enum|public.outlet_type",
+        "e|enum|public.outlet_type",
+        "n|type|public.outlet_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"outlet_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlets\",\"type\"]"
+    }
+  ]
+}

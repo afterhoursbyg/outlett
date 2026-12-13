@@ -1,0 +1,1 @@
+ALTER TABLE "wastage_entries" ADD COLUMN "staff_request" boolean DEFAULT false NOT NULL;

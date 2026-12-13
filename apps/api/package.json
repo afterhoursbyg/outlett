@@ -1,0 +1,41 @@
+{
+  "name": "@outlett/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3003",
+    "build": "next build",
+    "start": "next start -p 3003",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
+    "db:seed": "tsx scripts/seed-demo.ts",
+    "db:seed:catalog": "tsx scripts/seed-catalog.ts"
+  },
+  "dependencies": {
+    "@outlett/core": "workspace:*",
+    "better-auth": "catalog:",
+    "dotenv": "catalog:",
+    "drizzle-orm": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:",
+    "@outlett/auth": "workspace:*",
+    "@outlett/validators": "workspace:*",
+    "@outlett/database": "workspace:*",
+    "@outlett/types": "workspace:*",
+    "pdf-lib": "catalog:"
+  },
+  "devDependencies": {
+    "@types/pg": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-next": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "tsx": "catalog:"
+  }
+}

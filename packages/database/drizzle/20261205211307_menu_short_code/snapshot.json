@@ -1,0 +1,97 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5a742c00-a27e-4069-95d8-6514790d1ac4",
+  "prevIds": [
+    "8ee3b56a-1661-4ee5-b7fb-bd0bb480da02"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "menu_items",
+        "short_code"
+      ],
+      "writes": [
+        "s|col|public.menu_items.short_code",
+        "n|col|public.menu_items.short_code",
+        "e|col|public.menu_items.short_code"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "menu_items",
+        "menu_items_sub_outlet_short_code_unique"
+      ],
+      "writes": [
+        "s|idx|public.menu_items_sub_outlet_short_code_unique",
+        "n|idx|public.menu_items_sub_outlet_short_code_unique",
+        "e|idx|public.menu_items_sub_outlet_short_code_unique",
+        "n|rel|public.menu_items_sub_outlet_short_code_unique"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|col|public.menu_items.sub_outlet_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "short_code",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_sub_outlet_short_code_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sub_outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"short_code\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"short_code\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

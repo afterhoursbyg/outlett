@@ -1,0 +1,13 @@
+{
+  "name": "@outlett/realtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "relay:dev": "wrangler dev",
+    "relay:deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.172.1"
+  }
+}

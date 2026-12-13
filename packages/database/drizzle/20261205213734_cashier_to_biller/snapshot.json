@@ -1,0 +1,51 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4511bf33-1337-4d6c-ac6c-e8c31c36f445",
+  "prevIds": [
+    "5a742c00-a27e-4069-95d8-6514790d1ac4"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "membership_role"
+      ],
+      "writes": [
+        "s|enum|public.membership_role",
+        "n|enum|public.membership_role",
+        "e|enum|public.membership_role",
+        "n|type|public.membership_role",
+        "s|colprop|public.memberships.role.type",
+        "s|colprop|public.memberships.role.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.memberships",
+        "n|sch|public",
+        "n|col|public.memberships.role"
+      ],
+      "sqlHash": "dbaf8b410950d9b9"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"membership_role\"]",
+      "set": {
+        "values": [
+          "OWNER",
+          "MANAGER",
+          "BILLER",
+          "WAITER",
+          "INVENTORY_MANAGER",
+          "ACCOUNTANT",
+          "STAFF"
+        ]
+      }
+    }
+  ]
+}

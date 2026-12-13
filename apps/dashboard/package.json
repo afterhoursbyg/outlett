@@ -1,0 +1,45 @@
+{
+  "name": "@outlett/dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 3000",
+    "lint": "eslint src vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@outlett/core": "workspace:*",
+    "@outlett/ui": "workspace:*",
+    "@hookform/resolvers": "catalog:",
+    "@tanstack/react-table": "catalog:",
+    "better-auth": "catalog:",
+    "date-fns": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "zod": "catalog:",
+    "react-router": "catalog:",
+    "@outlett/api-client": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "@outlett/types": "workspace:*",
+    "@outlett/auth": "workspace:*",
+    "@outlett/validators": "workspace:*",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "vite": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@types/qrcode": "^1.5.5"
+  },
+  "type": "module"
+}

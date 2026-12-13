@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c0796849-6c1e-48e7-bd1e-46155ebc8aa0",
+  "prevIds": [
+    "248a8537-fcec-4980-a29e-0d8267f21ac4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "menu_items",
+        "details"
+      ],
+      "writes": [
+        "s|col|public.menu_items.details",
+        "n|col|public.menu_items.details",
+        "e|col|public.menu_items.details"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sub_outlets",
+        "dine_in_qr_enabled"
+      ],
+      "writes": [
+        "s|col|public.sub_outlets.dine_in_qr_enabled",
+        "n|col|public.sub_outlets.dine_in_qr_enabled",
+        "e|col|public.sub_outlets.dine_in_qr_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "details",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "dine_in_qr_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

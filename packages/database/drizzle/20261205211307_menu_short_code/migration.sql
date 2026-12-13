@@ -1,0 +1,2 @@
+ALTER TABLE "menu_items" ADD COLUMN "short_code" varchar(20);--> statement-breakpoint
+CREATE UNIQUE INDEX "menu_items_sub_outlet_short_code_unique" ON "menu_items" ("sub_outlet_id",lower("short_code")) WHERE "short_code" is not null;

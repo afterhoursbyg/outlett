@@ -1,0 +1,23 @@
+{
+  "name": "@outlett/api-client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./router": "./src/router.tsx",
+    "./realtime": "./src/realtime.ts"
+  },
+  "dependencies": {
+    "react": "catalog:",
+    "react-router": "catalog:",
+    "@tanstack/react-query": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  }
+}

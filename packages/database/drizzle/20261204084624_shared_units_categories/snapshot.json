@@ -1,0 +1,253 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c77eb172-bc9e-4da8-9f57-1a6fa2cb155d",
+  "prevIds": [
+    "5c9e738d-0499-4989-8f5b-d9f75a9cb4dc"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "categories"
+      ],
+      "writes": [
+        "s|fk|public.categories.categories_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.categories.categories_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.categories.categories_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.categories.categories_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "e|col|public.categories.sub_outlet_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "units"
+      ],
+      "writes": [
+        "s|fk|public.units.units_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.units.units_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.units.units_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.units.units_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public",
+        "e|col|public.units.sub_outlet_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "categories",
+        "categories_sub_outlet_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.categories_sub_outlet_name_unique",
+        "n|idx|public.categories_sub_outlet_name_unique",
+        "e|idx|public.categories_sub_outlet_name_unique",
+        "n|rel|public.categories_sub_outlet_name_unique"
+      ],
+      "reads": [
+        "e|tbl|public.categories",
+        "n|sch|public",
+        "e|col|public.categories.sub_outlet_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "units",
+        "units_sub_outlet_symbol_unique"
+      ],
+      "writes": [
+        "s|idx|public.units_sub_outlet_symbol_unique",
+        "n|idx|public.units_sub_outlet_symbol_unique",
+        "e|idx|public.units_sub_outlet_symbol_unique",
+        "n|rel|public.units_sub_outlet_symbol_unique"
+      ],
+      "reads": [
+        "e|tbl|public.units",
+        "n|sch|public",
+        "e|col|public.units.sub_outlet_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "categories",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.categories.sub_outlet_id",
+        "n|col|public.categories.sub_outlet_id",
+        "e|col|public.categories.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "units",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.units.sub_outlet_id",
+        "n|col|public.units.sub_outlet_id",
+        "e|col|public.units.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "categories",
+        "categories_outlet_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.categories_outlet_name_unique",
+        "n|idx|public.categories_outlet_name_unique",
+        "e|idx|public.categories_outlet_name_unique",
+        "n|rel|public.categories_outlet_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.categories.outlet_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "units",
+        "units_outlet_symbol_unique"
+      ],
+      "writes": [
+        "s|idx|public.units_outlet_symbol_unique",
+        "n|idx|public.units_outlet_symbol_unique",
+        "e|idx|public.units_outlet_symbol_unique",
+        "n|rel|public.units_outlet_symbol_unique"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.units.outlet_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "categories_outlet_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "units_outlet_symbol_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"symbol\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"categories\",\"sub_outlet_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"units\",\"sub_outlet_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"categories_sub_outlet_name_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"units_sub_outlet_symbol_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"categories\",\"categories_sub_outlet_id_sub_outlets_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"units\",\"units_sub_outlet_id_sub_outlets_id_fkey\"]"
+    }
+  ]
+}

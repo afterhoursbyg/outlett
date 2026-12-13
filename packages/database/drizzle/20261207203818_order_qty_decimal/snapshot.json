@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "248a8537-fcec-4980-a29e-0d8267f21ac4",
+  "prevIds": [
+    "d1cf42e0-3e19-4179-80af-f85fa338232c"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "qty"
+      ],
+      "writes": [
+        "s|colprop|public.order_items.qty.type",
+        "s|colprop|public.order_items.qty.default"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.qty"
+      ],
+      "sqlHash": "6121214b7ab1598a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"order_items\",\"qty\"]",
+      "set": {
+        "type": "numeric(10,3)"
+      }
+    }
+  ]
+}

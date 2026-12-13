@@ -1,0 +1,183 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d1cf42e0-3e19-4179-80af-f85fa338232c",
+  "prevIds": [
+    "f165d3a2-fee9-4fd2-a778-c11b5d1e7edc"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "menu_items",
+        "tax_percent"
+      ],
+      "writes": [
+        "s|col|public.menu_items.tax_percent",
+        "n|col|public.menu_items.tax_percent",
+        "e|col|public.menu_items.tax_percent"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "tax_percent"
+      ],
+      "writes": [
+        "s|col|public.order_items.tax_percent",
+        "n|col|public.order_items.tax_percent",
+        "e|col|public.order_items.tax_percent"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "packing_charge"
+      ],
+      "writes": [
+        "s|col|public.orders.packing_charge",
+        "n|col|public.orders.packing_charge",
+        "e|col|public.orders.packing_charge"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "tax"
+      ],
+      "writes": [
+        "s|col|public.orders.tax",
+        "n|col|public.orders.tax",
+        "e|col|public.orders.tax"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "round_off"
+      ],
+      "writes": [
+        "s|col|public.orders.round_off",
+        "n|col|public.orders.round_off",
+        "e|col|public.orders.round_off"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "tax_percent",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_items",
+        "name": "tax_percent",
+        "type": "numeric(5,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "packing_charge",
+        "type": "numeric(14,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "tax",
+        "type": "numeric(14,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "round_off",
+        "type": "numeric(14,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

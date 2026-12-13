@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "295d3535-1ada-46d9-946e-6bb767cfc98f",
+  "prevIds": [
+    "63d55332-8f5f-492a-8a61-aae8ee809251"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outlet_settings",
+        "default_tax_pct"
+      ],
+      "writes": [
+        "s|col|public.outlet_settings.default_tax_pct",
+        "n|col|public.outlet_settings.default_tax_pct",
+        "e|col|public.outlet_settings.default_tax_pct"
+      ],
+      "reads": [
+        "n|tbl|public.outlet_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_lines",
+        "tax_pct"
+      ],
+      "writes": [
+        "s|col|public.purchase_lines.tax_pct",
+        "n|col|public.purchase_lines.tax_pct",
+        "e|col|public.purchase_lines.tax_pct"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchases",
+        "subtotal"
+      ],
+      "writes": [
+        "s|col|public.purchases.subtotal",
+        "n|col|public.purchases.subtotal",
+        "e|col|public.purchases.subtotal"
+      ],
+      "reads": [
+        "n|tbl|public.purchases",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchases",
+        "tax_total"
+      ],
+      "writes": [
+        "s|col|public.purchases.tax_total",
+        "n|col|public.purchases.tax_total",
+        "e|col|public.purchases.tax_total"
+      ],
+      "reads": [
+        "n|tbl|public.purchases",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_settings\",\"default_tax_pct\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchase_lines\",\"tax_pct\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchases\",\"subtotal\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchases\",\"tax_total\"]"
+    }
+  ]
+}

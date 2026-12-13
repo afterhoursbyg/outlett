@@ -1,0 +1,44 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@core/*": [
+        "../../packages/core/src/*"
+      ],
+      "@ui/*": [
+        "../../packages/ui/src/*"
+      ],
+      "@outlett/types/*": [
+        "../../packages/types/src/*"
+      ],
+      "@outlett/auth/*": [
+        "../../packages/auth/src/*"
+      ],
+      "@outlett/validators/*": [
+        "../../packages/validators/src/*"
+      ],
+      "@outlett/database": [
+        "../../packages/database/src/index.ts"
+      ],
+      "@outlett/database/*": [
+        "../../packages/database/src/*"
+      ],
+      "@outlett/services/*": [
+        "../../apps/api/src/server/services/*"
+      ]
+    },
+    "types": [
+      "vite/client"
+    ]
+  },
+  "include": [
+    "src",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f165d3a2-fee9-4fd2-a778-c11b5d1e7edc",
+  "prevIds": [
+    "f40ec2c0-ab3c-40d5-9743-3726ddaf2c43"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "menu_categories",
+        "position"
+      ],
+      "writes": [
+        "s|col|public.menu_categories.position",
+        "n|col|public.menu_categories.position",
+        "e|col|public.menu_categories.position"
+      ],
+      "reads": [
+        "n|tbl|public.menu_categories",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "menu_items",
+        "position"
+      ],
+      "writes": [
+        "s|col|public.menu_items.position",
+        "n|col|public.menu_items.position",
+        "e|col|public.menu_items.position"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_categories",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "58f88eba-8880-4a3c-bbf0-ee673fce08c5",
+  "prevIds": [
+    "05279e88-8a6b-48a5-80de-91c44ca45cca"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "outlets"
+      ],
+      "writes": [
+        "s|ck|public.outlets.outlets_code_digits",
+        "n|ck|public.outlets.outlets_code_digits",
+        "e|ck|public.outlets.outlets_code_digits",
+        "n|con|public.outlets.outlets_code_digits"
+      ],
+      "reads": [
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.outlets.outlet_code"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outlets",
+        "name": "outlets_code_digits",
+        "value": "\"outlet_code\" ~ '^[0-9]{4,10}$'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

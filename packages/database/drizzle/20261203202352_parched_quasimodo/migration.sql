@@ -1,0 +1,1 @@
+ALTER TYPE "salary_request_kind" ADD VALUE 'ADVANCE_ADD' BEFORE 'ADVANCE_EDIT';

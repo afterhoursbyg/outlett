@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e50c2dd6-5c92-49cd-bfab-3d4647db3006",
+  "prevIds": [
+    "48b228d8-ad3a-4351-af9c-ac734d3dfc4b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "wastage_entries",
+        "staff_request"
+      ],
+      "writes": [
+        "s|col|public.wastage_entries.staff_request",
+        "n|col|public.wastage_entries.staff_request",
+        "e|col|public.wastage_entries.staff_request"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "wastage_entries",
+        "name": "staff_request",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

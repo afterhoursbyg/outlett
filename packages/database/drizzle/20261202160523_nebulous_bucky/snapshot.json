@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dd52f146-0086-4f42-9120-98003440039b",
+  "prevIds": [
+    "45831c90-b85e-453f-b78e-c4631327b793"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchases"
+      ],
+      "writes": [
+        "s|fk|public.purchases.purchases_supplier_id_suppliers_id_fkey",
+        "n|fk|public.purchases.purchases_supplier_id_suppliers_id_fkey",
+        "e|fk|public.purchases.purchases_supplier_id_suppliers_id_fkey",
+        "n|con|public.purchases.purchases_supplier_id_suppliers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.purchases",
+        "n|sch|public",
+        "e|col|public.purchases.supplier_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_lines",
+        "supplier_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_lines.supplier_id",
+        "n|col|public.purchase_lines.supplier_id",
+        "e|col|public.purchase_lines.supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchases",
+        "supplier_id"
+      ],
+      "writes": [
+        "s|col|public.purchases.supplier_id",
+        "n|col|public.purchases.supplier_id",
+        "e|col|public.purchases.supplier_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchases",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_lines"
+      ],
+      "writes": [
+        "s|fk|public.purchase_lines.purchase_lines_supplier_id_suppliers_id_fkey",
+        "n|fk|public.purchase_lines.purchase_lines_supplier_id_suppliers_id_fkey",
+        "e|fk|public.purchase_lines.purchase_lines_supplier_id_suppliers_id_fkey",
+        "n|con|public.purchase_lines.purchase_lines_supplier_id_suppliers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_lines",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.purchase_lines.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_lines",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_lines",
+        "name": "purchase_lines_supplier_id_suppliers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchases\",\"supplier_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"purchases\",\"purchases_supplier_id_suppliers_id_fkey\"]"
+    }
+  ]
+}

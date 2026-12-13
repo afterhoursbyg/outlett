@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "../../../ui/src/theme.css";
+
+/* Shared components live outside this app: tell Tailwind to scan them too. */
+@source "../../../ui/src";
+@source "..";
+
+/* Corners one step tighter than the dashboard: every button, card, input and dialog follows these. */
+:root { --radius: 0.5rem; }
+@theme { --radius-2xl: 0.875rem; }
+
+:root[data-theme="dark"] {
+  --background: #15181d;
+  --foreground: #f1f4f8;
+  --card: #1e2229;
+  --popover: #252a32;
+  --primary: var(--brand-300);
+  --primary-foreground: #0b1924;
+  --secondary: #202e3a;
+  --secondary-foreground: #d8e9f5;
+  --muted: #282d35;
+  --muted-foreground: #aeb9c6;
+  --accent: #253647;
+  --accent-foreground: #dfedfa;
+  --destructive: #c93642;
+  --border: #3b434e;
+  --input: #606c7c;
+  --ring: var(--brand-300);
+  color-scheme: dark;
+}
+
+/* Printing a bill or KOT: only the receipt goes to the printer, sized for an 80 mm roll, in Courier New. */
+.receipt { display: none; }
+@media print {
+  @page { margin: 4mm; }
+  :root[data-theme="dark"] { color-scheme: light; }
+  body { background: #fff; }
+  body * { visibility: hidden; }
+  .receipt, .receipt * { visibility: visible; }
+  .receipt { display: block; position: absolute; inset: 0 auto auto 0; width: 72mm; color: #000; color-scheme: light; font-size: 12px; line-height: 1.15; font-family: "Courier New", Courier, "Liberation Mono", monospace; }
+  .receipt p { margin-top: 0; margin-bottom: 0; }
+}
+
+/* Horizontal strips (tabs, category chips) scroll by swipe or wheel without drawing a scrollbar. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

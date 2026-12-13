@@ -1,0 +1,114 @@
+import { setDineInQr } from "@outlett/services/dine-in-menu";
+import { z } from "zod";
+
+import { ServiceError } from "@outlett/auth/context";
+import { requireOutletContext } from "../../session";
+import { createMenuCategory, createMenuItem, deleteMenuCategory, deleteMenuItem, renameMenuCategory, reorderMenu, saveRecipe, setMenuItemActive, updateMenuItem } from "@outlett/services/menu";
+import { menuCategorySchema, menuItemSchema, recipeSchema } from "@outlett/validators/inventory";
+
+import type { ActionState } from "./inventory-state";
+
+async function run(fn: () => Promise<string>): Promise<ActionState> {
+  try {
+    const message = await fn();
+    return { ok: true, message, at: Date.now() };
+  } catch (error) {
+    if (error instanceof ServiceError) return { ok: false, message: error.message, at: Date.now() };
+    console.error(error);
+    return { ok: false, message: "Something went wrong. Nothing was saved.", at: Date.now() };
+  }
+}
+
+const invalid = (message?: string): ActionState => ({ ok: false, message: message ?? "Check the form and try again.", at: Date.now() });
+
+export async function createMenuItemAction(outletSlug: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = menuItemSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(async () => {
+    await createMenuItem(ctx, parsed.data);
+    return `${parsed.data.name} added to the menu.`;
+  });
+}
+
+export async function updateMenuItemAction(outletSlug: string, menuItemId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = menuItemSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(async () => {
+    await updateMenuItem(ctx, menuItemId, parsed.data);
+    return `${parsed.data.name} saved.`;
+  });
+}
+
+export async function toggleMenuItemAction(outletSlug: string, menuItemId: string, active: boolean): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  return run(async () => {
+    const name = await setMenuItemActive(ctx, menuItemId, active);
+    return active ? `${name} is back on the menu.` : `${name} taken off the menu.`;
+  });
+}
+
+export async function deleteMenuItemAction(outletSlug: string, menuItemId: string): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  return run(async () => {
+    const name = await deleteMenuItem(ctx, menuItemId);
+    return `${name} deleted.`;
+  });
+}
+
+export async function saveRecipeAction(outletSlug: string, menuItemId: string, lines: { itemId: string; qty: string }[]): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = recipeSchema.safeParse({ lines });
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(async () => {
+    const r = await saveRecipe(ctx, menuItemId, parsed.data);
+    return r.lines ? `Recipe for ${r.name} saved (${r.lines} ingredient${r.lines === 1 ? "" : "s"}).` : `Recipe for ${r.name} cleared.`;
+  });
+}
+
+export async function createMenuCategoryAction(outletSlug: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = menuCategorySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(async () => {
+    await createMenuCategory(ctx, parsed.data.name);
+    return `${parsed.data.name} added.`;
+  });
+}
+
+export async function renameMenuCategoryAction(outletSlug: string, id: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = menuCategorySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(async () => {
+    await renameMenuCategory(ctx, id, parsed.data.name);
+    return `Renamed to ${parsed.data.name}.`;
+  });
+}
+
+export async function deleteMenuCategoryAction(outletSlug: string, id: string): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  return run(async () => `${await deleteMenuCategory(ctx, id)} deleted. Its menu items are now uncategorised.`);
+}
+
+const orderSchema = z.array(z.uuid()).min(1).max(5000);
+
+/** Saves the drag-and-drop order of menu items or categories; the billing app follows it. */
+export async function reorderMenuAction(outletSlug: string, kind: "items" | "categories", ids: string[]): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = orderSchema.safeParse(ids);
+  if (!parsed.success || (kind !== "items" && kind !== "categories")) return invalid("Could not save the order. Refresh and try again.");
+  return run(async () => {
+    await reorderMenu(ctx, kind, parsed.data);
+    return "Order saved.";
+  });
+}
+
+export async function setDineInQrAction(outletSlug: string, enabled: boolean) {
+  const { ctx } = await requireOutletContext(outletSlug);
+  return run(async () => {
+    await setDineInQr(ctx, enabled);
+    return enabled ? "Dine-in QR is on." : "Dine-in QR is off.";
+  });
+}

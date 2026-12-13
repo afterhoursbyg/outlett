@@ -1,0 +1,111 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "51ab519a-0f22-470d-a48a-9b0637982494",
+  "prevIds": [
+    "84e95a08-ac2c-4593-9708-c37fa0fb705f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "item_kind"
+      ],
+      "writes": [
+        "s|enum|public.item_kind",
+        "n|enum|public.item_kind",
+        "e|enum|public.item_kind",
+        "n|type|public.item_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.items.kind",
+        "n|col|public.items.kind",
+        "e|col|public.items.kind"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|enum|public.item_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sub_outlets",
+        "product_stock_enabled"
+      ],
+      "writes": [
+        "s|col|public.sub_outlets.product_stock_enabled",
+        "n|col|public.sub_outlets.product_stock_enabled",
+        "e|col|public.sub_outlets.product_stock_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "item_kind",
+        "values": [
+          "RAW_MATERIAL",
+          "PRODUCT"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "kind",
+        "type": "item_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'RAW_MATERIAL'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "product_stock_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

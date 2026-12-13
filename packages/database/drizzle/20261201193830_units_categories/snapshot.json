@@ -1,0 +1,1473 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c8ae5306-f7d1-498c-b44a-efef3b3a5e46",
+  "prevIds": [
+    "1db0eba2-8c4f-4450-bf2a-c87cc65f9894"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "categories"
+      ],
+      "writes": [
+        "s|tbl|public.categories",
+        "n|tbl|public.categories",
+        "e|tbl|public.categories",
+        "n|rel|public.categories",
+        "n|type|public.categories",
+        "n|rel|public.categories_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_conversions"
+      ],
+      "writes": [
+        "s|tbl|public.unit_conversions",
+        "n|tbl|public.unit_conversions",
+        "e|tbl|public.unit_conversions",
+        "n|rel|public.unit_conversions",
+        "n|type|public.unit_conversions",
+        "n|rel|public.unit_conversions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "units"
+      ],
+      "writes": [
+        "s|tbl|public.units",
+        "n|tbl|public.units",
+        "e|tbl|public.units",
+        "n|rel|public.units",
+        "n|type|public.units",
+        "n|rel|public.units_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_lines"
+      ],
+      "writes": [
+        "s|fk|public.purchase_lines.purchase_lines_item_unit_id_item_units_id_fkey",
+        "n|fk|public.purchase_lines.purchase_lines_item_unit_id_item_units_id_fkey",
+        "e|fk|public.purchase_lines.purchase_lines_item_unit_id_item_units_id_fkey",
+        "n|con|public.purchase_lines.purchase_lines_item_unit_id_item_units_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_lines",
+        "n|sch|public",
+        "e|col|public.purchase_lines.item_unit_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_units"
+      ],
+      "writes": [
+        "s|tbl|public.item_units",
+        "n|tbl|public.item_units",
+        "e|tbl|public.item_units",
+        "n|rel|public.item_units",
+        "n|type|public.item_units"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "category_id"
+      ],
+      "writes": [
+        "s|col|public.items.category_id",
+        "n|col|public.items.category_id",
+        "e|col|public.items.category_id"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "base_unit_id"
+      ],
+      "writes": [
+        "s|col|public.items.base_unit_id",
+        "n|col|public.items.base_unit_id",
+        "e|col|public.items.base_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_lines",
+        "unit_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_lines.unit_id",
+        "n|col|public.purchase_lines.unit_id",
+        "e|col|public.purchase_lines.unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "wastage_entries",
+        "entered_qty"
+      ],
+      "writes": [
+        "s|col|public.wastage_entries.entered_qty",
+        "n|col|public.wastage_entries.entered_qty",
+        "e|col|public.wastage_entries.entered_qty"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "wastage_entries",
+        "unit_id"
+      ],
+      "writes": [
+        "s|col|public.wastage_entries.unit_id",
+        "n|col|public.wastage_entries.unit_id",
+        "e|col|public.wastage_entries.unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "category"
+      ],
+      "writes": [
+        "s|col|public.items.category",
+        "n|col|public.items.category",
+        "e|col|public.items.category"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "base_unit"
+      ],
+      "writes": [
+        "s|col|public.items.base_unit",
+        "n|col|public.items.base_unit",
+        "e|col|public.items.base_unit"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_lines",
+        "item_unit_id"
+      ],
+      "writes": [
+        "s|col|public.purchase_lines.item_unit_id",
+        "n|col|public.purchase_lines.item_unit_id",
+        "e|col|public.purchase_lines.item_unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "categories",
+        "categories_outlet_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.categories_outlet_name_unique",
+        "n|idx|public.categories_outlet_name_unique",
+        "e|idx|public.categories_outlet_name_unique",
+        "n|rel|public.categories_outlet_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.categories.outlet_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "unit_conversions",
+        "unit_conversions_pair_unique"
+      ],
+      "writes": [
+        "s|idx|public.unit_conversions_pair_unique",
+        "n|idx|public.unit_conversions_pair_unique",
+        "e|idx|public.unit_conversions_pair_unique",
+        "n|rel|public.unit_conversions_pair_unique"
+      ],
+      "reads": [
+        "n|tbl|public.unit_conversions",
+        "n|sch|public",
+        "n|col|public.unit_conversions.outlet_id",
+        "n|col|public.unit_conversions.from_unit_id",
+        "n|col|public.unit_conversions.to_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "units",
+        "units_outlet_symbol_unique"
+      ],
+      "writes": [
+        "s|idx|public.units_outlet_symbol_unique",
+        "n|idx|public.units_outlet_symbol_unique",
+        "e|idx|public.units_outlet_symbol_unique",
+        "n|rel|public.units_outlet_symbol_unique"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.units.outlet_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "categories"
+      ],
+      "writes": [
+        "s|fk|public.categories.categories_outlet_id_outlets_id_fkey",
+        "n|fk|public.categories.categories_outlet_id_outlets_id_fkey",
+        "e|fk|public.categories.categories_outlet_id_outlets_id_fkey",
+        "n|con|public.categories.categories_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.categories.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "categories"
+      ],
+      "writes": [
+        "s|fk|public.categories.categories_created_by_users_id_fkey",
+        "n|fk|public.categories.categories_created_by_users_id_fkey",
+        "e|fk|public.categories.categories_created_by_users_id_fkey",
+        "n|con|public.categories.categories_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.categories.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_category_id_categories_id_fkey",
+        "n|fk|public.items.items_category_id_categories_id_fkey",
+        "e|fk|public.items.items_category_id_categories_id_fkey",
+        "n|con|public.items.items_category_id_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.items.category_id",
+        "n|col|public.categories.id",
+        "e|uniqueness|public.categories.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_base_unit_id_units_id_fkey",
+        "n|fk|public.items.items_base_unit_id_units_id_fkey",
+        "e|fk|public.items.items_base_unit_id_units_id_fkey",
+        "n|con|public.items.items_base_unit_id_units_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.items.base_unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchase_lines"
+      ],
+      "writes": [
+        "s|fk|public.purchase_lines.purchase_lines_unit_id_units_id_fkey",
+        "n|fk|public.purchase_lines.purchase_lines_unit_id_units_id_fkey",
+        "e|fk|public.purchase_lines.purchase_lines_unit_id_units_id_fkey",
+        "n|con|public.purchase_lines.purchase_lines_unit_id_units_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_lines",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.purchase_lines.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_conversions"
+      ],
+      "writes": [
+        "s|fk|public.unit_conversions.unit_conversions_outlet_id_outlets_id_fkey",
+        "n|fk|public.unit_conversions.unit_conversions_outlet_id_outlets_id_fkey",
+        "e|fk|public.unit_conversions.unit_conversions_outlet_id_outlets_id_fkey",
+        "n|con|public.unit_conversions.unit_conversions_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.unit_conversions",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.unit_conversions.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_conversions"
+      ],
+      "writes": [
+        "s|fk|public.unit_conversions.unit_conversions_from_unit_id_units_id_fkey",
+        "n|fk|public.unit_conversions.unit_conversions_from_unit_id_units_id_fkey",
+        "e|fk|public.unit_conversions.unit_conversions_from_unit_id_units_id_fkey",
+        "n|con|public.unit_conversions.unit_conversions_from_unit_id_units_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.unit_conversions",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.unit_conversions.from_unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_conversions"
+      ],
+      "writes": [
+        "s|fk|public.unit_conversions.unit_conversions_to_unit_id_units_id_fkey",
+        "n|fk|public.unit_conversions.unit_conversions_to_unit_id_units_id_fkey",
+        "e|fk|public.unit_conversions.unit_conversions_to_unit_id_units_id_fkey",
+        "n|con|public.unit_conversions.unit_conversions_to_unit_id_units_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.unit_conversions",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.unit_conversions.to_unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_conversions"
+      ],
+      "writes": [
+        "s|fk|public.unit_conversions.unit_conversions_created_by_users_id_fkey",
+        "n|fk|public.unit_conversions.unit_conversions_created_by_users_id_fkey",
+        "e|fk|public.unit_conversions.unit_conversions_created_by_users_id_fkey",
+        "n|con|public.unit_conversions.unit_conversions_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.unit_conversions",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.unit_conversions.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "units"
+      ],
+      "writes": [
+        "s|fk|public.units.units_outlet_id_outlets_id_fkey",
+        "n|fk|public.units.units_outlet_id_outlets_id_fkey",
+        "e|fk|public.units.units_outlet_id_outlets_id_fkey",
+        "n|con|public.units.units_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.units.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "units"
+      ],
+      "writes": [
+        "s|fk|public.units.units_created_by_users_id_fkey",
+        "n|fk|public.units.units_created_by_users_id_fkey",
+        "e|fk|public.units.units_created_by_users_id_fkey",
+        "n|con|public.units.units_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.units.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "wastage_entries"
+      ],
+      "writes": [
+        "s|fk|public.wastage_entries.wastage_entries_unit_id_units_id_fkey",
+        "n|fk|public.wastage_entries.wastage_entries_unit_id_units_id_fkey",
+        "e|fk|public.wastage_entries.wastage_entries_unit_id_units_id_fkey",
+        "n|con|public.wastage_entries.wastage_entries_unit_id_units_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public",
+        "n|tbl|public.units",
+        "n|sch|public",
+        "n|col|public.wastage_entries.unit_id",
+        "n|col|public.units.id",
+        "e|uniqueness|public.units.id"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "base_unit"
+      ],
+      "writes": [
+        "s|enum|public.base_unit",
+        "n|enum|public.base_unit",
+        "e|enum|public.base_unit",
+        "n|type|public.base_unit"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "categories",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "unit_conversions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "category_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "base_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_lines",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "from_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "to_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "factor",
+        "type": "numeric(18,6)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "name",
+        "type": "varchar(60)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "symbol",
+        "type": "varchar(12)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "wastage_entries",
+        "name": "entered_qty",
+        "type": "numeric(14,3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "wastage_entries",
+        "name": "unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "categories_outlet_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "unit_conversions_pair_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "from_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "to_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "units_outlet_symbol_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"symbol\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "categories_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "categories_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_category_id_categories_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "category_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "categories",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "items_base_unit_id_units_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "base_unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchase_lines",
+        "name": "purchase_lines_unit_id_units_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "unit_conversions_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "unit_conversions_from_unit_id_units_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "from_unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "unit_conversions_to_unit_id_units_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "to_unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "unit_conversions_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "units_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "units_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "wastage_entries",
+        "name": "wastage_entries_unit_id_units_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "unit_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "categories_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "unit_conversions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "units",
+        "name": "units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "unit_conversions_factor_positive",
+        "value": "\"factor\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "unit_conversions",
+        "name": "unit_conversions_different_units",
+        "value": "\"from_unit_id\" <> \"to_unit_id\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"item_units\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"base_unit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_units\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_units\",\"outlet_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_units\",\"item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_units\",\"unit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_units\",\"factor_to_base\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_units\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_units\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"items\",\"category\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"items\",\"base_unit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchase_lines\",\"item_unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"item_units_item_unit_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"item_units\",\"item_units_outlet_id_outlets_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"item_units\",\"item_units_item_id_items_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"item_units\",\"item_units_created_by_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"purchase_lines\",\"purchase_lines_item_unit_id_item_units_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"item_units\",\"item_units_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"item_units\",\"item_units_factor_positive\"]"
+    }
+  ]
+}

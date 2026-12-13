@@ -1,0 +1,231 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cf7c090f-8a72-4b81-9ec8-10895c5c19bc",
+  "prevIds": [
+    "e97d0a2a-8ef0-41f8-805a-ad0af1424056"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_lots"
+      ],
+      "writes": [
+        "s|tbl|public.stock_lots",
+        "n|tbl|public.stock_lots",
+        "e|tbl|public.stock_lots",
+        "n|rel|public.stock_lots",
+        "n|type|public.stock_lots"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "reorder_level"
+      ],
+      "writes": [
+        "s|col|public.items.reorder_level",
+        "n|col|public.items.reorder_level",
+        "s|col|public.items.low_stock_alert",
+        "n|col|public.items.low_stock_alert"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "alert_qty"
+      ],
+      "writes": [
+        "s|col|public.items.alert_qty",
+        "n|col|public.items.alert_qty",
+        "e|col|public.items.alert_qty"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "track_expiry"
+      ],
+      "writes": [
+        "s|col|public.items.track_expiry",
+        "n|col|public.items.track_expiry",
+        "e|col|public.items.track_expiry"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "expiry_alert_days"
+      ],
+      "writes": [
+        "s|col|public.items.expiry_alert_days",
+        "n|col|public.items.expiry_alert_days",
+        "e|col|public.items.expiry_alert_days"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchase_lines",
+        "expiry_date"
+      ],
+      "writes": [
+        "s|col|public.purchase_lines.expiry_date",
+        "n|col|public.purchase_lines.expiry_date",
+        "e|col|public.purchase_lines.expiry_date"
+      ],
+      "reads": [
+        "n|tbl|public.purchase_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "expiry_date"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.expiry_date",
+        "n|col|public.transfer_lines.expiry_date",
+        "e|col|public.transfer_lines.expiry_date"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"items\",\"reorder_level\"]",
+      "set": {
+        "name": "low_stock_alert"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"stock_lots\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"items\",\"alert_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"items\",\"track_expiry\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"items\",\"expiry_alert_days\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"purchase_lines\",\"expiry_date\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"outlet_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"source_type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"source_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"original_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"expiry_date\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"unit_cost\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stock_lots\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfer_lines\",\"expiry_date\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"stock_lots_expiry_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_lots\",\"stock_lots_outlet_id_outlets_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_lots\",\"stock_lots_item_id_items_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"stock_lots\",\"stock_lots_created_by_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"stock_lots\",\"stock_lots_pkey\"]"
+    }
+  ]
+}

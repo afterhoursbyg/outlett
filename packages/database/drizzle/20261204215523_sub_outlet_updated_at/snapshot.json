@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "71717288-dd7c-4876-9552-15d4c4b88b50",
+  "prevIds": [
+    "21154668-082d-4a3c-a241-164ee181dda8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sub_outlets",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.sub_outlets.updated_at",
+        "n|col|public.sub_outlets.updated_at",
+        "e|col|public.sub_outlets.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "be09f17e-282f-4a26-ba10-31bf8d4f4edd",
+  "prevIds": [
+    "656307f1-61b9-4499-9acf-391a3d050931"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "membership_role"
+      ],
+      "writes": [
+        "s|enum|public.membership_role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "memberships",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.memberships.sub_outlet_id",
+        "n|col|public.memberships.sub_outlet_id",
+        "e|col|public.memberships.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.memberships",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "memberships"
+      ],
+      "writes": [
+        "s|fk|public.memberships.memberships_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.memberships.memberships_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.memberships.memberships_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.memberships.memberships_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.memberships",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.memberships.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "memberships",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "memberships",
+        "name": "memberships_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"membership_role\"]",
+      "set": {
+        "values": [
+          "OWNER",
+          "MANAGER",
+          "CASHIER",
+          "WAITER",
+          "INVENTORY_MANAGER",
+          "ACCOUNTANT",
+          "STAFF"
+        ]
+      }
+    }
+  ]
+}

@@ -1,4 +1,49 @@
+packages:
+  - apps/*
+  - packages/*
+# One place for every dependency version; packages refer to these with "catalog:".
+catalog:
+  "@better-auth/drizzle-adapter": "^1.7.28"
+  "@hookform/resolvers": "^7.0.9"
+  "@radix-ui/react-slot": "^1.5.0"
+  "@radix-ui/react-tooltip": "^1.4.1"
+  "@tailwindcss/turbopack": "4.3.3"
+  "@tanstack/react-query": "^5.108.6"
+  "@tanstack/react-table": "^9.3.1"
+  "@types/node": "^20"
+  "@types/pg": "^8.23.1"
+  "@types/react": "^19"
+  "@types/react-dom": "^19"
+  "better-auth": "^1.7.28"
+  "class-variance-authority": "^0.7.1"
+  "clsx": "^2.1.1"
+  "date-fns": "^4.4.0"
+  "dotenv": "^18.0.10"
+  "drizzle-kit": "1.0.0-rc.6"
+  "drizzle-orm": "1.0.0-rc.6"
+  "eslint": "^9"
+  "eslint-plugin-react-hooks": "7.1.1"
+  "typescript-eslint": "8.74.0"
+  "eslint-config-next": "16.4.6"
+  "lucide-react": "^1.81.0"
+  "next": "16.4.6"
+  "pdf-lib": "^1.17.1"
+  "pg": "^8.23.1"
+  "react": "19.3.1"
+  "react-dom": "19.3.1"
+  "react-hook-form": "^7.92.0"
+  "tailwind-merge": "^3.7.1"
+  "tailwindcss": "4.3.3"
+  "tsx": "^4.23.15"
+  "typescript": "^5"
+  "zod": "^4.6.7"
+  "react-router": "8.5.3"
+  "vite": "8.4.2"
+  "@vitejs/plugin-react": "6.3.1"
+  "@tailwindcss/vite": "4.3.5"
+  "turbo": "2.11.14"
 allowBuilds:
+  workerd: true
   esbuild: true
   sharp: false
   unrs-resolver: false
@@ -13,3 +58,10 @@ skills:
     - .cursor/skills
     - .gemini/skills
     - .github/skills
+minimumReleaseAgeExclude:
+  - "@tanstack/query-core@5.108.6"
+  - "@tanstack/react-query@5.108.6"
+  - vite@8.4.2
+  - "@cloudflare/workers-utils@0.63.0"
+  - miniflare@5.20261207.1
+  - wrangler@4.172.1

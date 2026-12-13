@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "../../../../packages/ui/src/theme.css";
+
+/* Shared components live outside this app: tell Tailwind to scan them too. */
+@source "../../../../packages/ui/src";
+
+table tr > :is(th, td) + :is(th, td) {
+  padding-inline-start: 1.5rem;
+}

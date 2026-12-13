@@ -1,0 +1,793 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5a69bd11-d682-489b-9d75-545244bd37d7",
+  "prevIds": [
+    "3a79dbf6-f880-44f1-924e-d1bda030180b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_items"
+      ],
+      "writes": [
+        "s|tbl|public.menu_items",
+        "n|tbl|public.menu_items",
+        "e|tbl|public.menu_items",
+        "n|rel|public.menu_items",
+        "n|type|public.menu_items",
+        "n|rel|public.menu_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "recipe_lines"
+      ],
+      "writes": [
+        "s|tbl|public.recipe_lines",
+        "n|tbl|public.recipe_lines",
+        "e|tbl|public.recipe_lines",
+        "n|rel|public.recipe_lines",
+        "n|type|public.recipe_lines",
+        "n|rel|public.recipe_lines_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "menu_items",
+        "menu_items_sub_outlet_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.menu_items_sub_outlet_name_unique",
+        "n|idx|public.menu_items_sub_outlet_name_unique",
+        "e|idx|public.menu_items_sub_outlet_name_unique",
+        "n|rel|public.menu_items_sub_outlet_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|col|public.menu_items.sub_outlet_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "menu_items",
+        "menu_items_outlet_idx"
+      ],
+      "writes": [
+        "s|idx|public.menu_items_outlet_idx",
+        "n|idx|public.menu_items_outlet_idx",
+        "e|idx|public.menu_items_outlet_idx",
+        "n|rel|public.menu_items_outlet_idx"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|col|public.menu_items.outlet_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "recipe_lines",
+        "recipe_lines_item_idx"
+      ],
+      "writes": [
+        "s|idx|public.recipe_lines_item_idx",
+        "n|idx|public.recipe_lines_item_idx",
+        "e|idx|public.recipe_lines_item_idx",
+        "n|rel|public.recipe_lines_item_idx"
+      ],
+      "reads": [
+        "n|tbl|public.recipe_lines",
+        "n|sch|public",
+        "n|col|public.recipe_lines.item_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_items"
+      ],
+      "writes": [
+        "s|fk|public.menu_items.menu_items_outlet_id_outlets_id_fkey",
+        "n|fk|public.menu_items.menu_items_outlet_id_outlets_id_fkey",
+        "e|fk|public.menu_items.menu_items_outlet_id_outlets_id_fkey",
+        "n|con|public.menu_items.menu_items_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.menu_items.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_items"
+      ],
+      "writes": [
+        "s|fk|public.menu_items.menu_items_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.menu_items.menu_items_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.menu_items.menu_items_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.menu_items.menu_items_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.menu_items.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_items"
+      ],
+      "writes": [
+        "s|fk|public.menu_items.menu_items_created_by_users_id_fkey",
+        "n|fk|public.menu_items.menu_items_created_by_users_id_fkey",
+        "e|fk|public.menu_items.menu_items_created_by_users_id_fkey",
+        "n|con|public.menu_items.menu_items_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.menu_items.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "recipe_lines"
+      ],
+      "writes": [
+        "s|fk|public.recipe_lines.recipe_lines_outlet_id_outlets_id_fkey",
+        "n|fk|public.recipe_lines.recipe_lines_outlet_id_outlets_id_fkey",
+        "e|fk|public.recipe_lines.recipe_lines_outlet_id_outlets_id_fkey",
+        "n|con|public.recipe_lines.recipe_lines_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.recipe_lines",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.recipe_lines.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "recipe_lines"
+      ],
+      "writes": [
+        "s|fk|public.recipe_lines.recipe_lines_menu_item_id_menu_items_id_fkey",
+        "n|fk|public.recipe_lines.recipe_lines_menu_item_id_menu_items_id_fkey",
+        "e|fk|public.recipe_lines.recipe_lines_menu_item_id_menu_items_id_fkey",
+        "n|con|public.recipe_lines.recipe_lines_menu_item_id_menu_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.recipe_lines",
+        "n|sch|public",
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|col|public.recipe_lines.menu_item_id",
+        "n|col|public.menu_items.id",
+        "e|uniqueness|public.menu_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "recipe_lines"
+      ],
+      "writes": [
+        "s|fk|public.recipe_lines.recipe_lines_item_id_items_id_fkey",
+        "n|fk|public.recipe_lines.recipe_lines_item_id_items_id_fkey",
+        "e|fk|public.recipe_lines.recipe_lines_item_id_items_id_fkey",
+        "n|con|public.recipe_lines.recipe_lines_item_id_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.recipe_lines",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.recipe_lines.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "recipe_lines"
+      ],
+      "writes": [
+        "s|fk|public.recipe_lines.recipe_lines_created_by_users_id_fkey",
+        "n|fk|public.recipe_lines.recipe_lines_created_by_users_id_fkey",
+        "e|fk|public.recipe_lines.recipe_lines_created_by_users_id_fkey",
+        "n|con|public.recipe_lines.recipe_lines_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.recipe_lines",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.recipe_lines.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "menu_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "recipe_lines",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "name",
+        "type": "varchar(160)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "price",
+        "type": "numeric(14,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "menu_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "qty",
+        "type": "numeric(14,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_sub_outlet_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sub_outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_outlet_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "recipe_lines_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "recipe_lines_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "recipe_lines_menu_item_id_menu_items_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "menu_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "menu_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "recipe_lines_item_id_items_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "recipe_lines_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "recipe_lines_pkey",
+        "columns": [
+          "menu_item_id",
+          "item_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_price_not_negative",
+        "value": "\"price\" is null or \"price\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recipe_lines",
+        "name": "recipe_lines_qty_positive",
+        "value": "\"qty\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

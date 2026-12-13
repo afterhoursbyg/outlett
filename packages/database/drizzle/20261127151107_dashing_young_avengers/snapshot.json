@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "923910fe-0822-4493-a71b-b5d5d6c2e0ba",
+  "prevIds": [
+    "3ea173d6-57ea-40ff-b40c-9d04d0aa498f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "two_factors",
+        "verified"
+      ],
+      "writes": [
+        "s|col|public.two_factors.verified",
+        "n|col|public.two_factors.verified",
+        "e|col|public.two_factors.verified"
+      ],
+      "reads": [
+        "n|tbl|public.two_factors",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "two_factors",
+        "failed_verification_count"
+      ],
+      "writes": [
+        "s|col|public.two_factors.failed_verification_count",
+        "n|col|public.two_factors.failed_verification_count",
+        "e|col|public.two_factors.failed_verification_count"
+      ],
+      "reads": [
+        "n|tbl|public.two_factors",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "two_factors",
+        "locked_until"
+      ],
+      "writes": [
+        "s|col|public.two_factors.locked_until",
+        "n|col|public.two_factors.locked_until",
+        "e|col|public.two_factors.locked_until"
+      ],
+      "reads": [
+        "n|tbl|public.two_factors",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "two_factors",
+        "name": "verified",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "two_factors",
+        "name": "failed_verification_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "two_factors",
+        "name": "locked_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

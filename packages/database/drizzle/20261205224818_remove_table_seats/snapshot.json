@@ -1,0 +1,58 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3acb3ddb-7118-4079-b09a-1bfc915238cf",
+  "prevIds": [
+    "409370c2-0f42-444d-9be6-dd5a87bf4078"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "dining_tables"
+      ],
+      "writes": [
+        "s|ck|public.dining_tables.dining_tables_seats_positive",
+        "n|ck|public.dining_tables.dining_tables_seats_positive",
+        "e|ck|public.dining_tables.dining_tables_seats_positive",
+        "n|con|public.dining_tables.dining_tables_seats_positive"
+      ],
+      "reads": [
+        "n|tbl|public.dining_tables",
+        "n|sch|public",
+        "e|col|public.dining_tables.seats"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "dining_tables",
+        "seats"
+      ],
+      "writes": [
+        "s|col|public.dining_tables.seats",
+        "n|col|public.dining_tables.seats",
+        "e|col|public.dining_tables.seats"
+      ],
+      "reads": [
+        "n|tbl|public.dining_tables",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"dining_tables\",\"seats\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"dining_tables\",\"dining_tables_seats_positive\"]"
+    }
+  ]
+}

@@ -1,0 +1,3224 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "edc04b38-e21f-4bd3-bbc0-65490c5176cd",
+  "prevIds": [
+    "cf7c090f-8a72-4b81-9ec8-10895c5c19bc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "transfer_type"
+      ],
+      "writes": [
+        "s|enum|public.transfer_type",
+        "n|enum|public.transfer_type",
+        "e|enum|public.transfer_type",
+        "n|type|public.transfer_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "membership_role"
+      ],
+      "writes": [
+        "s|enum|public.membership_role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "movement_type"
+      ],
+      "writes": [
+        "s|enum|public.movement_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sub_outlets"
+      ],
+      "writes": [
+        "s|tbl|public.sub_outlets",
+        "n|tbl|public.sub_outlets",
+        "e|tbl|public.sub_outlets",
+        "n|rel|public.sub_outlets",
+        "n|type|public.sub_outlets",
+        "n|rel|public.sub_outlets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_items"
+      ],
+      "writes": [
+        "s|tbl|public.supplier_items",
+        "n|tbl|public.supplier_items",
+        "e|tbl|public.supplier_items",
+        "n|rel|public.supplier_items",
+        "n|type|public.supplier_items",
+        "n|rel|public.supplier_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfer_lines"
+      ],
+      "writes": [
+        "s|fk|public.transfer_lines.transfer_lines_from_item_id_items_id_fkey",
+        "n|fk|public.transfer_lines.transfer_lines_from_item_id_items_id_fkey",
+        "e|fk|public.transfer_lines.transfer_lines_from_item_id_items_id_fkey",
+        "n|con|public.transfer_lines.transfer_lines_from_item_id_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public",
+        "e|col|public.transfer_lines.from_item_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfer_lines"
+      ],
+      "writes": [
+        "s|fk|public.transfer_lines.transfer_lines_to_item_id_items_id_fkey",
+        "n|fk|public.transfer_lines.transfer_lines_to_item_id_items_id_fkey",
+        "e|fk|public.transfer_lines.transfer_lines_to_item_id_items_id_fkey",
+        "n|con|public.transfer_lines.transfer_lines_to_item_id_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public",
+        "e|col|public.transfer_lines.to_item_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_from_outlet_id_outlets_id_fkey",
+        "n|fk|public.transfers.transfers_from_outlet_id_outlets_id_fkey",
+        "e|fk|public.transfers.transfers_from_outlet_id_outlets_id_fkey",
+        "n|con|public.transfers.transfers_from_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "e|col|public.transfers.from_outlet_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_to_outlet_id_outlets_id_fkey",
+        "n|fk|public.transfers.transfers_to_outlet_id_outlets_id_fkey",
+        "e|fk|public.transfers.transfers_to_outlet_id_outlets_id_fkey",
+        "n|con|public.transfers.transfers_to_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "e|col|public.transfers.to_outlet_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_outlet_link_id_outlet_links_id_fkey",
+        "n|fk|public.transfers.transfers_outlet_link_id_outlet_links_id_fkey",
+        "e|fk|public.transfers.transfers_outlet_link_id_outlet_links_id_fkey",
+        "n|con|public.transfers.transfers_outlet_link_id_outlet_links_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "e|col|public.transfers.outlet_link_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_links"
+      ],
+      "writes": [
+        "s|fk|public.item_links.item_links_outlet_link_id_outlet_links_id_fkey",
+        "n|fk|public.item_links.item_links_outlet_link_id_outlet_links_id_fkey",
+        "e|fk|public.item_links.item_links_outlet_link_id_outlet_links_id_fkey",
+        "n|con|public.item_links.item_links_outlet_link_id_outlet_links_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.item_links",
+        "n|sch|public",
+        "e|col|public.item_links.outlet_link_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "item_links"
+      ],
+      "writes": [
+        "s|tbl|public.item_links",
+        "n|tbl|public.item_links",
+        "e|tbl|public.item_links",
+        "n|rel|public.item_links",
+        "n|type|public.item_links"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "outlet_links"
+      ],
+      "writes": [
+        "s|tbl|public.outlet_links",
+        "n|tbl|public.outlet_links",
+        "e|tbl|public.outlet_links",
+        "n|rel|public.outlet_links",
+        "n|type|public.outlet_links"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|uq|public.transfers.transfers_transfer_no_key",
+        "n|uq|public.transfers.transfers_transfer_no_key",
+        "e|uq|public.transfers.transfers_transfer_no_key",
+        "n|con|public.transfers.transfers_transfer_no_key",
+        "n|rel|public.transfers_transfer_no_key"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "e|col|public.transfers.transfer_no"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.transfers.transfer_no"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|uq|public.transfers.transfers_idempotency_key_key",
+        "n|uq|public.transfers.transfers_idempotency_key_key",
+        "e|uq|public.transfers.transfers_idempotency_key_key",
+        "n|con|public.transfers.transfers_idempotency_key_key",
+        "n|rel|public.transfers_idempotency_key_key"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "e|col|public.transfers.idempotency_key"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.transfers.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfer_lines"
+      ],
+      "writes": [
+        "s|ck|public.transfer_lines.transfer_lines_sent_positive",
+        "n|ck|public.transfer_lines.transfer_lines_sent_positive",
+        "e|ck|public.transfer_lines.transfer_lines_sent_positive",
+        "n|con|public.transfer_lines.transfer_lines_sent_positive"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public",
+        "e|col|public.transfer_lines.sent_qty"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|ck|public.transfers.transfers_different_outlets",
+        "n|ck|public.transfers.transfers_different_outlets",
+        "e|ck|public.transfers.transfers_different_outlets",
+        "n|con|public.transfers.transfers_different_outlets"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "e|col|public.transfers.from_outlet_id",
+        "e|col|public.transfers.to_outlet_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_counts",
+        "stock_counts_outlet_date_unique"
+      ],
+      "writes": [
+        "s|idx|public.stock_counts_outlet_date_unique",
+        "n|idx|public.stock_counts_outlet_date_unique",
+        "e|idx|public.stock_counts_outlet_date_unique",
+        "n|rel|public.stock_counts_outlet_date_unique"
+      ],
+      "reads": [
+        "n|tbl|public.stock_counts",
+        "n|sch|public",
+        "e|col|public.stock_counts.outlet_id",
+        "e|col|public.stock_counts.count_date"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.stock_counts.count_date.outlet_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "adjustments",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.adjustments.sub_outlet_id",
+        "n|col|public.adjustments.sub_outlet_id",
+        "e|col|public.adjustments.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.adjustments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "alert_state",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.alert_state.sub_outlet_id",
+        "n|col|public.alert_state.sub_outlet_id",
+        "e|col|public.alert_state.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.alert_state",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "items",
+        "deleted_at"
+      ],
+      "writes": [
+        "s|col|public.items.deleted_at",
+        "n|col|public.items.deleted_at",
+        "e|col|public.items.deleted_at"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "purchases",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.purchases.sub_outlet_id",
+        "n|col|public.purchases.sub_outlet_id",
+        "e|col|public.purchases.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.purchases",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_balances",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.stock_balances.sub_outlet_id",
+        "n|col|public.stock_balances.sub_outlet_id",
+        "e|col|public.stock_balances.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_balances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_counts",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.stock_counts.sub_outlet_id",
+        "n|col|public.stock_counts.sub_outlet_id",
+        "e|col|public.stock_counts.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_counts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_movements",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.stock_movements.sub_outlet_id",
+        "n|col|public.stock_movements.sub_outlet_id",
+        "e|col|public.stock_movements.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_snapshots_daily",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.stock_snapshots_daily.sub_outlet_id",
+        "n|col|public.stock_snapshots_daily.sub_outlet_id",
+        "e|col|public.stock_snapshots_daily.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_snapshots_daily",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "account_holder"
+      ],
+      "writes": [
+        "s|col|public.suppliers.account_holder",
+        "n|col|public.suppliers.account_holder",
+        "e|col|public.suppliers.account_holder"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "bank_name"
+      ],
+      "writes": [
+        "s|col|public.suppliers.bank_name",
+        "n|col|public.suppliers.bank_name",
+        "e|col|public.suppliers.bank_name"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "account_number"
+      ],
+      "writes": [
+        "s|col|public.suppliers.account_number",
+        "n|col|public.suppliers.account_number",
+        "e|col|public.suppliers.account_number"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "ifsc"
+      ],
+      "writes": [
+        "s|col|public.suppliers.ifsc",
+        "n|col|public.suppliers.ifsc",
+        "e|col|public.suppliers.ifsc"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "branch"
+      ],
+      "writes": [
+        "s|col|public.suppliers.branch",
+        "n|col|public.suppliers.branch",
+        "e|col|public.suppliers.branch"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "upi_id"
+      ],
+      "writes": [
+        "s|col|public.suppliers.upi_id",
+        "n|col|public.suppliers.upi_id",
+        "e|col|public.suppliers.upi_id"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "payment_qr"
+      ],
+      "writes": [
+        "s|col|public.suppliers.payment_qr",
+        "n|col|public.suppliers.payment_qr",
+        "e|col|public.suppliers.payment_qr"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "payment_qr_type"
+      ],
+      "writes": [
+        "s|col|public.suppliers.payment_qr_type",
+        "n|col|public.suppliers.payment_qr_type",
+        "e|col|public.suppliers.payment_qr_type"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.item_id",
+        "n|col|public.transfer_lines.item_id",
+        "e|col|public.transfer_lines.item_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "qty"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.qty",
+        "n|col|public.transfer_lines.qty",
+        "e|col|public.transfer_lines.qty"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "outlet_id"
+      ],
+      "writes": [
+        "s|col|public.transfers.outlet_id",
+        "n|col|public.transfers.outlet_id",
+        "e|col|public.transfers.outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "type"
+      ],
+      "writes": [
+        "s|col|public.transfers.type",
+        "n|col|public.transfers.type",
+        "e|col|public.transfers.type"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|enum|public.transfer_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "from_sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.transfers.from_sub_outlet_id",
+        "n|col|public.transfers.from_sub_outlet_id",
+        "e|col|public.transfers.from_sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "to_sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.transfers.to_sub_outlet_id",
+        "n|col|public.transfers.to_sub_outlet_id",
+        "e|col|public.transfers.to_sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "occurred_on"
+      ],
+      "writes": [
+        "s|col|public.transfers.occurred_on",
+        "n|col|public.transfers.occurred_on",
+        "e|col|public.transfers.occurred_on"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "note"
+      ],
+      "writes": [
+        "s|col|public.transfers.note",
+        "n|col|public.transfers.note",
+        "e|col|public.transfers.note"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "responded_by"
+      ],
+      "writes": [
+        "s|col|public.transfers.responded_by",
+        "n|col|public.transfers.responded_by",
+        "e|col|public.transfers.responded_by"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "wastage_entries",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.wastage_entries.sub_outlet_id",
+        "n|col|public.wastage_entries.sub_outlet_id",
+        "e|col|public.wastage_entries.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "from_item_id"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.from_item_id",
+        "n|col|public.transfer_lines.from_item_id",
+        "e|col|public.transfer_lines.from_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "to_item_id"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.to_item_id",
+        "n|col|public.transfer_lines.to_item_id",
+        "e|col|public.transfer_lines.to_item_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "sent_qty"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.sent_qty",
+        "n|col|public.transfer_lines.sent_qty",
+        "e|col|public.transfer_lines.sent_qty"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "received_qty"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.received_qty",
+        "n|col|public.transfer_lines.received_qty",
+        "e|col|public.transfer_lines.received_qty"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "shortage_reason"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.shortage_reason",
+        "n|col|public.transfer_lines.shortage_reason",
+        "e|col|public.transfer_lines.shortage_reason"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "from_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.transfers.from_outlet_id",
+        "n|col|public.transfers.from_outlet_id",
+        "e|col|public.transfers.from_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "to_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.transfers.to_outlet_id",
+        "n|col|public.transfers.to_outlet_id",
+        "e|col|public.transfers.to_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "outlet_link_id"
+      ],
+      "writes": [
+        "s|col|public.transfers.outlet_link_id",
+        "n|col|public.transfers.outlet_link_id",
+        "e|col|public.transfers.outlet_link_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "discrepancy_reason"
+      ],
+      "writes": [
+        "s|col|public.transfers.discrepancy_reason",
+        "n|col|public.transfers.discrepancy_reason",
+        "e|col|public.transfers.discrepancy_reason"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "outlet_settings",
+        "closing_lock_date"
+      ],
+      "writes": [
+        "s|col|public.outlet_settings.closing_lock_date",
+        "n|col|public.outlet_settings.closing_lock_date",
+        "e|col|public.outlet_settings.closing_lock_date"
+      ],
+      "reads": [
+        "n|tbl|public.outlet_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "alert_state"
+      ],
+      "writes": [
+        "s|pk|public.alert_state"
+      ],
+      "reads": [
+        "n|tbl|public.alert_state",
+        "n|sch|public",
+        "n|col|public.alert_state.sub_outlet_id",
+        "n|col|public.alert_state.item_id",
+        "n|col|public.alert_state.type"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.alert_state.item_id.outlet_id.type"
+      ],
+      "sqlHash": "4e156ea250d2446b"
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_balances"
+      ],
+      "writes": [
+        "s|pk|public.stock_balances"
+      ],
+      "reads": [
+        "n|tbl|public.stock_balances",
+        "n|sch|public",
+        "n|col|public.stock_balances.sub_outlet_id",
+        "n|col|public.stock_balances.item_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.stock_balances.item_id.outlet_id"
+      ],
+      "sqlHash": "9c76ea603bf64760"
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_snapshots_daily"
+      ],
+      "writes": [
+        "s|pk|public.stock_snapshots_daily"
+      ],
+      "reads": [
+        "n|tbl|public.stock_snapshots_daily",
+        "n|sch|public",
+        "n|col|public.stock_snapshots_daily.sub_outlet_id",
+        "n|col|public.stock_snapshots_daily.item_id",
+        "n|col|public.stock_snapshots_daily.snapshot_date"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.stock_snapshots_daily.item_id.outlet_id.snapshot_date"
+      ],
+      "sqlHash": "6d0e84f24eb98b23"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "status"
+      ],
+      "writes": [
+        "s|colprop|public.transfers.status.default"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|col|public.transfers.status",
+        "n|enum|public.transfer_status"
+      ],
+      "sqlHash": "9186646133e43f12"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_movements",
+        "stock_movements_item_date_idx"
+      ],
+      "writes": [
+        "s|idx|public.stock_movements_item_date_idx",
+        "n|idx|public.stock_movements_item_date_idx",
+        "e|idx|public.stock_movements_item_date_idx",
+        "n|rel|public.stock_movements_item_date_idx"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movements",
+        "n|sch|public",
+        "n|col|public.stock_movements.sub_outlet_id",
+        "n|col|public.stock_movements.item_id",
+        "n|col|public.stock_movements.occurred_on"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "4e262cc862a7170a"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_counts",
+        "stock_counts_sub_outlet_date_unique"
+      ],
+      "writes": [
+        "s|idx|public.stock_counts_sub_outlet_date_unique",
+        "n|idx|public.stock_counts_sub_outlet_date_unique",
+        "e|idx|public.stock_counts_sub_outlet_date_unique",
+        "n|rel|public.stock_counts_sub_outlet_date_unique"
+      ],
+      "reads": [
+        "n|tbl|public.stock_counts",
+        "n|sch|public",
+        "n|col|public.stock_counts.sub_outlet_id",
+        "n|col|public.stock_counts.count_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sub_outlets",
+        "sub_outlets_outlet_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.sub_outlets_outlet_name_unique",
+        "n|idx|public.sub_outlets_outlet_name_unique",
+        "e|idx|public.sub_outlets_outlet_name_unique",
+        "n|rel|public.sub_outlets_outlet_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.sub_outlets.outlet_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transfers",
+        "transfers_outlet_no_unique"
+      ],
+      "writes": [
+        "s|idx|public.transfers_outlet_no_unique",
+        "n|idx|public.transfers_outlet_no_unique",
+        "e|idx|public.transfers_outlet_no_unique",
+        "n|rel|public.transfers_outlet_no_unique"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|col|public.transfers.outlet_id",
+        "n|col|public.transfers.transfer_no"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transfers",
+        "transfers_outlet_idempotency_unique"
+      ],
+      "writes": [
+        "s|idx|public.transfers_outlet_idempotency_unique",
+        "n|idx|public.transfers_outlet_idempotency_unique",
+        "e|idx|public.transfers_outlet_idempotency_unique",
+        "n|rel|public.transfers_outlet_idempotency_unique"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|col|public.transfers.outlet_id",
+        "n|col|public.transfers.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transfers",
+        "transfers_from_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.transfers_from_status_idx",
+        "n|idx|public.transfers_from_status_idx",
+        "e|idx|public.transfers_from_status_idx",
+        "n|rel|public.transfers_from_status_idx"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|col|public.transfers.from_sub_outlet_id",
+        "n|col|public.transfers.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transfers",
+        "transfers_to_status_idx"
+      ],
+      "writes": [
+        "s|idx|public.transfers_to_status_idx",
+        "n|idx|public.transfers_to_status_idx",
+        "e|idx|public.transfers_to_status_idx",
+        "n|rel|public.transfers_to_status_idx"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|col|public.transfers.to_sub_outlet_id",
+        "n|col|public.transfers.status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "adjustments"
+      ],
+      "writes": [
+        "s|fk|public.adjustments.adjustments_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.adjustments.adjustments_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.adjustments.adjustments_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.adjustments.adjustments_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.adjustments",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.adjustments.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "alert_state"
+      ],
+      "writes": [
+        "s|fk|public.alert_state.alert_state_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.alert_state.alert_state_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.alert_state.alert_state_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.alert_state.alert_state_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.alert_state",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.alert_state.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "purchases"
+      ],
+      "writes": [
+        "s|fk|public.purchases.purchases_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.purchases.purchases_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.purchases.purchases_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.purchases.purchases_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.purchases",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.purchases.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_balances"
+      ],
+      "writes": [
+        "s|fk|public.stock_balances.stock_balances_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.stock_balances.stock_balances_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.stock_balances.stock_balances_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.stock_balances.stock_balances_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_balances",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.stock_balances.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_counts"
+      ],
+      "writes": [
+        "s|fk|public.stock_counts.stock_counts_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.stock_counts.stock_counts_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.stock_counts.stock_counts_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.stock_counts.stock_counts_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_counts",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.stock_counts.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_movements"
+      ],
+      "writes": [
+        "s|fk|public.stock_movements.stock_movements_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.stock_movements.stock_movements_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.stock_movements.stock_movements_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.stock_movements.stock_movements_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_movements",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.stock_movements.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_snapshots_daily"
+      ],
+      "writes": [
+        "s|fk|public.stock_snapshots_daily.stock_snapshots_daily_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.stock_snapshots_daily.stock_snapshots_daily_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.stock_snapshots_daily.stock_snapshots_daily_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.stock_snapshots_daily.stock_snapshots_daily_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_snapshots_daily",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.stock_snapshots_daily.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sub_outlets"
+      ],
+      "writes": [
+        "s|fk|public.sub_outlets.sub_outlets_outlet_id_outlets_id_fkey",
+        "n|fk|public.sub_outlets.sub_outlets_outlet_id_outlets_id_fkey",
+        "e|fk|public.sub_outlets.sub_outlets_outlet_id_outlets_id_fkey",
+        "n|con|public.sub_outlets.sub_outlets_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.sub_outlets.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sub_outlets"
+      ],
+      "writes": [
+        "s|fk|public.sub_outlets.sub_outlets_created_by_users_id_fkey",
+        "n|fk|public.sub_outlets.sub_outlets_created_by_users_id_fkey",
+        "e|fk|public.sub_outlets.sub_outlets_created_by_users_id_fkey",
+        "n|con|public.sub_outlets.sub_outlets_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.sub_outlets.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_items"
+      ],
+      "writes": [
+        "s|fk|public.supplier_items.supplier_items_outlet_id_outlets_id_fkey",
+        "n|fk|public.supplier_items.supplier_items_outlet_id_outlets_id_fkey",
+        "e|fk|public.supplier_items.supplier_items_outlet_id_outlets_id_fkey",
+        "n|con|public.supplier_items.supplier_items_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_items",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.supplier_items.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_items"
+      ],
+      "writes": [
+        "s|fk|public.supplier_items.supplier_items_supplier_id_suppliers_id_fkey",
+        "n|fk|public.supplier_items.supplier_items_supplier_id_suppliers_id_fkey",
+        "e|fk|public.supplier_items.supplier_items_supplier_id_suppliers_id_fkey",
+        "n|con|public.supplier_items.supplier_items_supplier_id_suppliers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_items",
+        "n|sch|public",
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.supplier_items.supplier_id",
+        "n|col|public.suppliers.id",
+        "e|uniqueness|public.suppliers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "supplier_items"
+      ],
+      "writes": [
+        "s|fk|public.supplier_items.supplier_items_item_id_items_id_fkey",
+        "n|fk|public.supplier_items.supplier_items_item_id_items_id_fkey",
+        "e|fk|public.supplier_items.supplier_items_item_id_items_id_fkey",
+        "n|con|public.supplier_items.supplier_items_item_id_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.supplier_items",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.supplier_items.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfer_lines"
+      ],
+      "writes": [
+        "s|fk|public.transfer_lines.transfer_lines_item_id_items_id_fkey",
+        "n|fk|public.transfer_lines.transfer_lines_item_id_items_id_fkey",
+        "e|fk|public.transfer_lines.transfer_lines_item_id_items_id_fkey",
+        "n|con|public.transfer_lines.transfer_lines_item_id_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public",
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.transfer_lines.item_id",
+        "n|col|public.items.id",
+        "e|uniqueness|public.items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_outlet_id_outlets_id_fkey",
+        "n|fk|public.transfers.transfers_outlet_id_outlets_id_fkey",
+        "e|fk|public.transfers.transfers_outlet_id_outlets_id_fkey",
+        "n|con|public.transfers.transfers_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.transfers.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_from_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.transfers.transfers_from_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.transfers.transfers_from_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.transfers.transfers_from_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.transfers.from_sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_to_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.transfers.transfers_to_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.transfers.transfers_to_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.transfers.transfers_to_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.transfers.to_sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_responded_by_users_id_fkey",
+        "n|fk|public.transfers.transfers_responded_by_users_id_fkey",
+        "e|fk|public.transfers.transfers_responded_by_users_id_fkey",
+        "n|con|public.transfers.transfers_responded_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.transfers.responded_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "wastage_entries"
+      ],
+      "writes": [
+        "s|fk|public.wastage_entries.wastage_entries_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.wastage_entries.wastage_entries_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.wastage_entries.wastage_entries_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.wastage_entries.wastage_entries_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.wastage_entries.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfer_lines"
+      ],
+      "writes": [
+        "s|ck|public.transfer_lines.transfer_lines_qty_positive",
+        "n|ck|public.transfer_lines.transfer_lines_qty_positive",
+        "e|ck|public.transfer_lines.transfer_lines_qty_positive",
+        "n|con|public.transfer_lines.transfer_lines_qty_positive"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public",
+        "n|col|public.transfer_lines.qty"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|ck|public.transfers.transfers_different_sub_outlets",
+        "n|ck|public.transfers.transfers_different_sub_outlets",
+        "e|ck|public.transfers.transfers_different_sub_outlets",
+        "n|con|public.transfers.transfers_different_sub_outlets"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|col|public.transfers.to_sub_outlet_id",
+        "n|col|public.transfers.from_sub_outlet_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|ck|public.transfers.transfers_kind_matches",
+        "n|ck|public.transfers.transfers_kind_matches",
+        "e|ck|public.transfers.transfers_kind_matches",
+        "n|con|public.transfers.transfers_kind_matches"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|col|public.transfers.type",
+        "n|col|public.transfers.to_sub_outlet_id"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "link_status"
+      ],
+      "writes": [
+        "s|enum|public.link_status",
+        "n|enum|public.link_status",
+        "e|enum|public.link_status",
+        "n|type|public.link_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sub_outlets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "supplier_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "transfer_type",
+        "values": [
+          "KITCHEN",
+          "SUB_OUTLET"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "adjustments",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "alert_state",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "items",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchases",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_balances",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_counts",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movements",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_snapshots_daily",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "name",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "closing_lock_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_items",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_items",
+        "name": "supplier_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "account_holder",
+        "type": "varchar(180)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "bank_name",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "account_number",
+        "type": "varchar(34)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "ifsc",
+        "type": "varchar(11)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "branch",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "upi_id",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "payment_qr",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "payment_qr_type",
+        "type": "varchar(40)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfer_lines",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfer_lines",
+        "name": "qty",
+        "type": "numeric(14,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "type",
+        "type": "transfer_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "from_sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "to_sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "occurred_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "responded_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "wastage_entries",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_counts",
+        "name": "stock_counts_sub_outlet_date_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sub_outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "count_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "sub_outlets_outlet_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_outlet_no_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "transfer_no",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_outlet_idempotency_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "idempotency_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "adjustments",
+        "name": "adjustments_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "alert_state",
+        "name": "alert_state_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "purchases",
+        "name": "purchases_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_balances",
+        "name": "stock_balances_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_counts",
+        "name": "stock_counts_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_movements",
+        "name": "stock_movements_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_snapshots_daily",
+        "name": "stock_snapshots_daily_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "sub_outlets_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "sub_outlets_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_items",
+        "name": "supplier_items_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_items",
+        "name": "supplier_items_supplier_id_suppliers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "supplier_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "suppliers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_items",
+        "name": "supplier_items_item_id_items_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfer_lines",
+        "name": "transfer_lines_item_id_items_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_from_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "from_sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_to_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "to_sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_responded_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "responded_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "wastage_entries",
+        "name": "wastage_entries_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "supplier_items",
+        "name": "supplier_items_pkey",
+        "columns": [
+          "supplier_id",
+          "item_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "sub_outlets_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfer_lines",
+        "name": "transfer_lines_qty_positive",
+        "value": "\"qty\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_different_sub_outlets",
+        "value": "\"to_sub_outlet_id\" is null or \"from_sub_outlet_id\" <> \"to_sub_outlet_id\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_kind_matches",
+        "value": "(\"type\" = 'KITCHEN') = (\"to_sub_outlet_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"item_links\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"outlet_links\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"link_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_links\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_links\",\"outlet_link_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_links\",\"item_a_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_links\",\"item_b_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_links\",\"factor\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_links\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"item_links\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"outlet_a_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"outlet_b_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"requested_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"responded_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"response_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_links\",\"responded_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"outlet_settings\",\"closing_lock_date\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfer_lines\",\"from_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfer_lines\",\"to_item_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfer_lines\",\"sent_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfer_lines\",\"received_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfer_lines\",\"shortage_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfers\",\"from_outlet_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfers\",\"to_outlet_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfers\",\"outlet_link_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"transfers\",\"discrepancy_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"item_links_pair_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"outlet_links_pair_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"stock_counts_outlet_date_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"item_links\",\"item_links_outlet_link_id_outlet_links_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"item_links\",\"item_links_item_a_id_items_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"item_links\",\"item_links_item_b_id_items_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"item_links\",\"item_links_created_by_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"outlet_links\",\"outlet_links_outlet_a_id_outlets_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"outlet_links\",\"outlet_links_outlet_b_id_outlets_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"outlet_links\",\"outlet_links_requested_by_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"outlet_links\",\"outlet_links_responded_by_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"transfer_lines\",\"transfer_lines_from_item_id_items_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"transfer_lines\",\"transfer_lines_to_item_id_items_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"transfers\",\"transfers_from_outlet_id_outlets_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"transfers\",\"transfers_to_outlet_id_outlets_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"transfers\",\"transfers_outlet_link_id_outlet_links_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"item_links\",\"item_links_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"outlet_links\",\"outlet_links_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"transfers\",\"transfers_transfer_no_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"transfers\",\"transfers_idempotency_key_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"outlet_links\",\"outlet_links_different_outlets\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"transfer_lines\",\"transfer_lines_sent_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"transfers\",\"transfers_different_outlets\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"membership_role\"]",
+      "set": {
+        "values": [
+          "OWNER",
+          "MANAGER",
+          "CASHIER",
+          "WAITER",
+          "STOREKEEPER",
+          "INVENTORY_MANAGER",
+          "TRANSFER_MANAGER"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"movement_type\"]",
+      "set": {
+        "values": [
+          "OPENING",
+          "PURCHASE",
+          "PURCHASE_RETURN",
+          "TRANSFER_OUT",
+          "TRANSFER_IN",
+          "TRANSIT_RETURN",
+          "WASTAGE",
+          "ADJUSTMENT",
+          "COUNT_VARIANCE",
+          "CONSUMPTION",
+          "KITCHEN_ISSUE"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"transfers\",\"status\"]",
+      "set": {
+        "default": "'DISPATCHED'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"stock_movements_item_date_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "sub_outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "occurred_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"transfers_from_status_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "from_sub_outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"transfers_to_status_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "to_sub_outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"alert_state\",\"alert_state_pkey\"]",
+      "set": {
+        "columns": [
+          "sub_outlet_id",
+          "item_id",
+          "type"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"stock_balances\",\"stock_balances_pkey\"]",
+      "set": {
+        "columns": [
+          "sub_outlet_id",
+          "item_id"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"stock_snapshots_daily\",\"stock_snapshots_daily_pkey\"]",
+      "set": {
+        "columns": [
+          "sub_outlet_id",
+          "item_id",
+          "snapshot_date"
+        ]
+      }
+    }
+  ]
+}

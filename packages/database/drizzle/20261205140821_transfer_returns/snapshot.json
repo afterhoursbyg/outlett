@@ -1,0 +1,287 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "48b228d8-ad3a-4351-af9c-ac734d3dfc4b",
+  "prevIds": [
+    "24d48340-aa2d-4453-aea8-4fca9df4c28b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "return_status"
+      ],
+      "writes": [
+        "s|enum|public.return_status",
+        "n|enum|public.return_status",
+        "e|enum|public.return_status",
+        "n|type|public.return_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfer_lines",
+        "rejected_qty"
+      ],
+      "writes": [
+        "s|col|public.transfer_lines.rejected_qty",
+        "n|col|public.transfer_lines.rejected_qty",
+        "e|col|public.transfer_lines.rejected_qty"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "return_status"
+      ],
+      "writes": [
+        "s|col|public.transfers.return_status",
+        "n|col|public.transfers.return_status",
+        "e|col|public.transfers.return_status"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|enum|public.return_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "return_decided_by"
+      ],
+      "writes": [
+        "s|col|public.transfers.return_decided_by",
+        "n|col|public.transfers.return_decided_by",
+        "e|col|public.transfers.return_decided_by"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "return_decided_at"
+      ],
+      "writes": [
+        "s|col|public.transfers.return_decided_at",
+        "n|col|public.transfers.return_decided_at",
+        "e|col|public.transfers.return_decided_at"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "return_note"
+      ],
+      "writes": [
+        "s|col|public.transfers.return_note",
+        "n|col|public.transfers.return_note",
+        "e|col|public.transfers.return_note"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_return_decided_by_users_id_fkey",
+        "n|fk|public.transfers.transfers_return_decided_by_users_id_fkey",
+        "e|fk|public.transfers.transfers_return_decided_by_users_id_fkey",
+        "n|con|public.transfers.transfers_return_decided_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.transfers.return_decided_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfer_lines"
+      ],
+      "writes": [
+        "s|ck|public.transfer_lines.transfer_lines_rejected_within_qty",
+        "n|ck|public.transfer_lines.transfer_lines_rejected_within_qty",
+        "e|ck|public.transfer_lines.transfer_lines_rejected_within_qty",
+        "n|con|public.transfer_lines.transfer_lines_rejected_within_qty"
+      ],
+      "reads": [
+        "n|tbl|public.transfer_lines",
+        "n|sch|public",
+        "n|col|public.transfer_lines.rejected_qty",
+        "n|col|public.transfer_lines.qty"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "return_status",
+        "values": [
+          "PENDING",
+          "CONFIRMED",
+          "DECLINED"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfer_lines",
+        "name": "rejected_qty",
+        "type": "numeric(14,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "return_status",
+        "type": "return_status",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "return_decided_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "return_decided_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "return_note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_return_decided_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "return_decided_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfer_lines",
+        "name": "transfer_lines_rejected_within_qty",
+        "value": "\"rejected_qty\" >= 0 and \"rejected_qty\" <= \"qty\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

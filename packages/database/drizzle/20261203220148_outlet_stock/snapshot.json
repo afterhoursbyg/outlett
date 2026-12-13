@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b5d38fdc-32b5-4803-9ca3-56136b0bb57a",
+  "prevIds": [
+    "2f733a45-5ec2-48cd-bc03-8348dfbb048e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sub_outlets",
+        "outlet_stock"
+      ],
+      "writes": [
+        "s|col|public.sub_outlets.outlet_stock",
+        "n|col|public.sub_outlets.outlet_stock",
+        "e|col|public.sub_outlets.outlet_stock"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sub_outlets",
+        "sub_outlets_one_outlet_stock"
+      ],
+      "writes": [
+        "s|idx|public.sub_outlets_one_outlet_stock",
+        "n|idx|public.sub_outlets_one_outlet_stock",
+        "e|idx|public.sub_outlets_one_outlet_stock",
+        "n|rel|public.sub_outlets_one_outlet_stock"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.sub_outlets.outlet_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "outlet_stock",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "sub_outlets_one_outlet_stock",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"outlet_stock\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

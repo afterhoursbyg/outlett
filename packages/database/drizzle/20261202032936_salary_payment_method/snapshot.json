@@ -1,0 +1,80 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dd0ae660-faba-4e8e-8165-2ad3f09c69b4",
+  "prevIds": [
+    "51ab519a-0f22-470d-a48a-9b0637982494"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_method"
+      ],
+      "writes": [
+        "s|enum|public.payment_method",
+        "n|enum|public.payment_method",
+        "e|enum|public.payment_method",
+        "n|type|public.payment_method"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "salary_payments",
+        "payment_method"
+      ],
+      "writes": [
+        "s|col|public.salary_payments.payment_method",
+        "n|col|public.salary_payments.payment_method",
+        "e|col|public.salary_payments.payment_method"
+      ],
+      "reads": [
+        "n|tbl|public.salary_payments",
+        "n|sch|public",
+        "n|enum|public.payment_method"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payment_method",
+        "values": [
+          "CASH",
+          "UPI",
+          "BANK_TRANSFER",
+          "CHEQUE",
+          "OTHER"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "payment_method",
+        "type": "payment_method",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

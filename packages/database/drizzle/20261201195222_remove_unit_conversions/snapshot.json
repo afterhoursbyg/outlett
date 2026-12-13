@@ -1,0 +1,162 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e97d0a2a-8ef0-41f8-805a-ad0af1424056",
+  "prevIds": [
+    "c8ae5306-f7d1-498c-b44a-efef3b3a5e46"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "wastage_entries"
+      ],
+      "writes": [
+        "s|fk|public.wastage_entries.wastage_entries_unit_id_units_id_fkey",
+        "n|fk|public.wastage_entries.wastage_entries_unit_id_units_id_fkey",
+        "e|fk|public.wastage_entries.wastage_entries_unit_id_units_id_fkey",
+        "n|con|public.wastage_entries.wastage_entries_unit_id_units_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public",
+        "e|col|public.wastage_entries.unit_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "unit_conversions"
+      ],
+      "writes": [
+        "s|tbl|public.unit_conversions",
+        "n|tbl|public.unit_conversions",
+        "e|tbl|public.unit_conversions",
+        "n|rel|public.unit_conversions",
+        "n|type|public.unit_conversions"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "wastage_entries",
+        "entered_qty"
+      ],
+      "writes": [
+        "s|col|public.wastage_entries.entered_qty",
+        "n|col|public.wastage_entries.entered_qty",
+        "e|col|public.wastage_entries.entered_qty"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "wastage_entries",
+        "unit_id"
+      ],
+      "writes": [
+        "s|col|public.wastage_entries.unit_id",
+        "n|col|public.wastage_entries.unit_id",
+        "e|col|public.wastage_entries.unit_id"
+      ],
+      "reads": [
+        "n|tbl|public.wastage_entries",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"unit_conversions\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_conversions\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_conversions\",\"outlet_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_conversions\",\"from_unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_conversions\",\"to_unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_conversions\",\"factor\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_conversions\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"unit_conversions\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"wastage_entries\",\"entered_qty\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"wastage_entries\",\"unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"unit_conversions_pair_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"unit_conversions\",\"unit_conversions_outlet_id_outlets_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"unit_conversions\",\"unit_conversions_from_unit_id_units_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"unit_conversions\",\"unit_conversions_to_unit_id_units_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"unit_conversions\",\"unit_conversions_created_by_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"wastage_entries\",\"wastage_entries_unit_id_units_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"unit_conversions\",\"unit_conversions_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"unit_conversions\",\"unit_conversions_factor_positive\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"unit_conversions\",\"unit_conversions_different_units\"]"
+    }
+  ]
+}

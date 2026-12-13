@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3a79dbf6-f880-44f1-924e-d1bda030180b",
+  "prevIds": [
+    "e50c2dd6-5c92-49cd-bfab-3d4647db3006"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "salary_request_kind"
+      ],
+      "writes": [
+        "s|enum|public.salary_request_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"salary_request_kind\"]",
+      "set": {
+        "values": [
+          "SALARY_SET",
+          "ADVANCE_ADD",
+          "ADVANCE_EDIT",
+          "ADVANCE_DELETE",
+          "SALARY_PAY"
+        ]
+      }
+    }
+  ]
+}

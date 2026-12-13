@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "df9a09a2-0faf-4789-93cb-32fd67cbe713",
+  "prevIds": [
+    "71717288-dd7c-4876-9552-15d4c4b88b50"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transfers",
+        "receiver_id"
+      ],
+      "writes": [
+        "s|col|public.transfers.receiver_id",
+        "n|col|public.transfers.receiver_id",
+        "e|col|public.transfers.receiver_id"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transfers"
+      ],
+      "writes": [
+        "s|fk|public.transfers.transfers_receiver_id_users_id_fkey",
+        "n|fk|public.transfers.transfers_receiver_id_users_id_fkey",
+        "e|fk|public.transfers.transfers_receiver_id_users_id_fkey",
+        "n|con|public.transfers.transfers_receiver_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transfers",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.transfers.receiver_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "receiver_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transfers",
+        "name": "transfers_receiver_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "receiver_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

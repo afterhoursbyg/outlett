@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "45831c90-b85e-453f-b78e-c4631327b793",
+  "prevIds": [
+    "dd0ae660-faba-4e8e-8165-2ad3f09c69b4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "failed_sign_ins"
+      ],
+      "writes": [
+        "s|col|public.users.failed_sign_ins",
+        "n|col|public.users.failed_sign_ins",
+        "e|col|public.users.failed_sign_ins"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "failed_sign_ins",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

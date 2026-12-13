@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c096da4f-1b49-4f7f-832d-ecee6af9013a",
+  "prevIds": [
+    "edc04b38-e21f-4bd3-bbc0-65490c5176cd"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "gstin"
+      ],
+      "writes": [
+        "s|col|public.suppliers.gstin",
+        "n|col|public.suppliers.gstin",
+        "e|col|public.suppliers.gstin"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "upi_id"
+      ],
+      "writes": [
+        "s|col|public.suppliers.upi_id",
+        "n|col|public.suppliers.upi_id",
+        "e|col|public.suppliers.upi_id"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"gstin\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"upi_id\"]"
+    }
+  ]
+}

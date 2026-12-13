@@ -1,0 +1,1 @@
+ALTER TABLE "order_items" ALTER COLUMN "qty" SET DATA TYPE numeric(10,3) USING "qty"::numeric(10,3);

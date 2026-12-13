@@ -1,0 +1,586 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "84e95a08-ac2c-4593-9708-c37fa0fb705f",
+  "prevIds": [
+    "295d3535-1ada-46d9-946e-6bb767cfc98f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "salary_status"
+      ],
+      "writes": [
+        "s|enum|public.salary_status",
+        "n|enum|public.salary_status",
+        "e|enum|public.salary_status",
+        "n|type|public.salary_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "salary_payments"
+      ],
+      "writes": [
+        "s|tbl|public.salary_payments",
+        "n|tbl|public.salary_payments",
+        "e|tbl|public.salary_payments",
+        "n|rel|public.salary_payments",
+        "n|type|public.salary_payments",
+        "n|rel|public.salary_payments_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.salary_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "memberships",
+        "monthly_salary"
+      ],
+      "writes": [
+        "s|col|public.memberships.monthly_salary",
+        "n|col|public.memberships.monthly_salary",
+        "e|col|public.memberships.monthly_salary"
+      ],
+      "reads": [
+        "n|tbl|public.memberships",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "membership_role"
+      ],
+      "writes": [
+        "s|enum|public.membership_role",
+        "n|enum|public.membership_role",
+        "e|enum|public.membership_role",
+        "n|type|public.membership_role",
+        "s|colprop|public.memberships.role.type",
+        "s|colprop|public.memberships.role.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.memberships",
+        "n|sch|public",
+        "n|col|public.memberships.role"
+      ],
+      "sqlHash": "4dd92c304434164d"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "salary_payments",
+        "salary_payments_user_month_unique"
+      ],
+      "writes": [
+        "s|idx|public.salary_payments_user_month_unique",
+        "n|idx|public.salary_payments_user_month_unique",
+        "e|idx|public.salary_payments_user_month_unique",
+        "n|rel|public.salary_payments_user_month_unique"
+      ],
+      "reads": [
+        "n|tbl|public.salary_payments",
+        "n|sch|public",
+        "n|col|public.salary_payments.outlet_id",
+        "n|col|public.salary_payments.user_id",
+        "n|col|public.salary_payments.month"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "salary_payments",
+        "salary_payments_outlet_month_idx"
+      ],
+      "writes": [
+        "s|idx|public.salary_payments_outlet_month_idx",
+        "n|idx|public.salary_payments_outlet_month_idx",
+        "e|idx|public.salary_payments_outlet_month_idx",
+        "n|rel|public.salary_payments_outlet_month_idx"
+      ],
+      "reads": [
+        "n|tbl|public.salary_payments",
+        "n|sch|public",
+        "n|col|public.salary_payments.outlet_id",
+        "n|col|public.salary_payments.month"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "salary_payments"
+      ],
+      "writes": [
+        "s|fk|public.salary_payments.salary_payments_outlet_id_outlets_id_fkey",
+        "n|fk|public.salary_payments.salary_payments_outlet_id_outlets_id_fkey",
+        "e|fk|public.salary_payments.salary_payments_outlet_id_outlets_id_fkey",
+        "n|con|public.salary_payments.salary_payments_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.salary_payments",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.salary_payments.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "salary_payments"
+      ],
+      "writes": [
+        "s|fk|public.salary_payments.salary_payments_user_id_users_id_fkey",
+        "n|fk|public.salary_payments.salary_payments_user_id_users_id_fkey",
+        "e|fk|public.salary_payments.salary_payments_user_id_users_id_fkey",
+        "n|con|public.salary_payments.salary_payments_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.salary_payments",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.salary_payments.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "salary_payments"
+      ],
+      "writes": [
+        "s|fk|public.salary_payments.salary_payments_updated_by_users_id_fkey",
+        "n|fk|public.salary_payments.salary_payments_updated_by_users_id_fkey",
+        "e|fk|public.salary_payments.salary_payments_updated_by_users_id_fkey",
+        "n|con|public.salary_payments.salary_payments_updated_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.salary_payments",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.salary_payments.updated_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "salary_payments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "salary_status",
+        "values": [
+          "UNPAID",
+          "PAID"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "memberships",
+        "name": "monthly_salary",
+        "type": "numeric(14,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "month",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "amount_due",
+        "type": "numeric(14,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "status",
+        "type": "salary_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'UNPAID'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "settled_amount",
+        "type": "numeric(14,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "paid_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "updated_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "salary_payments_user_month_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "month",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "salary_payments_outlet_month_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "month",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "salary_payments_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "salary_payments_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "salary_payments_updated_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updated_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "salary_payments",
+        "name": "salary_payments_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"membership_role\"]",
+      "set": {
+        "values": [
+          "OWNER",
+          "MANAGER",
+          "CASHIER",
+          "WAITER",
+          "INVENTORY_MANAGER",
+          "ACCOUNTANT"
+        ]
+      }
+    }
+  ]
+}

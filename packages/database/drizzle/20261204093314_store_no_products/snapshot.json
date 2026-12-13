@@ -1,0 +1,43 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "656307f1-61b9-4499-9acf-391a3d050931",
+  "prevIds": [
+    "187e5bd2-4167-49b1-9938-599059588ff4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sub_outlets"
+      ],
+      "writes": [
+        "s|ck|public.sub_outlets.sub_outlets_store_no_products",
+        "n|ck|public.sub_outlets.sub_outlets_store_no_products",
+        "e|ck|public.sub_outlets.sub_outlets_store_no_products",
+        "n|con|public.sub_outlets.sub_outlets_store_no_products"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.sub_outlets.outlet_stock",
+        "n|col|public.sub_outlets.product_stock_enabled"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "sub_outlets_store_no_products",
+        "value": "not (\"outlet_stock\" and \"product_stock_enabled\")",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

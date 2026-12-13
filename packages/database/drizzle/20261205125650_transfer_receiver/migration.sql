@@ -1,0 +1,2 @@
+ALTER TABLE "transfers" ADD COLUMN "receiver_id" uuid;--> statement-breakpoint
+ALTER TABLE "transfers" ADD CONSTRAINT "transfers_receiver_id_users_id_fkey" FOREIGN KEY ("receiver_id") REFERENCES "users"("id");

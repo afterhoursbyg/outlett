@@ -1,0 +1,48 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@core/*": [
+        "../../packages/core/src/*"
+      ],
+      "@ui/*": [
+        "../../packages/ui/src/*"
+      ],
+      "@outlett/auth/*": [
+        "../../packages/auth/src/*"
+      ],
+      "@outlett/validators/*": [
+        "../../packages/validators/src/*"
+      ],
+      "@outlett/database": [
+        "../../packages/database/src/index.ts"
+      ],
+      "@outlett/database/*": [
+        "../../packages/database/src/*"
+      ],
+      "@outlett/services/*": [
+        "../../apps/api/src/server/services/*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts",
+    "scripts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

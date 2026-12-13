@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "25d8cb50-8bc4-45e7-8ec0-d3a946e49c24",
+  "prevIds": [
+    "3acb3ddb-7118-4079-b09a-1bfc915238cf"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "suppliers"
+      ],
+      "writes": [
+        "s|fk|public.suppliers.suppliers_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.suppliers.suppliers_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.suppliers.suppliers_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.suppliers.suppliers_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "e|col|public.suppliers.sub_outlet_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "suppliers",
+        "suppliers_sub_outlet_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.suppliers_sub_outlet_name_idx",
+        "n|idx|public.suppliers_sub_outlet_name_idx",
+        "e|idx|public.suppliers_sub_outlet_name_idx",
+        "n|rel|public.suppliers_sub_outlet_name_idx"
+      ],
+      "reads": [
+        "e|tbl|public.suppliers",
+        "n|sch|public",
+        "e|col|public.suppliers.sub_outlet_id",
+        "e|col|public.suppliers.name"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "suppliers",
+        "sub_outlet_id"
+      ],
+      "writes": [
+        "s|col|public.suppliers.sub_outlet_id",
+        "n|col|public.suppliers.sub_outlet_id",
+        "e|col|public.suppliers.sub_outlet_id"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "suppliers",
+        "suppliers_outlet_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.suppliers_outlet_name_idx",
+        "n|idx|public.suppliers_outlet_name_idx",
+        "e|idx|public.suppliers_outlet_name_idx",
+        "n|rel|public.suppliers_outlet_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.suppliers",
+        "n|sch|public",
+        "n|col|public.suppliers.outlet_id",
+        "n|col|public.suppliers.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "suppliers",
+        "name": "suppliers_outlet_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"suppliers\",\"sub_outlet_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"suppliers_sub_outlet_name_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"suppliers\",\"suppliers_sub_outlet_id_sub_outlets_id_fkey\"]"
+    }
+  ]
+}
