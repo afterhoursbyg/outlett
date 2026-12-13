@@ -10,8 +10,11 @@ export const POST = operationHandler({
     if (args.length !== 2 || !form) throw new ApiProblem(400, "Invalid request arguments.");
     return operations.createOutletUser(...([args[0] ?? null, form] as Parameters<typeof operations.createOutletUser>));
   },
-  suspendOutlet: async (args) => {
-    if (args.length !== 1 || typeof args[0] !== "string") throw new ApiProblem(400, "Invalid request arguments.");
-    return operations.suspendOutlet(...([args[0] ?? null] as Parameters<typeof operations.suspendOutlet>));
+  setOutletStatus: async (args) => {
+    const [outletId, status] = args;
+    if (args.length !== 2 || typeof outletId !== "string" || typeof status !== "string") {
+      throw new ApiProblem(400, "Invalid request arguments.");
+    }
+    return operations.setOutletStatus(outletId, status);
   },
 });

@@ -8,5 +8,5 @@ export const createOutletWithOwner = (...args: Parameters<typeof Operations.crea
 export const createOutletUser = (...args: Parameters<typeof Operations.createOutletUser>) =>
   postOperation<Awaited<ReturnType<typeof Operations.createOutletUser>>>("/api/dashboard/admin/createOutletUser", args);
 
-export const suspendOutlet = (...args: Parameters<typeof Operations.suspendOutlet>) =>
-  postOperation<Awaited<ReturnType<typeof Operations.suspendOutlet>>>("/api/dashboard/admin/suspendOutlet", args);
+export const setOutletStatus = (...args: Parameters<typeof Operations.setOutletStatus>) =>
+  postOperation<Awaited<ReturnType<typeof Operations.setOutletStatus>>>("/api/dashboard/admin/setOutletStatus", args);

@@ -1,5 +1,6 @@
 "use client";
 
+import { authClient } from "@outlett/auth/client";
 import { LoadingRows } from "@ui/skeleton";
 
 import {
@@ -40,7 +41,7 @@ function initials(name: string) {
 }
 
 /** Settings icon in the top bar: a small menu with the profile link and sign out. */
-export function AccountMenu({ userName, roleLabel, profileHref, onSignOut }: { userName: string; roleLabel: string; profileHref: string; onSignOut: () => Promise<void> }) {
+export function AccountMenu({ userName, roleLabel, profileHref }: { userName: string; roleLabel: string; profileHref: string }) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -89,7 +90,14 @@ export function AccountMenu({ userName, roleLabel, profileHref, onSignOut }: { u
           onClick={async () => {
             setSigningOut(true);
             setSignOutError("");
-            try { await onSignOut(); setOpen(false); } catch { setSignOutError("Could not log out. Try again."); setSigningOut(false); }
+            try {
+              const { error } = await authClient.signOut();
+              if (error) throw new Error(error.message || "Sign out failed");
+              window.location.replace("/sign-in");
+            } catch {
+              setSignOutError("Could not log out. Try again.");
+              setSigningOut(false);
+            }
           }}
           className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-red-600 transition-colors hover:bg-red-50 focus-visible:bg-red-50 focus-visible:outline-none disabled:opacity-60"
         >

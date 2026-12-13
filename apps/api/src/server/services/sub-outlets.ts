@@ -23,14 +23,13 @@ async function assertNameFree(tx: Tx, outletId: string, name: string, exceptId?:
   if (res.rows[0]) throw new ServiceError(`A sub-outlet called "${name}" already exists.`);
 }
 
-/** Used when creating an outlet: its first sub-outlets, plus the outlet's shared default units. */
-export async function createSubOutletsInTx(tx: Tx, outletId: string, names: string[], userId: string) {
-  const unique = [...new Map(names.map((n) => [n.trim().toLowerCase(), n.trim()])).values()].filter((n) => n.length >= 2);
-  const list = ["Main Sub Outlet", ...unique.filter((name) => !["main sub outlet", "outlet store"].includes(name.toLowerCase()))];
-  await tx.insert(subOutlets).values(list.map((name) => ({ outletId, name, createdBy: userId })));
-  await tx.insert(subOutlets).values({ outletId, name: "Outlet Store", outletStock: true, createdBy: userId });
+/** Creates the first operating location and the stock location used by inventory. */
+export async function createInitialSubOutletInTx(tx: Tx, outletId: string, name: string, userId: string) {
+  await tx.insert(subOutlets).values([
+    { outletId, name, createdBy: userId },
+    { outletId, name: "Outlet Store", outletStock: true, createdBy: userId },
+  ]);
   await seedDefaultUnits(tx, outletId, userId);
-  return list;
 }
 
 export async function createSubOutlet(ctx: RequestContext, input: SubOutletInput) {

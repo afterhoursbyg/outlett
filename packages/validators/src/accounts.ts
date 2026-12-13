@@ -35,8 +35,8 @@ export const createOutletSchema = z.object({
   ownerName: z.string().trim().min(2, "Owner name must be at least 2 characters").max(160),
   ownerEmail: z.email("Enter a valid owner email"),
   ownerPassword: passwordSchema,
-  /** Comma or newline separated, e.g. "Maya Food Court, Maya Sweets". Main Sub Outlet is created automatically. */
-  subOutlets: z.string().max(1000).optional().transform((v) => (v ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)),
+  subOutletName: z.string().trim().min(2, "Enter a sub-outlet name with at least 2 characters").max(120)
+    .refine((name) => name.toLowerCase() !== "outlet store", "Choose a name other than Outlet Store"),
 });
 
 export const staffSchema = z.object({

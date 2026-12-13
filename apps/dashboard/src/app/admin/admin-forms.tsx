@@ -53,9 +53,8 @@ function CreateOutletForm() {
           </label>
           <p className="rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground sm:col-span-2">The Outlet ID is assigned automatically (1001, 1002, …) and shown once the outlet is created. Staff type it on the first sign-in screen.</p>
           <label className={cn(labelClass, "sm:col-span-2")}>
-            Sub-outlets
-            <Input className="mt-1.5" name="subOutlets" placeholder="Maya Food Court, Maya Sweets" />
-            <span className="mt-1 block text-xs font-normal text-muted-foreground">Main Sub Outlet is created automatically. Enter any additional sub-outlets separated by commas. Purchases are recorded at the outlet level.</span>
+            First sub-outlet name
+            <Input className="mt-1.5" name="subOutletName" placeholder="Maya Food Court" minLength={2} maxLength={120} required />
           </label>
           <label className={labelClass}>Owner name<Input className="mt-1.5" name="ownerName" required /></label>
           <label className={labelClass}>Owner email<Input className="mt-1.5" name="ownerEmail" type="email" required /></label>

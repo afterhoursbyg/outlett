@@ -6,7 +6,7 @@ import { auditLog, memberships, outlets, outletSettings, subOutlets, users } fro
 import { isSubOutletRole } from "@outlett/auth/permissions";
 import { isBillingRole } from "@outlett/auth/billing-permissions";
 import { requirePlatformAdmin } from "../../session";
-import { createSubOutletsInTx } from "@outlett/services/sub-outlets";
+import { createInitialSubOutletInTx } from "@outlett/services/sub-outlets";
 import { nextOutletCode } from "@outlett/services/outlet-code";
 import { provisionAuthUser } from "@outlett/services/users";
 import { createOutletSchema, credentialIssue, firstIssue, slugify, staffSchema } from "@outlett/validators/accounts";
@@ -53,9 +53,9 @@ export async function createOutletWithOwner(_: AdminActionState, formData: FormD
       const outletCode = await nextOutletCode(tx);
       const [outlet] = await tx.insert(outlets).values({ name: input.name, slug, outletCode, createdBy: session.user.id }).returning({ id: outlets.id });
       await tx.insert(outletSettings).values({ outletId: outlet.id, updatedBy: session.user.id });
-      const areas = await createSubOutletsInTx(tx, outlet.id, input.subOutlets, session.user.id);
+      await createInitialSubOutletInTx(tx, outlet.id, input.subOutletName, session.user.id);
       await tx.insert(memberships).values({ userId: owner.userId, outletId: outlet.id, role: "OWNER", createdBy: session.user.id });
-      await tx.insert(auditLog).values({ outletId: outlet.id, actorId: session.user.id, action: "outlet.created", entityType: "outlet", entityId: outlet.id, reason: "Platform admin created outlet and owner", after: { name: input.name, slug, outletCode, subOutlets: areas, ownerEmail, ownerAccountCreated: owner.created }, adminAction: true });
+      await tx.insert(auditLog).values({ outletId: outlet.id, actorId: session.user.id, action: "outlet.created", entityType: "outlet", entityId: outlet.id, reason: "Platform admin created outlet and owner", after: { name: input.name, slug, outletCode, subOutlets: [input.subOutletName], ownerEmail, ownerAccountCreated: owner.created }, adminAction: true });
       return outletCode;
     });
 
@@ -79,10 +79,10 @@ export async function createOutletUser(_: AdminActionState, formData: FormData):
 
   try {
     const selectedOutlet = await asAdmin(async (tx) => {
-      const [row] = await tx.select({ outletCode: outlets.outletCode }).from(outlets).where(eq(outlets.id, input.outletId)).limit(1);
+      const [row] = await tx.select({ outletCode: outlets.outletCode }).from(outlets).where(and(eq(outlets.id, input.outletId), eq(outlets.status, "ACTIVE"))).limit(1);
       return row;
     });
-    if (!selectedOutlet) return done(false, "The selected outlet no longer exists.");
+    if (!selectedOutlet) return done(false, "Choose an active outlet.");
     const provisioned = await provisionAuthUser({ name: input.name, email: input.email, password: input.password, outletCode: selectedOutlet.outletCode, username: input.username });
     await asAdmin(async (tx) => {
       // Staff need a sub-outlet to work in: start them in the outlet's
@@ -102,10 +102,35 @@ export async function createOutletUser(_: AdminActionState, formData: FormData):
   }
 }
 
-export async function suspendOutlet(outletId: string) {
-  await requirePlatformAdmin();
-  await asAdmin(async (tx) => {
-    await tx.update(outlets).set({ status: "SUSPENDED" }).where(eq(outlets.id, outletId));
-  });
+const outletStatusChange = z.object({
+  outletId: z.uuid(),
+  status: z.enum(["ACTIVE", "SUSPENDED", "DISABLED"]),
+});
 
+export async function setOutletStatus(outletId: string, status: string) {
+  const session = await requirePlatformAdmin();
+  const parsed = outletStatusChange.safeParse({ outletId, status });
+  if (!parsed.success) return done(false, "Choose a valid outlet and status.");
+  const input = parsed.data;
+
+  return asAdmin(async (tx) => {
+    const [outlet] = await tx.select({ status: outlets.status })
+      .from(outlets).where(eq(outlets.id, input.outletId)).for("update");
+    if (!outlet) return done(false, "Outlet not found.");
+
+    const message = { ACTIVE: "Outlet activated.", SUSPENDED: "Outlet suspended.", DISABLED: "Outlet disabled." }[input.status];
+    if (outlet.status === input.status) return done(true, message);
+    await tx.update(outlets).set({ status: input.status }).where(eq(outlets.id, input.outletId));
+    await tx.insert(auditLog).values({
+      outletId: input.outletId,
+      actorId: session.user.id,
+      action: "outlet.status_changed",
+      entityType: "outlet",
+      entityId: input.outletId,
+      before: { status: outlet.status },
+      after: { status: input.status },
+      adminAction: true,
+    });
+    return done(true, message);
+  });
 }

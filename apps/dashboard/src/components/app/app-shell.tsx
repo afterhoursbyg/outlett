@@ -40,7 +40,6 @@ import {
   AccountMenu,
   NotificationsPanel,
 } from "@/components/app/top-bar";
-import { authClient } from "@outlett/auth/client";
 import {
   inventoryGroups,
   vendorsItem,
@@ -334,15 +333,6 @@ export function AppShell({
     document.cookie = `${SIDEBAR_COOKIE}=${next ? "collapsed" : "open"}; path=/; max-age=31536000; samesite=lax`;
   }
 
-  async function signOut() {
-    // signOut reports failures in its result instead of throwing; surface them so the button stops spinning.
-    const { error } = await authClient.signOut();
-    if (error) throw new Error(error.message || "Sign out failed");
-    // Full page load, not a client navigation: Next keeps this layout's state (open menu, spinner)
-    // and cached pages alive across client navigations, so the next login would inherit them.
-    window.location.replace("/sign-in");
-  }
-
   const closeDrawer = () => setOpen(false);
   const renderGroupButton = (rail: boolean, label: string, Icon: LucideIcon, expanded: boolean, active: boolean, onToggle: () => void) => {
     const button = (
@@ -631,7 +621,6 @@ export function AppShell({
               roleLabel={
                 roleLabel(role)
               }
-              onSignOut={signOut}
             />
           </header>
           <main className="w-full min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
