@@ -28,8 +28,9 @@ Outlett is a restaurant inventory, sales, payroll and ordering system in a pnpm 
 | `packages/types/`, `packages/validators/` | Shared contracts and Zod validation |
 | `packages/ui/`, `packages/core/` | UI primitives and browser-safe helpers |
 | `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `turbo.json` | Workspace packages, dependency versions and task orchestration |
-| `docker-compose.yaml`, `compose.production.yaml` | Express, Socket.IO, PostgreSQL and Nginx services. The production overlay enables TLS. |
+| `docker-compose.yaml`, `compose.production.yaml` | Separate local and production stacks for Express, Socket.IO, PostgreSQL and Nginx. Production terminates TLS in Nginx. |
 | `deploy/docker/` | Nginx configuration and container database entrypoint. |
+| `deploy/backup/`, `deploy/certbot/` | Host backup units, backup script and Certbot deploy hook. |
 | `deploy/cloudflare-plan.mjs` | Selects affected static frontends in Cloudflare CI. |
 | `.env.example` | Environment variable names and local examples |
 
@@ -37,20 +38,21 @@ Outlett is a restaurant inventory, sales, payroll and ordering system in a pnpm 
 
 - Build the whole workspace with `pnpm build`, or run `pnpm --filter @outlett/<app> build` for an individual deployable app. Start the backend with Docker Compose. Local Nginx publishes port 3003.
 - Host the three SPA builds as assets-only Workers with `single-page-application` fallback. Browsers send API requests directly to the origin in `VITE_API_URL`.
-- Serve production apps and the API over HTTPS on the same site. Set `BETTER_AUTH_URL` to the API origin and list the exact frontend origins in `BETTER_AUTH_TRUSTED_ORIGINS`. Cookies are host-only on the API and named separately for each frontend origin.
+- Serve production apps and the API over HTTPS on the same site. Set `BETTER_AUTH_URL` to the API origin and list the exact frontend origins in production `ALLOWED_ORIGINS`. Cookies are host-only on the API and named separately for each frontend origin.
 - Revalidate `/sw.js` using `public/_headers`. The service workers cache the offline page and leave API traffic to the network.
 - Socket.IO uses the existing billing session cookies and authorizes the outlet and app mode on each connection.
-- Compose applies the checked-in migrations before Express starts. Bootstrap the administrator with the on-demand tools service. Seed demo data only in local development.
+- Local Compose applies migrations before Express starts and uses the on-demand tools service for administrator bootstrap. Production runs migration and bootstrap commands from the published image before starting the API. See [the production runbook](DEPLOYMENT.md). Seed demo data only in local development.
 
 ## Environment variables
 
 | Variable | Scope |
 | --- | --- |
 | `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | Compose PostgreSQL owner and migration credentials. |
-| `POSTGRES_APP_PASSWORD` | Restricted role password for Express and the tools container. The container constructs `DATABASE_URL`. |
+| `POSTGRES_APP_PASSWORD` | Password for the restricted runtime role, configured by the migration job. Local Compose also uses it to construct the runtime URL. |
+| `DATABASE_URL`, `MIGRATION_DATABASE_URL` | Production PostgreSQL URLs for the restricted runtime and the database owner, respectively. |
 | `BETTER_AUTH_URL` | API. Public API origin. |
-| `BETTER_AUTH_SECRET` | API. Private random secret shared by API instances. |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | API. Comma-separated frontend origins with scheme and any port. |
+| `JWT_SECRET`, `BETTER_AUTH_SECRET` | Private auth secret in production and local Compose, respectively. |
+| `ALLOWED_ORIGINS`, `BETTER_AUTH_TRUSTED_ORIGINS` | Comma-separated exact frontend origins in production and local Compose, respectively. |
 | `VITE_BILLING_URL`, `VITE_CAPTAIN_URL` | Dashboard build. Public frontend origins used for outgoing app links. |
 | `VITE_API_URL` | Public API origin for the three Vite apps. |
 | `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | Platform administrator bootstrap job. |

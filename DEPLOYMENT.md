@@ -1,99 +1,137 @@
-# Outlett deployment
+# Outlett production deployment
 
-Run Express, Socket.IO, PostgreSQL, and Nginx on the VPS with Docker Compose. Only Nginx publishes host ports. Dashboard, Billing, and Captain deploy independently as static assets.
+Use the Ubuntu 24.04 LTS Lightsail instance with 2 GB RAM, 2 GB swap and a 60 GB SSD. Docker Compose runs the API, PostgreSQL 17 and Nginx. Host Certbot manages certificates for `api.outlett.in`. Dashboard, Billing and Captain run as Cloudflare Workers static assets.
 
-## Backend on the VPS
+## Prepare the host and transfer configuration
 
-Every push to `main` builds the runtime image in GitHub Actions and publishes
-it to `ghcr.io/<owner>/outlett-api` with the full Git commit SHA. When the
-revision is still at the tip of `main`, it also updates `latest`. The workflow uses the repository's `GITHUB_TOKEN`. For a private image,
-log the VPS into GHCR with a credential that can read the package. Pass the
-credential to `docker login ghcr.io --username <github-user> --password-stdin`.
-The publishing workflow builds for Linux x86-64.
+1. Allocate and attach a Lightsail static IPv4 address. Point the DNS-only `api.outlett.in` A record at it. Publish an AAAA record only if IPv6 reaches this host. Allow inbound TCP 80 and 443 in Lightsail for the API and ACME and restrict SSH to your administration addresses.
+2. Verify the swap and disk with `swapon --show` and `df -h`. Install Docker Engine and the Compose plugin from [Docker's Ubuntu packages](https://docs.docker.com/engine/install/ubuntu/). Use a Compose release that shows `--env-from-file` in `docker compose run --help`. Install the host packages with `sudo apt install certbot curl openssl util-linux` and install [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) for backups.
+3. From the repository root, transfer only the Compose, Nginx, Certbot and backup files. Set `VPS` to your SSH destination, such as `ubuntu@<static-ip>`.
 
-Use [compose.production.yaml](compose.production.yaml) on its own. To use your
-existing Compose stack, copy the `app` service from
-[deploy/docker/compose.app.yaml](deploy/docker/compose.app.yaml) and attach it to
-the existing PostgreSQL and reverse proxy networks. Keep PostgreSQL and the
-API private. Forward both HTTP and WebSocket traffic to `app:3000`. In the
-provided production stack, Nginx publishes ports 80 and 443 and terminates TLS
-for `api.outlett.in`. Provision its certificate on the host before starting
-Nginx. If using a different API hostname, update Nginx's names and certificate
-paths as well as the auth and frontend URLs.
+   ```bash
+   tar -czf /tmp/outlett-deployment.tgz \
+     compose.production.yaml deploy/docker/compose.app.yaml \
+     deploy/docker/nginx/https.conf deploy/docker/nginx/api.inc deploy/docker/nginx/upgrade.inc \
+     deploy/certbot/reload-nginx.sh deploy/backup/postgres-backup.sh \
+     deploy/backup/outlett-postgres-backup.service deploy/backup/outlett-postgres-backup.timer
+   scp /tmp/outlett-deployment.tgz "$VPS:outlett-deployment.tgz"
+   ```
 
-### Configure the server
+4. On the VPS, install the files and run the remaining host commands in a root Bash session. Keep `outlett` as the Compose project name for every command, timer and hook. It identifies the production volume and networks.
 
-Create the environment files with restrictive permissions, for example by
-first running `umask 077`. Use the [.env.example](.env.example) variable names.
+   ```bash
+   sudo install -d -m 0700 /opt/outlett
+   sudo tar --no-same-owner -xzf "$HOME/outlett-deployment.tgz" -C /opt/outlett
+   sudo -i
+   cd /opt/outlett
+   umask 077
+   compose=(docker compose --project-name outlett --env-file .env.production -f compose.production.yaml)
+   ```
 
-| File | Variables |
-| --- | --- |
-| `.env.production` | `GHCR_OWNER` (lowercase GitHub namespace), `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD`, `DATABASE_URL`, `JWT_SECRET`, `ALLOWED_ORIGINS`, `BETTER_AUTH_URL` and optionally `OUTLETT_TRUST_PROXY`. |
-| `.env.migrate` | `MIGRATION_DATABASE_URL` for the PostgreSQL owner and `POSTGRES_APP_PASSWORD` for the restricted runtime role. |
-| `.env.bootstrap` | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, and optionally `BOOTSTRAP_ADMIN_NAME` and `BOOTSTRAP_ADMIN_USERNAME`. Only needed to create a platform administrator. |
+## Create production environment files
 
-The runtime `DATABASE_URL` uses `outlett_app` and the password from
-`POSTGRES_APP_PASSWORD`. Both database URLs use host `postgres`, port 5432,
-and the same database. Percent-encode special characters in URL credentials.
-The migration command creates or updates the restricted role when
-`POSTGRES_APP_PASSWORD` is provided. Use a different password for the owner.
-
-Set `JWT_SECRET` to the existing Better Auth secret if migrating an
-installation. The secret also protects staff PINs. For a fresh setup generate a
-new secret, for example with `openssl rand -hex 32`. Set `BETTER_AUTH_URL` to
-the public HTTPS API origin and `ALLOWED_ORIGINS` to exact comma-separated
-frontend origins. Set `OUTLETT_TRUST_PROXY=1` with the provided Nginx config,
-which overwrites the forwarded client IP header on every request.
-
-### Pull and deploy
-
-When upgrading from the repository's old build-based Compose stack, stop the
-old Nginx/API and reuse its Compose project name and PostgreSQL volume. Do not
-remove the volume. Use a Compose version with `run --env-from-file` support.
+Run the following once for a fresh installation, from `/opt/outlett`. Replace `<published-full-commit-sha>` and enter the desired administrator values in `.env.bootstrap`. The generated hex credentials can be embedded in PostgreSQL URLs without percent-encoding. If supplying your own passwords, percent-encode URL credentials and use distinct owner and runtime passwords. Keep the files root-owned and mode `0600`.
 
 ```bash
-compose=(docker compose --env-file .env.production -f compose.production.yaml)
-"${compose[@]}" pull app
+(
+  set -Ceu
+  umask 077
+  for file in .env.production .env.migrate .env.bootstrap; do
+    if test -e "$file"; then
+      printf '%s already exists\n' "$file" >&2
+      exit 1
+    fi
+  done
+  owner_password=$(openssl rand -hex 32)
+  runtime_password=$(openssl rand -hex 32)
+  auth_secret=$(openssl rand -hex 32)
+  cat > .env.production <<ENV
+GHCR_OWNER=afterhoursbyg
+API_IMAGE_TAG=<published-full-commit-sha>
+POSTGRES_USER=outlett
+POSTGRES_DB=outlett
+POSTGRES_PASSWORD=$owner_password
+DATABASE_URL=postgresql://outlett_app:$runtime_password@postgres:5432/outlett
+JWT_SECRET=$auth_secret
+ALLOWED_ORIGINS=https://dashboard.outlett.in,https://billing.outlett.in,https://captain.outlett.in
+BETTER_AUTH_URL=https://api.outlett.in
+OUTLETT_TRUST_PROXY=1
+ENV
+  cat > .env.migrate <<ENV
+MIGRATION_DATABASE_URL=postgresql://outlett:$owner_password@postgres:5432/outlett
+POSTGRES_APP_PASSWORD=$runtime_password
+ENV
+  cat > .env.bootstrap <<'ENV'
+BOOTSTRAP_ADMIN_EMAIL=
+BOOTSTRAP_ADMIN_PASSWORD=
+BOOTSTRAP_ADMIN_NAME=Outlett Administrator
+BOOTSTRAP_ADMIN_USERNAME=admin
+ENV
+)
+```
+
+`GHCR_OWNER`, `API_IMAGE_TAG`, `POSTGRES_USER`, `POSTGRES_DB` and `OUTLETT_TRUST_PROXY` default to `afterhoursbyg`, `latest`, `outlett`, `outlett` and `0`. Use the exact HTTPS origins above. Better Auth uses the HTTPS API URL for secure, host-scoped cookies and namespaces the cookie by trusted frontend origin. Keep `JWT_SECRET` stable across API updates and disaster recovery. It protects sessions and staff PINs.
+
+Enable `OUTLETT_TRUST_PROXY=1` with the supplied Nginx configuration and DNS-only API record. Nginx replaces `X-Outlett-Client-IP` with the direct peer address for HTTP and Socket.IO. Keep the app reachable only on the private Compose networks and avoid attaching untrusted services to them.
+
+## Issue the certificate and start PostgreSQL
+
+With port 80 free and DNS pointing to the VPS, run Certbot in standalone mode as root, entering your operations email and accepting the terms when prompted. This creates the certificate lineage referenced by Nginx.
+
+```bash
+install -d -m 0755 /var/www/certbot
+certbot certonly --standalone --cert-name api.outlett.in -d api.outlett.in
+```
+
+GitHub Actions publishes Linux x86-64 images to `ghcr.io/afterhoursbyg/outlett-api` on pushes to `main`. It tags each image with the full SHA and updates `latest` when the build is still at the branch tip. Check the publish step for the chosen revision. Set `API_IMAGE_TAG=<full-commit-sha>` to select it, or `API_IMAGE_TAG=<full-commit-sha>@sha256:<registry-digest>` to pin the image bytes even if a workflow rerun republishes a tag. For a private package, authenticate the root Docker client with a dedicated package-read credential passed via stdin.
+
+```bash
+read -rs -p 'GHCR package-read token: ' outlett_ghcr_token
+printf '\n'
+printf '%s' "$outlett_ghcr_token" | docker login ghcr.io --username '<github-user>' --password-stdin
+unset outlett_ghcr_token
+```
+
+Run these steps in order.
+
+```bash
+"${compose[@]}" config --quiet
+"${compose[@]}" pull
 "${compose[@]}" up -d --wait postgres
-"${compose[@]}" run --rm --env-from-file .env.migrate app npm run migrate
-"${compose[@]}" up -d --no-build --wait
+"${compose[@]}" run --rm --no-deps --env-from-file .env.migrate app npm run migrate
+"${compose[@]}" run --rm --no-deps --env-from-file .env.bootstrap app npm run admin:bootstrap
+"${compose[@]}" up -d --no-build --wait app nginx
+"${compose[@]}" exec -T nginx nginx -t
 curl -fsS https://api.outlett.in/health
 ```
 
-Run the migration before starting the new API revision. Use a maintenance
-window when a migration is incompatible with the currently running version.
-On a fresh database, create the admin with the same image after migration:
+- PostgreSQL initializes only on a fresh volume. The image's `POSTGRES_USER` is the cluster administrator and owns the database. Use its URL for migrations and restores. The migration job creates or reconciles `outlett_app` and grants CRUD on existing public tables, sequence access and usage of the application schemas. Run this job on every release so new tables and sequences receive grants. The runtime login receives no blanket default table grants and has no access to modify the Drizzle migration history.
+- Bootstrap uses the restricted runtime connection. It inserts credential and user records in a transaction, and requires a valid email and a password of 12–128 characters. Name and username are optional. Once Dashboard is published, use Outlet ID `000000` and the bootstrap email or username to sign in and create the first outlet and owner. Remove `.env.bootstrap` after verified sign-in and keep the administrator password in a password manager.
+- Tenant tables enforce RLS using transaction-local outlet and platform-admin context. The application derives that context from authenticated membership. The runtime login is shared across requests, and auth tables rely on application access checks. Keep owner and runtime credentials private.
+- The database starts at a 768 MiB container limit with 128 MiB shared memory, 128 MiB shared buffers, a 512 MiB planner cache estimate, 4 MiB work memory, 64 MiB maintenance memory, 50 connections and WAL compression. The application pool has 10 connections and a 3-second acquisition timeout. Keep an eye on actual memory, swap and pool pressure as usage grows, since work memory is per operation.
+- The API stays at 500 MiB with a 320 MiB Node heap. It serves HTTP and Socket.IO on one port, drains background jobs and closes its database pool on termination. Nginx is limited to 128 MiB. Its 2 MiB body cap matches the operation parser and accommodates the 1 MiB supplier QR upload. Its 75-second Socket.IO read timeout covers the Engine.IO heartbeat and supports polling and WebSocket upgrades. Nginx resolves the API container through Docker DNS; only `/health` is public among the health routes. It returns 503 when PostgreSQL is unreachable.
+- The API, PostgreSQL and their dependency calls stay on internal networks. Host Certbot and the backup job use host networking. Only Nginx publishes Docker host ports 80 and 443.
+
+## Enable HTTPS renewal
+
+Run these after Nginx serves HTTPS. `certbot reconfigure` tests webroot validation before persisting the new renewal settings.
 
 ```bash
-"${compose[@]}" run --rm --env-from-file .env.bootstrap app npm run admin:bootstrap
+install -D -m 0700 deploy/certbot/reload-nginx.sh \
+  /etc/letsencrypt/renewal-hooks/deploy/outlett-reload-nginx
+certbot reconfigure --cert-name api.outlett.in --webroot --webroot-path /var/www/certbot
+systemctl enable --now certbot.timer
+systemctl list-timers certbot.timer
+certbot renew --cert-name api.outlett.in --dry-run --run-deploy-hooks
 ```
 
-`GET /health` checks the PostgreSQL connection and returns HTTP 503 while it
-is unavailable. The app container is limited to 500 MB, and its Node heap is
-capped at 320 MiB to leave room for native memory. HTTP and Socket.IO share one
-process and one port. After renewing the TLS certificate, run
-`"${compose[@]}" exec nginx nginx -s reload`.
-
-## Move an existing PostgreSQL database
-
-Use a maintenance window and stop writes to the old database before the final dump. Use `pg_dump` from the source PostgreSQL major version or newer. Confirm the destination version supports the source schema and extensions, and rehearse the restore into an empty test volume.
-
-```bash
-umask 077
-PGDATABASE="$SOURCE_DATABASE_URL" pg_dump --format=custom --no-owner --no-acl --file=outlett.dump
-"${compose[@]}" up -d --wait postgres
-"${compose[@]}" exec -T postgres sh -ec   'pg_restore --exit-on-error --single-transaction --no-owner --no-acl -U "$POSTGRES_USER" -d "$POSTGRES_DB"'   < outlett.dump
-"${compose[@]}" run --rm --env-from-file .env.migrate app npm run migrate
-"${compose[@]}" up -d --no-build --wait
-```
-
-Restore before starting the migration job so the dump includes the original data and Drizzle migration history. Keep the old database and its credentials available until sign-in, outlet data, and realtime ordering have been verified on the VPS.
+The deploy hook checks Nginx configuration and gracefully reloads it after a successful renewal of the API lineage. Port 80 continues serving the ACME webroot and redirects other requests to HTTPS. Keep the host certificate and webroot mounts read-only in Nginx.
 
 ## Deploy the static frontends
 
 1. From the repository root, authenticate Wrangler with `pnpm exec wrangler login`. Check `pnpm exec wrangler whoami` and select the account owning the zone. If you can access several accounts, export `CLOUDFLARE_ACCOUNT_ID` for the correct account.
-2. In **Cloudflare → DNS**, check that `dashboard`, `billing`, and `captain` are free to attach as Worker Custom Domains. Resolve old records on those hostnames before attaching them. Wrangler declares each Custom Domain, and Cloudflare manages its DNS record and certificate. Leave the `api` record managed separately as above. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
-3. Deploy the API revision first on the VPS. Verify the credentialed preflight below before publishing the frontend assets. Existing frontend-host cookies cannot move to `api.outlett.in`, so users must sign in once per app after the cutover. Schedule a short cutover window for old open tabs and reload them after all three frontends deploy.
+2. In **Cloudflare → DNS**, check that `dashboard`, `billing`, and `captain` are free to attach as Worker Custom Domains. Resolve old records on those hostnames before attaching them. Wrangler declares each Custom Domain, and Cloudflare manages its DNS record and certificate. Keep the `api` record DNS-only and pointed at Lightsail. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+3. Deploy the API revision first on the VPS. Verify the credentialed preflight below before publishing the frontend assets.
 4. Deploy the frontend assets with the existing commands from the repository root, or use the workflow below. The Wrangler configs retain the custom domains and SPA fallback.
 
    ```sh
@@ -138,22 +176,109 @@ The production jobs share a queue. Each checks that its revision is still at the
 
    Open a frontend deep link, then use browser DevTools to confirm that API requests target `api.outlett.in` and responses use `Cache-Control: private, no-store`.
 2. Sign in separately on each frontend. Use an owner for Dashboard, an assigned Biller for Billing and an assigned Waiter/Captain for Captain. Reload and verify the session persists on the same hostname. Inspect response cookies for `Secure`, `HttpOnly` on the session cookie, and host scoping. Verify sign-out and wrong-role rejection. Use separate test credentials for two outlets to verify tenant isolation.
-3. Open Billing and Captain for the same sub-outlet on different devices. Submit a test KOT, then verify the other screen updates without refresh. In the Network panel, check the Socket.IO connection at `wss://api.outlett.in/socket.io/`. Change item availability and settle a bill to verify both menu and order updates.
+3. Confirm Engine.IO polling returns an open packet with a session ID. Then open Billing and Captain for the same sub-outlet on different devices. Submit a test KOT and verify the other screen updates without refresh. In the Network panel, check the Socket.IO connection at `wss://api.outlett.in/socket.io/`. Change item availability and settle a bill to verify both menu and order updates.
+
+   ```bash
+   curl -fsS 'https://api.outlett.in/socket.io/?EIO=4&transport=polling' \
+     -H 'Origin: https://billing.outlett.in'
+   ```
 4. Install or open each PWA. Confirm `/sw.js` revalidates, secure-origin registration succeeds, offline navigation shows the offline page, and no authenticated `/api` responses appear in Cache Storage.
 5. In **Cloudflare → Workers & Pages**, open each frontend and verify its current deployment uses only static assets. In **Metrics**, select a time range starting after the deployment and make a few page loads and API calls. The frontend should show no new script invocations or CPU time. Zone HTTP analytics can still count asset traffic. [Cloudflare Workers metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)
-6. Monitor the backend with `"${compose[@]}" logs --tail=100 app nginx postgres`. To roll back, set the Compose image tag to a previous compatible commit SHA, pull it, and recreate the app. Restore a database backup separately if the schema change requires it.
+6. Monitor the backend with `"${compose[@]}" logs --tail=100 app nginx postgres`.
 
-## Back up PostgreSQL
+## Back up PostgreSQL hourly
 
-Save dumps with restrictive permissions and copy them to protected off-host storage. Keep the Better Auth secret in a separate protected backup.
+Create a dedicated, private R2 bucket with public access disabled. Create an R2 **Object Read & Write** token scoped to that bucket. Configure an R2 lifecycle rule on the `postgres/` prefix to expire dumps after your chosen retention window, for example 30 days, and a rule to abort incomplete multipart uploads. Keep the lifecycle configuration in R2 so the backup job only uploads objects. [R2 credentials](https://developers.cloudflare.com/r2/get-started/cli/) · [R2 lifecycle rules](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)
+
+Create `/opt/outlett/.env.backup` as a root-owned file with mode `0600`. Enter these assignments using a private editor. Set a Healthchecks.io check to an hourly period and a grace period that covers expected dump and upload time. `HEALTHCHECKS_URL` and `BACKUP_LOCAL_RETENTION_DAYS` are optional. Local retention defaults to two days.
+
+```dotenv
+R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+R2_BUCKET=<private-backup-bucket>
+AWS_ACCESS_KEY_ID=<bucket-scoped-access-key-id>
+AWS_SECRET_ACCESS_KEY=<bucket-scoped-secret-access-key>
+BACKUP_LOCAL_RETENTION_DAYS=2
+HEALTHCHECKS_URL=
+```
+
+Install the service and timer from `/opt/outlett`. The job uses the owner over the local PostgreSQL socket inside the database container. It validates the archive table of contents, uploads to R2, and then keeps a mode-`0600` local copy under `/var/lib/outlett-backup`. A lock prevents overlap. Failures remove the partial file, signal Healthchecks.io when configured, and fail the unit. Stale partial files from forced termination are removed on the next run. Store a protected copy of the application environment and `JWT_SECRET` separately from database archives.
+
+```bash
+install -m 0700 deploy/backup/postgres-backup.sh /usr/local/sbin/outlett-postgres-backup
+install -m 0644 deploy/backup/outlett-postgres-backup.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl start outlett-postgres-backup.service
+journalctl -u outlett-postgres-backup.service -n 30 --no-pager
+systemctl enable --now outlett-postgres-backup.timer
+systemctl list-timers outlett-postgres-backup.timer
+```
+
+Confirm the first object appears in the private bucket and that Healthchecks.io receives a success ping. Run `systemctl start outlett-postgres-backup.service` to take a pre-deploy backup. Verify available disk space against dump size and local retention.
+
+### Test a restore
+
+Use a separate Docker host with enough disk space or a separate Compose project on a test host. Use a dedicated bucket-scoped read-only AWS CLI profile and a known backup object. Download it to a private directory.
 
 ```bash
 umask 077
-backup="outlett-$(date -u +%Y%m%dT%H%M%SZ).dump"
-"${compose[@]}" exec -T postgres sh -ec   'pg_dump --format=custom --no-owner --no-acl -U "$POSTGRES_USER" -d "$POSTGRES_DB"'   > "$backup.partial" && mv "$backup.partial" "$backup"
+aws --profile outlett-r2-restore --endpoint-url "$R2_ENDPOINT" --region auto \
+  s3 cp "s3://$R2_BUCKET/postgres/$BACKUP_OBJECT" ./restore.dump
 ```
 
-For cron, run this from the absolute repository path with the same Compose flags. Verify restores into a separate empty stack. Keep the named volume when recreating containers. `docker compose down -v` deletes it.
+Create `.env.restore` and `.env.restore-migrate` with the same variable sets as `.env.production` and `.env.migrate`, fresh test database passwords, and the API image compatible with the backup. Keep the restored data private. Use the original `JWT_SECRET` in this secured test environment when testing restored staff PINs. Set `OUTLETT_TRUST_PROXY=0` for direct container probes. The project name below creates its own database volume. Start only PostgreSQL and the API.
+
+```bash
+restore=(docker compose --project-name outlett-restore --env-file .env.restore -f compose.production.yaml)
+"${restore[@]}" pull app postgres
+"${restore[@]}" up -d --wait postgres
+"${restore[@]}" exec -T postgres pg_restore --list < restore.dump
+"${restore[@]}" exec -T postgres sh -ec '
+  exec pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
+    -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+' < restore.dump
+"${restore[@]}" run --rm --no-deps --env-from-file .env.restore-migrate app npm run migrate
+"${restore[@]}" up -d --wait app
+"${restore[@]}" exec -T app node -e \
+  'fetch("http://127.0.0.1:3000/readyz").then(r => { if (!r.ok) process.exitCode = 1 })'
+```
+
+The dump includes Drizzle migration history. The migration command reconciles runtime privileges on the restored schema. Verify representative outlet, order and account records, sign-in, and tenant separation in the isolated environment. Record the snapshot timestamp and elapsed restore time. Stop the test project with `"${restore[@]}" down`. Use a fresh test project or empty target database for the next rehearsal.
+
+### Recover production from a backup
+
+1. Rehearse the selected snapshot with its compatible API revision. Stop the backup timer, let any active backup finish, then stop the API to freeze writes. Keep the existing production database and volume.
+2. Create a new empty database in the cluster, with a fresh name such as `outlett_recovery`. Verify the Compose project and database name before restoring. Run the restore as the database owner.
+
+   ```bash
+   "${compose[@]}" exec -T postgres sh -ec 'createdb -U "$POSTGRES_USER" outlett_recovery'
+   "${compose[@]}" exec -T postgres sh -ec '
+     exec pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
+       -U "$POSTGRES_USER" -d outlett_recovery
+   ' < restore.dump
+   ```
+
+3. Keep restricted copies of the original environment files. Update `POSTGRES_DB` and the database component of `DATABASE_URL` in `.env.production`, and update `MIGRATION_DATABASE_URL` in `.env.migrate`. Keep both role passwords and `JWT_SECRET` stable. Set the tested API SHA. Run the database, migration and API start commands from the initial deployment. PostgreSQL reuses the existing volume and the updated database name makes the backup job target the recovery database.
+4. Verify HTTPS, sign-in and representative data before reopening writes. Restart the backup timer and verify a fresh off-host dump. The original database stays available for investigation. Switching database targets again after writes resume requires reconciling the intervening data.
+
+## Update or roll back the API
+
+1. Review migration SQL for compatibility with the old and new APIs and take a verified off-host backup before schema changes. Record the currently serving commit SHA, digest and deployment configuration revision.
+2. To update Compose or Nginx configuration, transfer the same explicit archive after reviewing its diff. Inspect it with `tar -tzf` before extracting. The file list leaves all VPS environment files, the database volume and Certbot state in place. Reinstall changed host scripts or systemd units, run `systemctl daemon-reload` for changed units and restart the timer if its schedule changed.
+3. Set `API_IMAGE_TAG` in `.env.production` to the new full SHA. Pull the app and run the migration with the new image. For incompatible changes, stop writes first by placing clients in a maintenance window and stopping the app before the backup and migration. For compatible changes the previous revision can serve until replacement.
+
+   ```bash
+   "${compose[@]}" config --quiet
+   "${compose[@]}" pull app
+   "${compose[@]}" run --rm --no-deps --env-from-file .env.migrate app npm run migrate
+   "${compose[@]}" up -d --no-build --wait app nginx
+   "${compose[@]}" exec -T nginx nginx -t
+   "${compose[@]}" exec -T nginx nginx -s reload
+   curl -fsS https://api.outlett.in/health
+   ```
+
+   After replacing an individually bind-mounted Nginx file, run `"${compose[@]}" run --rm --no-deps nginx nginx -t` to validate the files on disk, then `"${compose[@]}" up -d --wait --no-deps --force-recreate nginx` so the service opens the new file. Check HTTPS, sign-in and realtime after replacement.
+
+4. For application rollback, set `API_IMAGE_TAG` to the recorded compatible SHA, then run `"${compose[@]}" pull app` and `"${compose[@]}" up -d --no-build --wait app`. Repeat the smoke checks. Schema migrations are forward-only. If the old API cannot use the new schema, prefer a reviewed forward fix or use the recovery runbook above to restore a pre-migration backup with its compatible image. Recovery from a backup loses writes made after that snapshot. GitHub Actions publishes the API image and deployment to the VPS is manual.
 
 ## Local development
 

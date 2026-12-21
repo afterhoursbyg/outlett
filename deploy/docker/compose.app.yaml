@@ -2,7 +2,7 @@
 # and proxy networks; the reverse proxy connects to http://app:3000.
 services:
   app:
-    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER to the lowercase GitHub owner}/outlett-api:latest
+    image: ghcr.io/${GHCR_OWNER:-afterhoursbyg}/outlett-api:${API_IMAGE_TAG:-latest}
     restart: unless-stopped
     init: true
     stop_grace_period: 20s
@@ -21,7 +21,7 @@ services:
         condition: service_healthy
     networks: [database, proxy]
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
       interval: 15s
       timeout: 6s
       retries: 3

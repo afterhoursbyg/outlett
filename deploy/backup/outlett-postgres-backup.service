@@ -1,0 +1,19 @@
+[Unit]
+Description=Back up Outlett PostgreSQL to Cloudflare R2
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/outlett
+EnvironmentFile=/opt/outlett/.env.backup
+ExecStart=/usr/local/sbin/outlett-postgres-backup
+StateDirectory=outlett-backup
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=50min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes

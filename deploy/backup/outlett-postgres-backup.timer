@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the Outlett PostgreSQL backup hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

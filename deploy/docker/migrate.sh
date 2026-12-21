@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-export DATABASE_URL="${MIGRATION_DATABASE_URL:-$DATABASE_URL}"
+: "${MIGRATION_DATABASE_URL:?Set the PostgreSQL owner URL}"
+: "${POSTGRES_APP_PASSWORD:?Set the restricted runtime role password}"
+export DATABASE_URL="$MIGRATION_DATABASE_URL"
 node /outlett/migrate.cjs
-if [ -n "${POSTGRES_APP_PASSWORD:-}" ]; then
-  node /outlett/configure-runtime-role.cjs
-fi
+node /outlett/configure-runtime-role.cjs
