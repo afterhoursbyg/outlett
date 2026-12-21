@@ -1,10 +1,11 @@
+import { authSecret } from "./secret";
 import { createHmac } from "node:crypto";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, like, sql } from "drizzle-orm";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 
 import { db } from "@outlett/database";
-import { memberships, users } from "@outlett/database/schema";
+import { accounts, memberships, users } from "@outlett/database/schema";
 
 const PIN = /^\d{6}$/;
 const PREFIX = "pin$";
@@ -16,8 +17,8 @@ export const MAX_FAILED_SIGN_INS = 5;
  * Rotating BETTER_AUTH_SECRET invalidates every PIN (owners must reset them).
  */
 function pepper(pin: string) {
-  const secret = process.env.BETTER_AUTH_SECRET;
-  if (!secret) throw new Error("BETTER_AUTH_SECRET is required to hash PINs.");
+  const secret = authSecret;
+  if (!secret) throw new Error("JWT_SECRET or BETTER_AUTH_SECRET is required to hash PINs.");
   return createHmac("sha256", secret).update(pin).digest("hex");
 }
 
@@ -30,8 +31,8 @@ export async function verifySecret({ hash, password }: { hash: string; password:
   return hash.startsWith(PREFIX) ? verifyPassword({ hash: hash.slice(PREFIX.length), password: pepper(password) }) : verifyPassword({ hash, password });
 }
 
-/** Owners and platform admins keep passwords; everyone else signs in with a PIN. */
-export async function isPinUser(userId: string) {
+/** Owners and platform administrators are outside outlet staff account management. */
+export async function isStaffAccount(userId: string) {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.is_platform_admin', 'true', true)`);
     const [user] = await tx.select({ platformAdmin: users.platformAdmin }).from(users).where(eq(users.id, userId)).limit(1);
@@ -39,4 +40,13 @@ export async function isPinUser(userId: string) {
     const [owner] = await tx.select({ userId: memberships.userId }).from(memberships).where(and(eq(memberships.userId, userId), eq(memberships.role, "OWNER"))).limit(1);
     return !owner;
   });
+}
+
+export async function isPinUser(userId: string) {
+  const [account] = await db.select({ id: accounts.id }).from(accounts).where(and(
+    eq(accounts.userId, userId),
+    eq(accounts.providerId, "credential"),
+    like(accounts.password, `${PREFIX}%`),
+  )).limit(1);
+  return Boolean(account);
 }

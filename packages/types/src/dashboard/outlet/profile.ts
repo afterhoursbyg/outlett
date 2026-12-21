@@ -1,1 +1,1 @@
-export type { OutletProfileData } from "../../../../../apps/api/src/server/dashboard/outlet/profile";
+export type { OutletProfileData } from "../../../../../apps/api/src/modules/outlets/queries/profile";

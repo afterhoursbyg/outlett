@@ -216,14 +216,14 @@ async function main() {
   const { and, eq, sql } = await import("drizzle-orm");
   const { db, pool } = await import("@outlett/database");
   const schema = await import("@outlett/database/schema");
-  const { provisionAuthUser } = await import("../src/server/services/users");
-  const { createItem } = await import("../src/server/services/items");
-  const { createCategory, createUnit, listCategories, listUnits } = await import("../src/server/services/catalog");
-  const { createSupplier } = await import("../src/server/services/suppliers");
-  const { createAndPostPurchase } = await import("../src/server/services/purchases");
-  const { logWastage } = await import("../src/server/services/wastage");
-  const { postStockMovement } = await import("../src/server/services/stock");
-  const { acceptTransfer, sendToSubOutlet } = await import("../src/server/services/transfers");
+  const { provisionAuthUser } = await import("../src/modules/auth/services/users");
+  const { createItem } = await import("../src/modules/inventory/services/items");
+  const { createCategory, createUnit, listCategories, listUnits } = await import("../src/modules/inventory/services/catalog");
+  const { createSupplier } = await import("../src/modules/inventory/services/suppliers");
+  const { createAndPostPurchase } = await import("../src/modules/inventory/services/purchases");
+  const { logWastage } = await import("../src/modules/inventory/services/wastage");
+  const { postStockMovement } = await import("../src/modules/inventory/services/stock");
+  const { acceptTransfer, sendToSubOutlet } = await import("../src/modules/inventory/services/transfers");
   type Ctx = import("@outlett/auth/context").RequestContext;
 
   const asAdmin = <T,>(fn: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<T>) =>

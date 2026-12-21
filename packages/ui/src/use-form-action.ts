@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useActionState, useContext, useEffect, useRef, useTransition, type FormEvent } from "react";
+import { createContext, useActionState, useContext, useEffect, useRef, useTransition } from "react";
 
 import { notify } from "@ui/toast";
 
@@ -40,9 +40,7 @@ export function useFormAction<S extends ResultState>(action: (state: S, formData
     close?.();
   }, [state.ok, state.at, state.message, close]);
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+  function onSubmit(formData: FormData) {
     startTransition(() => dispatch(formData));
   }
 

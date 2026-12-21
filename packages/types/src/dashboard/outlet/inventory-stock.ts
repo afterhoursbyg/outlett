@@ -1,1 +1,1 @@
-export type { StockData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-stock";
+export type { StockData } from "../../../../../apps/api/src/modules/inventory/queries/inventory-stock";

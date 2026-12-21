@@ -1,1 +1,1 @@
-export type { PurchasesData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-purchases";
+export type { PurchasesData } from "../../../../../apps/api/src/modules/inventory/queries/inventory-purchases";

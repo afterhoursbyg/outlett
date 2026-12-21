@@ -1,5 +1,7 @@
 "use client";
 
+import { FormTextarea } from "@ui/form-field";
+import { Form } from "@ui/form";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 
@@ -74,12 +76,12 @@ function ConfirmDialog({ options, onClose }: { options: ConfirmOptions; onClose:
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:items-center">
       <button type="button" aria-label="Cancel" className="absolute inset-0 cursor-default bg-foreground/30 backdrop-blur-sm" onClick={() => onClose(null)} />
-      <form
+      <Form
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        onSubmit={(e) => { e.preventDefault(); if (ready) onClose({ reason: options.reason ? reason.trim() : undefined }); }}
+        onSubmit={() => { if (ready) onClose({ reason: options.reason ? reason.trim() : undefined }); }}
         className="relative w-full max-w-md rounded-2xl border bg-card p-6 shadow-2xl"
       >
         <div className="flex items-start gap-3">
@@ -95,7 +97,7 @@ function ConfirmDialog({ options, onClose }: { options: ConfirmOptions; onClose:
         {options.reason && (
           <label className="mt-5 block text-sm font-medium">
             {options.reason.label}
-            <textarea
+            <FormTextarea
               ref={reasonRef}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -115,7 +117,7 @@ function ConfirmDialog({ options, onClose }: { options: ConfirmOptions; onClose:
           <Button type="button" variant="outline" onClick={() => onClose(null)}>Cancel</Button>
           <Button type="submit" variant={options.destructive ? "destructive" : "default"} disabled={!ready}>{options.actionLabel ?? "Confirm"}</Button>
         </div>
-      </form>
+      </Form>
     </div>
   );
 }

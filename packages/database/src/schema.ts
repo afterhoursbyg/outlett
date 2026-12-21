@@ -120,7 +120,7 @@ export const outlets = pgTable("outlets", {
   status: outletStatus("status").default("ACTIVE").notNull(),
   createdBy: uuid("created_by").references(() => users.id),
   createdAt: createdAt(),
-}, (t) => [check("outlets_code_digits", sql`${t.outletCode} ~ '^[0-9]{4,10}$'`)]);
+}, (t) => [check("outlets_code_digits", sql`${t.outletCode} ~ '^[0-9]{6}$' and ${t.outletCode} <> '000000'`)]);
 
 export const outletSettings = pgTable("outlet_settings", {
   outletId: uuid("outlet_id").primaryKey().references(() => outlets.id, { onDelete: "cascade" }),
@@ -732,3 +732,9 @@ export const orderItems = pgTable("order_items", {
   createdBy: uuid("created_by").notNull().references(() => users.id),
   createdAt: createdAt(),
 }, (t) => [index("order_items_order_idx").on(t.orderId), check("order_items_qty_positive", sql`${t.qty} > 0`), check("order_items_price_not_negative", sql`${t.price} >= 0`)]);
+
+export const outletLookupLimits = pgTable("outlet_lookup_limits", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [index("outlet_lookup_limits_expires_idx").on(t.expiresAt)]);

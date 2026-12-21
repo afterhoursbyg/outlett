@@ -1,6 +1,0 @@
-import { loadOtherReportsData } from "@/server/dashboard/outlet/reports-all";
-import { respond } from "@/server/http";
-
-export function GET(_request: Request, { params }: { params: Promise<{ outletSlug: string }> }) {
-  return respond(async () => loadOtherReportsData(await params));
-}

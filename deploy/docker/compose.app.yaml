@@ -1,0 +1,28 @@
+# Copy app under services in the VPS Compose file. Use its existing database
+# and proxy networks; the reverse proxy connects to http://app:3000.
+services:
+  app:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER to the lowercase GitHub owner}/outlett-api:latest
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    mem_limit: 500m
+    logging:
+      driver: local
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL using the postgres hostname}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL to the public HTTPS API origin}
+      OUTLETT_TRUST_PROXY: "${OUTLETT_TRUST_PROXY:-0}"
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [database, proxy]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 20s

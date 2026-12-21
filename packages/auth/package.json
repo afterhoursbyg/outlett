@@ -12,6 +12,7 @@
     "@better-auth/drizzle-adapter": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
+    "@outlett/api-client": "workspace:*",
     "@outlett/database": "workspace:*"
   },
   "devDependencies": {

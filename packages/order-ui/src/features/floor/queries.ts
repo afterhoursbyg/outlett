@@ -1,0 +1,14 @@
+import { useQuery } from "@tanstack/react-query";
+import type { FloorTable, LiveOrder, RunningOrder } from "@outlett/types/billing";
+import { useBilling } from "../../shared/outlet-session";
+import { billingKeys, getOutletJson } from "../../shared/outlet-api";
+
+export function useFloor() {
+  const s = useBilling();
+  return useQuery({ queryKey: billingKeys.floor(s), queryFn: ({ signal }) => getOutletJson<{ tables: FloorTable[]; others: RunningOrder[] }>(s.outletSlug, "floor", signal), staleTime: 5_000 });
+}
+
+export function useLiveOrders() {
+  const s = useBilling();
+  return useQuery({ queryKey: billingKeys.live(s), queryFn: ({ signal }) => getOutletJson<LiveOrder[]>(s.outletSlug, "live", signal), staleTime: 5_000 });
+}

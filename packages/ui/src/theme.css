@@ -121,3 +121,18 @@
     cursor: not-allowed;
   }
 }
+
+/* Use the staff sign-in spacing for labeled form controls and inline errors. */
+label > [data-validation-field]:not([type="checkbox"], [type="radio"], [type="hidden"]),
+label + [data-password-control] {
+  display: block;
+  margin-block-start: 0.5rem;
+}
+
+:is([data-validation-field], [data-password-control]):has(+ [data-form-field-error]) {
+  margin-block-end: 0;
+}
+
+[data-form-field-error] {
+  margin-block-start: 0.25rem;
+}

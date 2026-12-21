@@ -3,39 +3,38 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3003",
-    "build": "next build",
-    "start": "next start -p 3003",
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc --noEmit && esbuild src/server.ts --bundle --platform=node --target=node22 --format=cjs --external:pg-native --sourcemap --sources-content=false --outfile=dist/server.cjs",
+    "start": "NODE_ENV=production node --enable-source-maps dist/server.cjs",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
     "db:seed": "tsx scripts/seed-demo.ts",
-    "db:seed:catalog": "tsx scripts/seed-catalog.ts"
+    "db:seed:catalog": "tsx scripts/seed-catalog.ts",
+    "test": "node --import tsx --test src/server/*.test.ts"
   },
   "dependencies": {
     "@outlett/core": "workspace:*",
     "better-auth": "catalog:",
     "dotenv": "catalog:",
     "drizzle-orm": "catalog:",
-    "next": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
     "zod": "catalog:",
     "@outlett/auth": "workspace:*",
     "@outlett/validators": "workspace:*",
     "@outlett/database": "workspace:*",
     "@outlett/types": "workspace:*",
-    "pdf-lib": "catalog:"
+    "pdf-lib": "catalog:",
+    "express": "catalog:",
+    "socket.io": "4.8.4"
   },
   "devDependencies": {
     "@types/pg": "catalog:",
     "@types/node": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
     "eslint": "catalog:",
-    "eslint-config-next": "catalog:",
-    "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "tsx": "catalog:"
+    "tsx": "catalog:",
+    "@types/express": "catalog:",
+    "esbuild": "catalog:",
+    "socket.io-client": "4.8.4"
   }
 }

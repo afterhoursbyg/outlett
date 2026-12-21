@@ -8,8 +8,19 @@ import { cn } from "@ui/utils";
  */
 export const tableNoWrap = "max-lg:[&_td:not([colspan])]:whitespace-nowrap max-lg:[&_th]:whitespace-nowrap";
 
-export function DataTable({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("-mx-5 overflow-x-auto px-5", className)}><table className={cn("w-full min-w-160 text-left text-sm", tableNoWrap)}>{children}</table></div>;
+export function DataTable({ children, className, tableClassName }: { children: React.ReactNode; className?: string; tableClassName?: string }) {
+  return (
+    <div className={cn("-mx-5 overflow-x-auto", className)}>
+      <table className={cn(
+        "w-full min-w-160 text-left text-sm",
+        "[&>:is(thead,tbody,tfoot)>tr>:first-child]:pl-5 [&>:is(thead,tbody,tfoot)>tr>:last-child]:pr-5",
+        tableNoWrap,
+        tableClassName,
+      )}>
+        {children}
+      </table>
+    </div>
+  );
 }
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <th className={cn("whitespace-nowrap border-b pb-2.5 pr-3 text-xs font-medium uppercase tracking-wide text-muted-foreground", className)}>{children}</th>;

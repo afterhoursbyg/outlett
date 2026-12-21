@@ -14,4 +14,26 @@ export default defineConfig([
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     },
   },
+  {
+    files: ["src/features/**/*.{ts,tsx}", "src/shared/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{
+          group: ["@/app/**", "**/app/**"],
+          message: "App composition depends on features and shared code. Move reusable code into shared.",
+        }],
+      }],
+    },
+  },
+  {
+    files: ["src/shared/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{
+          group: ["@/app/**", "**/app/**", "@/features/**", "**/features/**"],
+          message: "Shared code must be usable without app composition or feature modules.",
+        }],
+      }],
+    },
+  },
 ]);

@@ -1,54 +1,40 @@
 import { useEffect } from "react";
-import { ApiError, apiJson } from "./index";
+import { io } from "socket.io-client";
+import { apiOrigin } from "./origin";
 
-export function useOutletEvents(outletSlug: string, invalidate: () => void) {
+type BillingChange = "orders" | "menu";
+type BillingMode = "pos" | "captain";
+
+export function useOutletEvents(outletSlug: string, mode: BillingMode, invalidate: (change?: BillingChange) => void) {
   useEffect(() => {
-    const path = `/api/outlet/${encodeURIComponent(outletSlug)}/events`;
-    const controller = new AbortController();
-    let transport: EventSource | WebSocket | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let retry = 1_000;
+    const socket = io(apiOrigin, {
+      auth: { outletSlug, mode },
+      withCredentials: true,
+      transports: ["websocket", "polling"],
+      tryAllTransports: true,
+      autoConnect: false,
+      reconnectionDelayMax: 15_000,
+    });
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let retryDelay = 1_000;
 
-    function connected() {
-      retry = 1_000;
+    socket.on("connect", () => {
+      retryDelay = 1_000;
       invalidate();
-    }
-    function reconnect() {
-      if (controller.signal.aborted) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => void connect(), retry);
-      retry = Math.min(15_000, retry * 2);
-    }
-    async function connect() {
-      try {
-        const { socket } = await apiJson<{ socket: string | null }>(`${path}/ticket`, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (!socket) {
-          const source = new EventSource(path);
-          transport = source;
-          source.onopen = connected;
-          source.onmessage = invalidate;
-          return;
-        }
-        const ws = new WebSocket(socket);
-        transport = ws;
-        ws.onopen = () => {
-          connected();
-          timer = setTimeout(() => ws.close(), 10 * 60_000);
-        };
-        ws.onmessage = invalidate;
-        ws.onclose = reconnect;
-      } catch (error) {
-        if (error instanceof ApiError && error.status < 500) return;
-        reconnect();
-      }
-    }
+    });
+    socket.on("billing:changed", invalidate);
+    socket.on("connect_error", (error: Error & { data?: { status?: number } }) => {
+      // Socket.IO handles transport retries. Middleware rejections need an explicit retry.
+      if (socket.active || (error.data?.status && error.data.status < 500)) return;
+      retryTimer = setTimeout(() => socket.connect(), retryDelay);
+      retryDelay = Math.min(retryDelay * 2, 15_000);
+    });
+    socket.connect();
 
-    void connect();
     return () => {
-      controller.abort();
-      clearTimeout(timer);
-      transport?.close();
+      clearTimeout(retryTimer);
+      socket.removeAllListeners();
+      socket.disconnect();
     };
-  }, [outletSlug, invalidate]);
+  }, [outletSlug, mode, invalidate]);
 }

@@ -1,1 +1,1 @@
-export type { TeamData } from "../../../../../apps/api/src/server/dashboard/outlet/team";
+export type { TeamData } from "../../../../../apps/api/src/modules/team/queries/team";

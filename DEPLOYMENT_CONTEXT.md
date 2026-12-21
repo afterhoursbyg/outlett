@@ -9,14 +9,13 @@ Outlett is a restaurant inventory, sales, payroll and ordering system in a pnpm 
 | `apps/dashboard` | Vite React SPA/PWA for owners, inventory and payroll, team management, billing settings, and the public QR menu | 3000 | `apps/dashboard/dist/` |
 | `apps/billing` | Vite React SPA/PWA for counter orders and settlement | 3001 | `apps/billing/dist/` |
 | `apps/captain` | Vite React SPA/PWA for tables and KOTs | 3002 | `apps/captain/dist/` |
-| `apps/api` | Next.js Route Handlers, Better Auth, and PostgreSQL-backed business services | 3003 | `apps/api/.next/`, served by `next start` |
-| `apps/realtime` | Optional Cloudflare Worker and Durable Object for multi-instance change notifications | Wrangler | `apps/realtime/wrangler.toml` configuration |
+| `apps/api` | Express routes, Better Auth, and PostgreSQL-backed business services | 3003 | `apps/api/dist/server.cjs`, served by Node.js |
 
 ## Repository structure
 
 | Path | Contents |
 | --- | --- |
-| `apps/api/src/app/api/` | HTTP route handlers |
+| `apps/api/src/modules/` | Feature modules with route registration, controllers, schemas, services and repositories |
 | `apps/api/src/server/` | Sessions, access checks, dashboard loaders, operations, services, and realtime integration |
 | `apps/api/scripts/` | Platform admin bootstrap and optional demo seeding |
 | `apps/dashboard/src/main.tsx` | Dashboard browser route definitions |
@@ -29,37 +28,37 @@ Outlett is a restaurant inventory, sales, payroll and ordering system in a pnpm 
 | `packages/types/`, `packages/validators/` | Shared contracts and Zod validation |
 | `packages/ui/`, `packages/core/` | UI primitives and browser-safe helpers |
 | `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `turbo.json` | Workspace packages, dependency versions and task orchestration |
-| `docker-compose.yaml` | Local PostgreSQL 17 only, bound to `127.0.0.1:5433` |
+| `docker-compose.yaml`, `compose.production.yaml` | Express, Socket.IO, PostgreSQL and Nginx services. The production overlay enables TLS. |
+| `deploy/docker/` | Nginx configuration and container database entrypoint. |
+| `deploy/cloudflare-plan.mjs` | Selects affected static frontends in Cloudflare CI. |
 | `.env.example` | Environment variable names and local examples |
 
 ## Hosting contract
 
-- Build the whole workspace with `pnpm build`, or run `pnpm --filter @outlett/<app> build` for an individual deployable app. Start the API with `pnpm --filter @outlett/api start`. Its start script uses port 3003.
-- Host the three SPA builds on separate HTTPS origins. On each origin, proxy `/api/*` to the same API before applying the SPA fallback. Preserve the original Host and Origin for auth and origin checks. Serve existing static assets directly and fall back to `index.html` for browser routes.
-- Vite's `OUTLETT_API_TARGET` is a **development/preview** proxy setting. Frontend production bundles call relative `/api` URLs and require the hosting proxy or rewrite.
-- Cookies are host-scoped. Separate frontend hostnames have independent sessions. The production auth service needs the configured public API origin and all frontend origins in its trusted origins list.
-- Revalidate each app's `/sw.js`. Its offline page is cached, while order and inventory data require a connection.
-- The outlet event stream uses server-sent events without the Worker. If proxying it, allow long-lived streaming responses and avoid buffering. The optional Worker uses signed WebSocket URLs for subscriptions.
-- Apply the checked-in migrations using `pnpm db:migrate`. Provision the first platform admin with `pnpm admin:bootstrap`. `pnpm db:setup` also seeds demo data. Keep demo seeding separate from a live database.
+- Build the whole workspace with `pnpm build`, or run `pnpm --filter @outlett/<app> build` for an individual deployable app. Start the backend with Docker Compose. Local Nginx publishes port 3003.
+- Host the three SPA builds as assets-only Workers with `single-page-application` fallback. Browsers send API requests directly to the origin in `VITE_API_URL`.
+- Serve production apps and the API over HTTPS on the same site. Set `BETTER_AUTH_URL` to the API origin and list the exact frontend origins in `BETTER_AUTH_TRUSTED_ORIGINS`. Cookies are host-only on the API and named separately for each frontend origin.
+- Revalidate `/sw.js` using `public/_headers`. The service workers cache the offline page and leave API traffic to the network.
+- Socket.IO uses the existing billing session cookies and authorizes the outlet and app mode on each connection.
+- Compose applies the checked-in migrations before Express starts. Bootstrap the administrator with the on-demand tools service. Seed demo data only in local development.
 
 ## Environment variables
 
 | Variable | Scope |
 | --- | --- |
-| `DATABASE_URL` | API and migration/bootstrap jobs. PostgreSQL connection string. |
+| `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | Compose PostgreSQL owner and migration credentials. |
+| `POSTGRES_APP_PASSWORD` | Restricted role password for Express and the tools container. The container constructs `DATABASE_URL`. |
 | `BETTER_AUTH_URL` | API. Public API origin. |
 | `BETTER_AUTH_SECRET` | API. Private random secret shared by API instances. |
 | `BETTER_AUTH_TRUSTED_ORIGINS` | API. Comma-separated frontend origins with scheme and any port. |
 | `VITE_BILLING_URL`, `VITE_CAPTAIN_URL` | Dashboard build. Public frontend origins used for outgoing app links. |
-| `OUTLETT_API_TARGET` | Optional Vite dev/preview proxy target. |
-| `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_OUTLET_ID`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | Platform administrator bootstrap job. |
-| `DEMO_PASSWORD`, `DEMO_PIN` | Optional demo seed job. |
-| `OUTLETT_REALTIME_URL`, `OUTLETT_REALTIME_SECRET` | Optional API relay configuration. |
-| `REALTIME_SECRET` | Optional Worker secret, matching the API relay secret. |
+| `VITE_API_URL` | Public API origin for the three Vite apps. |
+| `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | Platform administrator bootstrap job. |
+| `DEMO_PASSWORD`, `DEMO_PIN` | Optional overrides passed to a local demo seed run. |
 
 ## API endpoints
 
-The list below comes from the Next.js route handlers. Segments in braces are path parameters. The Better Auth catch-all delegates its subroutes to the installed library and configured username and two-factor plugins.
+The list below comes from the Express route registrations composed in `apps/api/src/modules/index.ts`. Segments in braces are path parameters. The Better Auth catch-all delegates its subroutes to the installed library and configured username and two-factor plugins.
 
 | HTTP method | Route |
 | --- | --- |
@@ -109,8 +108,6 @@ The list below comes from the Next.js route handlers. Segments in braces are pat
 | GET | `/api/dine-in/{tableId}` |
 | GET | `/api/outlet/{outletSlug}/availability` |
 | GET | `/api/outlet/{outletSlug}/bills` |
-| GET | `/api/outlet/{outletSlug}/events` |
-| GET | `/api/outlet/{outletSlug}/events/ticket` |
 | GET | `/api/outlet/{outletSlug}/floor` |
 | GET | `/api/outlet/{outletSlug}/live` |
 | GET | `/api/outlet/{outletSlug}/menu` |
@@ -240,11 +237,9 @@ Each name below replaces `{operation}` in the indicated POST route. Requests use
 
 ### Routing notes
 
-- Billing/Captain bootstrap routes pass `mode=pos` or `mode=captain`. Billing accepts assigned Billers and Captain accepts assigned Waiters/Captains with explicit permissions. Both share the same outlet order data.
+- Billing/Captain bootstrap routes pass `mode=pos` or `mode=captain`. Billing accepts assigned Billers and Captain accepts assigned Waiters/Captains with explicit permissions. Both share the same outlet order data. The API exposes Socket.IO at `/socket.io/`, with WebSocket and HTTP polling transports.
 - Dashboard overview supports `salesDate` and optional `salesEnd` in ISO date format. The selected day or range is inclusive and uses the India business date.
 - `GET /api/dine-in/{tableId}` supplies the public QR menu.
-- `GET /api/outlet/{outletSlug}/events` is the SSE stream. `GET /api/outlet/{outletSlug}/events/ticket` issues a signed relay connection URL when configured.
-- Optional Worker endpoints are `POST /publish/{outletId}` with a signed header and `GET /listen/{outletId}?expires=…&signature=…` with a WebSocket upgrade. These live on the Worker origin.
 
 ## Browser routes
 

@@ -1,10 +1,10 @@
 /**
- * Seeds a demo outlet "Maya Foods" (next free Outlet ID, 1001 on a fresh database) with two sub-outlets,
+ * Seeds a demo outlet "Maya Foods" (random six-digit Outlet ID) with two sub-outlets,
  * Main Sub Outlet and Maya Sweets, and about a month of activity. Everything
  * that moves stock goes through the real services, so the seed also exercises
  * the ledger, transfers and closing rules.
  *
- *   pnpm db:seed           # adds Maya Foods; does nothing if it already exists
+ *   pnpm db:seed           # adds Maya Foods and backfills missing billing fixtures
  */
 import { config } from "dotenv";
 
@@ -29,16 +29,17 @@ async function main() {
   const { eq, sql } = await import("drizzle-orm");
   const { db, pool } = await import("@outlett/database");
   const schema = await import("@outlett/database/schema");
-  const { provisionAuthUser } = await import("../src/server/services/users");
-  const { createItem } = await import("../src/server/services/items");
-  const { nextOutletCode } = await import("../src/server/services/outlet-code");
-  const { createCategory, listCategories, listUnits, seedDefaultUnits } = await import("../src/server/services/catalog");
-  const { createSupplier } = await import("../src/server/services/suppliers");
-  const { createAndPostPurchase } = await import("../src/server/services/purchases");
-  const { logWastage } = await import("../src/server/services/wastage");
-  const { postStockMovement } = await import("../src/server/services/stock");
-  const { acceptTransfer, sendToSubOutlet } = await import("../src/server/services/transfers");
-  const { closeDay } = await import("../src/server/services/closing");
+  const { provisionAuthUser } = await import("../src/modules/auth/services/users");
+  const { createItem } = await import("../src/modules/inventory/services/items");
+  const { nextOutletCode } = await import("../src/modules/outlets/services/outlet-code");
+  const { createCategory, listCategories, listUnits, seedDefaultUnits } = await import("../src/modules/inventory/services/catalog");
+  const { createSupplier } = await import("../src/modules/inventory/services/suppliers");
+  const { createAndPostPurchase } = await import("../src/modules/inventory/services/purchases");
+  const { logWastage } = await import("../src/modules/inventory/services/wastage");
+  const { postStockMovement } = await import("../src/modules/inventory/services/stock");
+  const { acceptTransfer, sendToSubOutlet } = await import("../src/modules/inventory/services/transfers");
+  const { seedDemoBilling } = await import("./seed-demo-billing");
+  const { closeDay } = await import("../src/modules/inventory/services/closing");
   type Ctx = import("@outlett/auth/context").RequestContext;
 
   const asAdmin = <T,>(fn: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<T>) =>
@@ -47,17 +48,17 @@ async function main() {
       return fn(tx);
     });
 
-  const existing = await asAdmin((tx) => tx.select({ code: schema.outlets.outletCode }).from(schema.outlets).where(eq(schema.outlets.slug, "maya-foods")).limit(1));
+  const [admin] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.platformAdmin, true)).limit(1);
+  if (!admin) throw new Error("Run pnpm admin:bootstrap first so the demo outlet has a creator.");
+
+  const existing = await asAdmin((tx) => tx.select({ id: schema.outlets.id, code: schema.outlets.outletCode, createdBy: schema.outlets.createdBy }).from(schema.outlets).where(eq(schema.outlets.slug, "maya-foods")).limit(1));
   if (existing[0]) {
-    console.log(`Demo outlet Maya Foods (Outlet ID ${existing[0].code}) already exists. Nothing to do.`);
+    await seedDemoBilling({ ...existing[0], createdBy: existing[0].createdBy ?? admin.id }, DEMO_PIN);
     await pool.end();
     return;
   }
-  // Outlet IDs are assigned automatically, like the admin form does: 1001 on a fresh database.
+  // Use the same six-digit Outlet ID allocator as the admin form.
   const DEMO_OUTLET_ID = await asAdmin((tx) => nextOutletCode(tx));
-
-  const [admin] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.platformAdmin, true)).limit(1);
-  if (!admin) throw new Error("Run pnpm admin:bootstrap first so the demo outlet has a creator.");
 
   console.log("Creating users…");
   const owner = await provisionAuthUser({ name: "Priya Sharma", email: "priya@outlett.local", password: DEMO_PASSWORD });
@@ -215,14 +216,16 @@ async function main() {
     await tx.execute(sql`update transfers set created_at = (occurred_on + time '07:00' + (random() * interval '4 hours')) at time zone 'Asia/Kolkata', dispatched_at = (occurred_on + time '07:00') at time zone 'Asia/Kolkata' where outlet_id = ${outletId} and type = 'SUB_OUTLET'`);
   });
 
+  await seedDemoBilling({ id: outletId, code: DEMO_OUTLET_ID, createdBy: admin.id }, DEMO_PIN);
+
   console.log(`
-Demo data ready: Maya Foods (Outlet ID ${DEMO_OUTLET_ID}), sub-outlets Maya Food Court and Maya Sweets.
+Demo data ready: Maya Foods (Outlet ID ${DEMO_OUTLET_ID}), sub-outlets Main Sub Outlet and Maya Sweets.
 
   Owner               email priya@outlett.local   password ${DEMO_PASSWORD}
   Inventory Manager   username meena             PIN ${DEMO_PIN}
   Accountant          username sunil             PIN ${DEMO_PIN}
   Staff (Main)        username ravi              PIN ${DEMO_PIN}
-  Biller (Sweets)    username anu               PIN ${DEMO_PIN}
+  Staff (Sweets)      username anu               PIN ${DEMO_PIN}
 
   Raw materials, units and categories are shared by every sub-outlet; stock reaches a
   sub-outlet when Outlet Store issues it to someone there and they accept it. One issue

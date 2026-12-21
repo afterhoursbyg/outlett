@@ -17,8 +17,11 @@ export const pool =
   globalForDatabase.pool ??
   new Pool({
     connectionString,
+    connectionTimeoutMillis: 3_000,
     max: process.env.NODE_ENV === "production" ? 10 : 5,
   });
+
+pool.on("error", (error) => console.error("Idle PostgreSQL connection failed", (error as NodeJS.ErrnoException).code ?? ""));
 
 if (process.env.NODE_ENV !== "production") {
   globalForDatabase.pool = pool;

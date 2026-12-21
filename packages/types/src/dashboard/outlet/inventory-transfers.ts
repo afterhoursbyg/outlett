@@ -1,1 +1,1 @@
-export type { TransfersData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-transfers";
+export type { TransfersData } from "../../../../../apps/api/src/modules/inventory/queries/inventory-transfers";

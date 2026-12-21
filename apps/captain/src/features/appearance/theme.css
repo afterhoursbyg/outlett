@@ -1,0 +1,23 @@
+:root[data-theme="dark"] {
+  --background: #15181d;
+  --foreground: #f1f4f8;
+  --card: #1e2229;
+  --popover: #252a32;
+  --primary: var(--brand-300);
+  --primary-foreground: #0b1924;
+  --secondary: #202e3a;
+  --secondary-foreground: #d8e9f5;
+  --muted: #282d35;
+  --muted-foreground: #aeb9c6;
+  --accent: #253647;
+  --accent-foreground: #dfedfa;
+  --destructive: #c93642;
+  --border: #3b434e;
+  --input: #606c7c;
+  --ring: var(--brand-300);
+  color-scheme: dark;
+}
+
+@media print {
+  :root[data-theme="dark"] { color-scheme: light; }
+}

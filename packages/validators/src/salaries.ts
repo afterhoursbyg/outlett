@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const money = z.string().trim().regex(/^\d{1,11}(\.\d{1,2})?$/, "Enter an amount with up to 2 decimals");
 
-export const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose a month");
+export const monthSchema = z.string().regex(/^(?!0000-)\d{4}-(0[1-9]|1[0-2])$/, "Choose a month");
 
 export const monthlySalarySchema = z.object({ monthlySalary: money });
 

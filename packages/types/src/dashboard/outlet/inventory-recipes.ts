@@ -1,1 +1,1 @@
-export type { RecipesData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-recipes";
+export type { RecipesData } from "../../../../../apps/api/src/modules/menu/queries/inventory-recipes";

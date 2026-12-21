@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isCalendarDate } from "./dates";
 
 const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v ?? undefined);
 const amount = z.preprocess((v) => (v === "" || v == null ? "0" : v), z.string().trim().regex(/^\d{1,10}(\.\d{1,2})?$/, "Enter a valid amount"));
@@ -23,12 +24,16 @@ export const kotSchema = z.object({
   customerPhone: z.preprocess(blankToUndefined, z.string().trim().regex(/^[0-9+ -]{6,20}$/, "Enter a valid phone number").optional()),
   persons: z.number().int().min(1).max(99).optional(),
   orderNote: z.preprocess(blankToUndefined, z.string().trim().max(300).optional()),
+  packingCharge: amount.optional(),
+  tip: amount.optional(),
   items: z.array(z.object({
     menuItemId: z.uuid(),
     variantId: z.uuid().optional(),
     qty: quantity,
     note: z.preprocess(blankToUndefined, z.string().trim().max(200).optional()),
   })).min(1, "Add at least one item").max(100),
+}).refine((input) => !input.orderId || (input.packingCharge === undefined && input.tip === undefined), {
+  message: "Set packing charges and tips separately on an existing order.",
 });
 export type KotInput = z.infer<typeof kotSchema>;
 
@@ -56,7 +61,10 @@ export type BillEditInput = z.infer<typeof billEditSchema>;
 
 const optionalText = (max: number) => z.preprocess(blankToUndefined, z.string().trim().max(max).optional());
 /** Date and time as typed in the Orders search, read as Indian time. */
-const localDateTime = z.preprocess(blankToUndefined, z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Enter a valid date and time").optional());
+const localDateTime = z.preprocess(blankToUndefined, z.string().refine(
+  (value) => isCalendarDate(value.slice(0, 10)) && /^T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.slice(10)),
+  "Enter a valid date and time",
+).optional());
 
 /** Filters of the Orders screen. Without a date range it lists the last three days. */
 export const orderSearchSchema = z.object({

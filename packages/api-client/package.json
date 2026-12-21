@@ -5,13 +5,15 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./origin": "./src/origin.ts",
     "./router": "./src/router.tsx",
     "./realtime": "./src/realtime.ts"
   },
   "dependencies": {
     "react": "catalog:",
     "react-router": "catalog:",
-    "@tanstack/react-query": "catalog:"
+    "@tanstack/react-query": "catalog:",
+    "socket.io-client": "4.8.4"
   },
   "devDependencies": {
     "@types/react": "catalog:",

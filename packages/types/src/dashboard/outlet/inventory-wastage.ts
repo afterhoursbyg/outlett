@@ -1,1 +1,1 @@
-export type { WastageData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-wastage";
+export type { WastageData } from "../../../../../apps/api/src/modules/inventory/queries/inventory-wastage";

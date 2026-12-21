@@ -1,1 +1,1 @@
-export type { OutletDashboardData } from "../../../../../apps/api/src/server/dashboard/outlet/overview";
+export type { OutletDashboardData } from "../../../../../apps/api/src/modules/outlets/queries/overview";

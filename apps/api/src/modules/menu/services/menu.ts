@@ -1,0 +1,236 @@
+import type { RecipeLine, MenuItemRow, MenuCategoryRow } from "@outlett/types/menu";
+export type { RecipeLine, MenuItemRow, MenuCategoryRow } from "@outlett/types/menu";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+
+import { auditLog, items, menuCategories, menuItems, recipeLines, subOutlets } from "@outlett/database/schema";
+import { withOutlet, type Tx } from "@outlett/database/with-outlet";
+import { authorize, authorizeRead, ServiceError, type RequestContext } from "@outlett/auth/context";
+import type { MenuItemInput, RecipeInput } from "@outlett/validators/inventory";
+
+/** Menus belong to sub-outlets: Outlet Store only holds and issues raw materials. */
+async function assertMenuLocation(tx: Tx, ctx: RequestContext) {
+  const [loc] = await tx.select({ name: subOutlets.name, store: subOutlets.outletStock }).from(subOutlets).where(and(eq(subOutlets.id, ctx.subOutletId), eq(subOutlets.outletId, ctx.outletId))).limit(1);
+  if (!loc) throw new ServiceError("Sub-outlet not found.");
+  if (loc.store) throw new ServiceError(`${loc.name} has no menu. Switch to a sub-outlet to manage its menu.`);
+  return loc;
+}
+
+async function lockMenuItem(tx: Tx, ctx: RequestContext, menuItemId: string) {
+  const res = await tx.execute<{ id: string; name: string; price: string | null; shortCode: string | null; categoryId: string | null; active: boolean }>(sql`
+    select id, name, price::text, short_code as "shortCode", category_id as "categoryId", active from menu_items
+    where id = ${menuItemId} and outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId} for update`);
+  const row = res.rows[0];
+  if (!row) throw new ServiceError("Menu item not found in this sub-outlet.");
+  return row;
+}
+
+async function assertCategory(tx: Tx, ctx: RequestContext, categoryId?: string) {
+  if (!categoryId) return;
+  const [c] = await tx.select({ id: menuCategories.id }).from(menuCategories).where(and(eq(menuCategories.id, categoryId), eq(menuCategories.subOutletId, ctx.subOutletId))).limit(1);
+  if (!c) throw new ServiceError("That category is not on this menu.");
+}
+
+async function assertShortCodeFree(tx: Tx, ctx: RequestContext, code?: string, exceptId?: string) {
+  if (!code) return;
+  const res = await tx.execute<{ name: string }>(sql`select name from menu_items where sub_outlet_id = ${ctx.subOutletId} and lower(short_code) = lower(${code}) ${exceptId ? sql`and id <> ${exceptId}` : sql``} limit 1`);
+  if (res.rows[0]) throw new ServiceError(`Short code "${code}" is already used by ${res.rows[0].name}.`);
+}
+
+async function assertNameFree(tx: Tx, ctx: RequestContext, name: string, exceptId?: string) {
+  const res = await tx.execute<{ id: string }>(sql`select id from menu_items where sub_outlet_id = ${ctx.subOutletId} and lower(name) = lower(${name}) ${exceptId ? sql`and id <> ${exceptId}` : sql``} limit 1`);
+  if (res.rows[0]) throw new ServiceError(`"${name}" is already on this menu.`);
+}
+
+/**
+ * The current sub-outlet's menu with each item's recipe. Ingredient cost uses
+ * this sub-outlet's average cost, falling back to Outlet Store's for items it
+ * has not received yet.
+ */
+export async function listMenu(ctx: RequestContext) {
+  authorizeRead(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const res = await tx.execute<{ id: string; name: string; price: string | null; tax_percent: string; short_code: string | null; category_id: string | null; active: boolean; created_at: string; updated_at: string | null; details: MenuItemRow["details"]; lines: RecipeLine[] }>(sql`
+      with store as (select id from sub_outlets where outlet_id = ${ctx.outletId} and outlet_stock limit 1)
+      select mi.id, mi.name, mi.price::text, mi.tax_percent::text, mi.short_code, mi.category_id, mi.active, mi.created_at::text, mi.updated_at::text, mi.details,
+        coalesce((
+          select json_agg(json_build_object(
+            'itemId', i.id, 'code', i.code, 'name', i.name, 'unit', u.symbol, 'kind', i.kind, 'qty', rl.qty::text,
+            'cost', round(rl.qty * coalesce(nullif(b.avg_cost, 0), nullif(sb.avg_cost, 0)), 2)::text
+          ) order by lower(i.name))
+          from recipe_lines rl join items i on i.id = rl.item_id join units u on u.id = i.base_unit_id
+          left join stock_balances b on b.sub_outlet_id = ${ctx.subOutletId} and b.item_id = i.id
+          left join stock_balances sb on sb.sub_outlet_id = (select id from store) and sb.item_id = i.id
+          where rl.menu_item_id = mi.id
+        ), '[]'::json) as lines
+      from menu_items mi
+      where mi.outlet_id = ${ctx.outletId} and mi.sub_outlet_id = ${ctx.subOutletId}
+      order by mi.position, lower(mi.name)`);
+    return res.rows.map((r): MenuItemRow => {
+      const costs = r.lines.map((l) => l.cost);
+      const recipeCost = r.lines.length === 0 ? null : costs.reduce((s, c) => s + Number(c ?? 0), 0).toFixed(2);
+      return { id: r.id, name: r.name, price: r.price, taxPercent: r.tax_percent, shortCode: r.short_code, categoryId: r.category_id, active: r.active, createdAt: r.created_at, updatedAt: r.updated_at, lines: r.lines, details: r.details, recipeCost };
+    });
+  });
+}
+
+/** Active catalog items that can go into a recipe: raw materials, plus products where this sub-outlet keeps product stock. */
+export async function listRecipeIngredients(ctx: RequestContext) {
+  authorizeRead(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const res = await tx.execute<{ id: string; code: string; name: string; unit: string; kind: "RAW_MATERIAL" | "PRODUCT" }>(sql`
+      select i.id, i.code, i.name, u.symbol as unit, i.kind::text as kind
+      from items i join units u on u.id = i.base_unit_id
+      where i.outlet_id = ${ctx.outletId} and i.active and i.deleted_at is null
+        and (i.kind = 'RAW_MATERIAL' or exists (select 1 from sub_outlets s where s.id = ${ctx.subOutletId} and s.product_stock_enabled))
+      order by i.kind, lower(i.name)`);
+    return res.rows;
+  });
+}
+
+export async function createMenuItem(ctx: RequestContext, input: MenuItemInput) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    await assertMenuLocation(tx, ctx);
+    await assertNameFree(tx, ctx, input.name);
+    await assertCategory(tx, ctx, input.categoryId);
+    await assertShortCodeFree(tx, ctx, input.shortCode);
+    const [row] = await tx.insert(menuItems).values({ outletId: ctx.outletId, subOutletId: ctx.subOutletId, name: input.name, price: input.price ?? null, taxPercent: input.taxPercent, shortCode: input.shortCode ?? null, categoryId: input.categoryId ?? null, details: input.details, createdBy: ctx.userId }).returning({ id: menuItems.id });
+    // New items go to the end of the list.
+    await tx.execute<Record<string, unknown>>(sql`update menu_items set position = (select coalesce(max(position), 0) + 1 from menu_items where sub_outlet_id = ${ctx.subOutletId}) where id = ${row.id}`);
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.created", entityType: "menu_item", entityId: row.id, after: input, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    return row;
+  });
+}
+
+export async function updateMenuItem(ctx: RequestContext, menuItemId: string, input: MenuItemInput) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const before = await lockMenuItem(tx, ctx, menuItemId);
+    await assertNameFree(tx, ctx, input.name, menuItemId);
+    await assertCategory(tx, ctx, input.categoryId);
+    await assertShortCodeFree(tx, ctx, input.shortCode, menuItemId);
+    await tx.update(menuItems).set({ name: input.name, price: input.price ?? null, taxPercent: input.taxPercent, shortCode: input.shortCode ?? null, categoryId: input.categoryId ?? null, details: input.details, updatedAt: new Date() }).where(eq(menuItems.id, menuItemId));
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.updated", entityType: "menu_item", entityId: menuItemId, before: { name: before.name, shortCode: before.shortCode, price: before.price, categoryId: before.categoryId }, after: { shortCode: null, categoryId: null, ...input }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+  });
+}
+
+export async function setMenuItemActive(ctx: RequestContext, menuItemId: string, active: boolean) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const before = await lockMenuItem(tx, ctx, menuItemId);
+    await tx.update(menuItems).set({ active, updatedAt: new Date() }).where(eq(menuItems.id, menuItemId));
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: active ? "menu_item.activated" : "menu_item.deactivated", entityType: "menu_item", entityId: menuItemId, before: { active: before.active }, after: { active }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    return before.name;
+  });
+}
+
+/** Removes the menu item and its recipe. Nothing in stock refers to a menu item, so this never touches history. */
+export async function deleteMenuItem(ctx: RequestContext, menuItemId: string) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const before = await lockMenuItem(tx, ctx, menuItemId);
+    await tx.delete(menuItems).where(eq(menuItems.id, menuItemId));
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.deleted", entityType: "menu_item", entityId: menuItemId, before: { name: before.name, shortCode: before.shortCode, price: before.price, categoryId: before.categoryId }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    return before.name;
+  });
+}
+
+/** Replaces a menu item's whole recipe with `input.lines` (an empty list clears it). */
+export async function saveRecipe(ctx: RequestContext, menuItemId: string, input: RecipeInput) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const menuItem = await lockMenuItem(tx, ctx, menuItemId);
+    const ids = input.lines.map((l) => l.itemId);
+    if (new Set(ids).size !== ids.length) throw new ServiceError("Each ingredient can appear only once in a recipe.");
+    if (ids.length) {
+      const [loc] = await tx.select({ productStock: subOutlets.productStockEnabled }).from(subOutlets).where(eq(subOutlets.id, ctx.subOutletId)).limit(1);
+      const found = await tx.select({ id: items.id, kind: items.kind }).from(items).where(and(eq(items.outletId, ctx.outletId), eq(items.active, true), isNull(items.deletedAt), inArray(items.id, ids)));
+      if (found.length !== ids.length) throw new ServiceError("One of the ingredients is missing or inactive.");
+      if (!loc?.productStock && found.some((i) => i.kind === "PRODUCT")) throw new ServiceError("This sub-outlet does not keep product stock, so recipes here use raw materials only.");
+    }
+    const before = await tx.select({ itemId: recipeLines.itemId, qty: recipeLines.qty }).from(recipeLines).where(eq(recipeLines.menuItemId, menuItemId));
+    await tx.delete(recipeLines).where(eq(recipeLines.menuItemId, menuItemId));
+    if (input.lines.length) await tx.insert(recipeLines).values(input.lines.map((l) => ({ outletId: ctx.outletId, menuItemId, itemId: l.itemId, qty: l.qty, createdBy: ctx.userId })));
+    await tx.update(menuItems).set({ updatedAt: new Date() }).where(eq(menuItems.id, menuItemId));
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.recipe_saved", entityType: "menu_item", entityId: menuItemId, before: { lines: before }, after: { lines: input.lines }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    return { name: menuItem.name, lines: input.lines.length };
+  });
+}
+
+/* Menu categories --------------------------------------------------------------- */
+
+/** This sub-outlet's categories with how many menu items each holds, in their drag-and-drop order. */
+export async function listMenuCategories(ctx: RequestContext) {
+  authorizeRead(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const res = await tx.execute<{ id: string; name: string; count: number }>(sql`
+      select c.id, c.name, (select count(*)::int from menu_items mi where mi.category_id = c.id) as count
+      from menu_categories c where c.outlet_id = ${ctx.outletId} and c.sub_outlet_id = ${ctx.subOutletId}
+      order by c.position, lower(c.name)`);
+    return res.rows as MenuCategoryRow[];
+  });
+}
+
+async function assertCategoryNameFree(tx: Tx, ctx: RequestContext, name: string, exceptId?: string) {
+  const res = await tx.execute<{ id: string }>(sql`select id from menu_categories where sub_outlet_id = ${ctx.subOutletId} and lower(name) = lower(${name}) ${exceptId ? sql`and id <> ${exceptId}` : sql``} limit 1`);
+  if (res.rows[0]) throw new ServiceError(`"${name}" already exists.`);
+}
+
+export async function createMenuCategory(ctx: RequestContext, name: string) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    await assertMenuLocation(tx, ctx);
+    await assertCategoryNameFree(tx, ctx, name);
+    const [row] = await tx.insert(menuCategories).values({ outletId: ctx.outletId, subOutletId: ctx.subOutletId, name, createdBy: ctx.userId }).returning({ id: menuCategories.id });
+    await tx.execute<Record<string, unknown>>(sql`update menu_categories set position = (select coalesce(max(position), 0) + 1 from menu_categories where sub_outlet_id = ${ctx.subOutletId}) where id = ${row.id}`);
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_category.created", entityType: "menu_category", entityId: row.id, after: { name }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+  });
+}
+
+export async function renameMenuCategory(ctx: RequestContext, id: string, name: string) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const [before] = await tx.select({ name: menuCategories.name }).from(menuCategories).where(and(eq(menuCategories.id, id), eq(menuCategories.subOutletId, ctx.subOutletId))).limit(1);
+    if (!before) throw new ServiceError("Category not found on this menu.");
+    await assertCategoryNameFree(tx, ctx, name, id);
+    await tx.update(menuCategories).set({ name }).where(eq(menuCategories.id, id));
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_category.renamed", entityType: "menu_category", entityId: id, before, after: { name }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+  });
+}
+
+/** Deleting a category keeps its menu items; they become uncategorised. */
+export async function deleteMenuCategory(ctx: RequestContext, id: string) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    const [before] = await tx.select({ name: menuCategories.name }).from(menuCategories).where(and(eq(menuCategories.id, id), eq(menuCategories.subOutletId, ctx.subOutletId))).limit(1);
+    if (!before) throw new ServiceError("Category not found on this menu.");
+    await tx.delete(menuCategories).where(eq(menuCategories.id, id));
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_category.deleted", entityType: "menu_category", entityId: id, before, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    return before.name;
+  });
+}
+
+/* Order ------------------------------------------------------------------------- */
+
+/**
+ * Saves a drag-and-drop order: `ids` is the whole list, first to last. The billing app shows
+ * categories and items in this order. Ids from another sub-outlet are ignored.
+ */
+export async function reorderMenu(ctx: RequestContext, kind: "items" | "categories", ids: string[]) {
+  authorize(ctx, "item:write");
+  if (ids.length === 0) return;
+  return withOutlet(ctx, async (tx) => {
+    await assertMenuLocation(tx, ctx);
+    const values = sql.join(ids.map((id, i) => sql`(${id}::uuid, ${i + 1}::int)`), sql`, `);
+    const table = kind === "items" ? sql`menu_items` : sql`menu_categories`;
+    const { rows: changed } = await tx.execute<{ id: string }>(sql`
+      update ${table} t set position = v.pos from (values ${values}) as v(id, pos)
+      where t.id = v.id and t.outlet_id = ${ctx.outletId} and t.sub_outlet_id = ${ctx.subOutletId}
+        and t.position <> v.pos returning t.id`);
+    if (changed.length) await tx.insert(auditLog).values({
+      outletId: ctx.outletId, actorId: ctx.userId, action: `menu.${kind}_reordered`,
+      entityType: "sub_outlet", entityId: ctx.subOutletId, after: { entries: changed.length },
+      reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    });
+  });
+}

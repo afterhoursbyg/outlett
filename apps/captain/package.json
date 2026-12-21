@@ -12,7 +12,9 @@
   "dependencies": {
     "react": "catalog:",
     "react-dom": "catalog:",
-    "@outlett/order-ui": "workspace:*"
+    "@outlett/order-ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "@outlett/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

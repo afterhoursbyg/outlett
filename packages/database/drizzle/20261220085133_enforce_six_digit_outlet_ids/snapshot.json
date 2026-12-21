@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b741ac31-a80d-4fdd-8eda-ebfdf2b98e38",
+  "prevIds": [
+    "ae57ebdd-da9c-47b0-bc55-8f1772dfda81"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "outlets"
+      ],
+      "writes": [
+        "s|ck|public.outlets.outlets_code_digits"
+      ],
+      "reads": [
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.outlets.outlet_code",
+        "e|col|public.outlets.outlet_code"
+      ],
+      "sqlHash": "db7911faa05d0318"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"outlets\",\"outlets_code_digits\"]",
+      "set": {
+        "value": "\"outlet_code\" ~ '^[0-9]{6}$' and \"outlet_code\" <> '000000'"
+      }
+    }
+  ]
+}

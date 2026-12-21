@@ -1,1 +1,1 @@
-export type { VendorsData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-vendors";
+export type { VendorsData } from "../../../../../apps/api/src/modules/inventory/queries/inventory-vendors";

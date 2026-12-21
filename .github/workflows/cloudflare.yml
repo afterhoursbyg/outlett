@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       worker:
-        description: Worker to deploy from main
+        description: Application to deploy from main
         required: true
         type: choice
         default: all
-        options: [all, dashboard, billing, captain, realtime]
+        options: [all, dashboard, billing, captain]
 
 permissions:
   contents: read
@@ -23,6 +23,7 @@ concurrency:
   queue: max
 
 env:
+  VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.outlett.in' }}
   VITE_BILLING_URL: ${{ vars.VITE_BILLING_URL || 'https://billing.outlett.in' }}
   VITE_CAPTAIN_URL: ${{ vars.VITE_CAPTAIN_URL || 'https://captain.outlett.in' }}
   NEXT_TELEMETRY_DISABLED: '1'
@@ -32,86 +33,159 @@ jobs:
   verify-and-deploy:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '26'
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-
-      - name: Select Workers
+      - name: Select applications
         id: selection
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ inputs.worker }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          all_workers='realtime dashboard billing captain'
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+            if [[ "$main" != "$GITHUB_SHA" ]]; then
+              echo "::error::This revision has been superseded on main. Deploy from the current main revision."
+              exit 1
+            fi
+          fi
 
           case "$GITHUB_EVENT_NAME" in
             workflow_dispatch)
               case "$TARGET" in
-                all) workers="$all_workers" ;;
-                dashboard|billing|captain|realtime) workers="$TARGET" ;;
+                all) workers='dashboard billing captain' ;;
+                dashboard|billing|captain) workers="$TARGET" ;;
                 *) exit 1 ;;
               esac
               ;;
-            pull_request) workers="$all_workers" ;;
+            pull_request)
+              workers=$(node deploy/cloudflare-plan.mjs "$PR_BASE" "$GITHUB_SHA" pull_request)
+              ;;
             push)
-              # An interrupted or failed rollout may have deployed only part of a push.
-              previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cloudflare.yml/runs?branch=main&event=push&status=completed&per_page=1" \
-                --jq '.workflow_runs[0] | select(.conclusion == "success") | .head_sha')
-              if [[ -z "$previous" ]] || ! git merge-base --is-ancestor "$previous" "$GITHUB_SHA"; then
-                workers="$all_workers"
+              endpoint="repos/$GITHUB_REPOSITORY/actions/workflows/cloudflare.yml/runs?branch=main&event=push"
+              base=$(gh api "$endpoint&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+              if [[ -z "$base" ]]; then
+                # With no successful automatic run, start with the push range.
+                base="$PUSH_BASE"
+                prior=$(gh api "$endpoint&status=completed&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
               else
-                TURBO_SCM_BASE="$previous" TURBO_SCM_HEAD="$GITHUB_SHA" \
-                  pnpm exec turbo ls --affected --output=json > "$RUNNER_TEMP/outlett-affected.json"
-                workers=()
-                for worker in $all_workers; do
-                  if jq -e --arg name "@outlett/$worker" 'any(.packages.items[]; .name == $name)' "$RUNNER_TEMP/outlett-affected.json" > /dev/null ||
-                     { [[ "$worker" != realtime ]] && ! git diff --quiet "$previous" "$GITHUB_SHA" -- deploy/frontend-worker.mjs; }; then
-                    workers+=("$worker")
-                  fi
-                done
-                workers="${workers[*]}"
+                prior=''
+              fi
+              if git cat-file -e "$base^{commit}" 2>/dev/null; then
+                workers=$(node deploy/cloudflare-plan.mjs "$base" "$GITHUB_SHA" push)
+              else
+                workers=''
+                prior=unknown
+              fi
+              if [[ -n "$prior" ]]; then
+                # The first attempt may have published frontend assets before failing.
+                workers='dashboard billing captain'
               fi
               ;;
           esac
 
+          filters=()
+          for worker in $workers; do
+            filters+=("--filter=@outlett/$worker")
+          done
           echo "workers=$workers" >> "$GITHUB_OUTPUT"
-          echo "Selected Workers: ${workers:-none}"
+          echo "filters=${filters[*]}" >> "$GITHUB_OUTPUT"
+          printf '### Cloudflare rollout\n\nRevision `%s`\n\nSelected applications: **%s**\n' \
+            "$GITHUB_SHA" "${workers:-none}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Typecheck workspace
-        run: pnpm typecheck
-      - name: Test frontend Worker proxy
-        run: node --test deploy/frontend-worker.test.mjs
-      - name: Build API for CI
+      - uses: pnpm/action-setup@v6
+        if: steps.selection.outputs.workers != ''
+        with:
+          cache: true
+      - name: Install dependencies
+        if: steps.selection.outputs.workers != ''
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify frontend changes
+        if: steps.selection.outputs.filters != ''
         env:
-          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/outlett_ci
-          BETTER_AUTH_SECRET: outlett-ci-build-placeholder-not-a-production-secret
-        run: pnpm --filter @outlett/api build
+          FILTERS: ${{ steps.selection.outputs.filters }}
+        run: |
+          set -euo pipefail
+          pnpm exec turbo run typecheck lint $FILTERS
+          node --test deploy/cloudflare-plan.test.mjs
+          pnpm --filter @outlett/api test
 
-      - name: Build and validate selected Workers
+      - name: Build selected frontends
+        if: steps.selection.outputs.filters != ''
+        env:
+          FILTERS: ${{ steps.selection.outputs.filters }}
+        run: pnpm exec turbo run build $FILTERS
+
+      - name: Validate Wrangler deployments
         if: steps.selection.outputs.workers != ''
         env:
           WORKERS: ${{ steps.selection.outputs.workers }}
         run: |
           set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          for worker in os.environ["WORKERS"].split():
+              app = Path("apps") / worker
+              config = tomllib.loads((app / "wrangler.toml").read_text())
+              assets = config["assets"]
+              expected_route = {"pattern": f"{worker}.outlett.in", "custom_domain": True}
+              if ("main" in config or assets.get("run_worker_first") or
+                  config.get("name") != f"outlett-{worker}" or config.get("routes") != [expected_route] or
+                  assets.get("directory") != "./dist" or
+                  assets.get("not_found_handling") != "single-page-application"):
+                  raise SystemExit(f"Unexpected static deployment configuration for {worker}")
+              for file in ("index.html", "_headers", "sw.js", "manifest.webmanifest"):
+                  if not (app / "dist" / file).is_file():
+                      raise SystemExit(f"Missing {worker} asset: {file}")
+          PY
           for worker in $WORKERS; do
-            if [[ "$worker" != realtime ]]; then
-              pnpm --filter "@outlett/$worker" build
-            fi
-            pnpm --filter @outlett/realtime exec wrangler deploy \
-              --config "../$worker/wrangler.toml" --dry-run --outdir "$RUNNER_TEMP/outlett-$worker"
+            pnpm exec wrangler deploy \
+              --config "apps/$worker/wrangler.toml" --dry-run --outdir "$RUNNER_TEMP/outlett-$worker"
           done
 
-      - name: Deploy selected Workers
+      - name: Verify production API access
+        if: github.event_name != 'pull_request' && steps.selection.outputs.filters != ''
+        env:
+          WORKERS: ${{ steps.selection.outputs.workers }}
+        run: |
+          set -euo pipefail
+          for worker in $WORKERS; do
+            origin="https://$worker.outlett.in"
+            headers="$RUNNER_TEMP/outlett-preflight"
+            ready=false
+            for attempt in {1..12}; do
+              if curl --silent --show-error --fail --max-time 5 --dump-header "$headers" \
+                --output /dev/null --request OPTIONS --header "Origin: $origin" \
+                --header 'Access-Control-Request-Method: POST' \
+                --header 'Access-Control-Request-Headers: content-type' \
+                "${VITE_API_URL%/}/api/auth/get-session" &&
+                grep -Fxi "access-control-allow-origin: $origin" < <(tr -d '\r' < "$headers") > /dev/null &&
+                grep -Fxi 'access-control-allow-credentials: true' < <(tr -d '\r' < "$headers") > /dev/null; then
+                ready=true
+                break
+              fi
+              if [[ "$attempt" != 12 ]]; then sleep 5; fi
+            done
+            if [[ "$ready" != true ]]; then
+              echo "::error::The API did not allow credentialed requests from $origin."
+              exit 1
+            fi
+          done
+
+      - name: Publish verified deployments
         if: github.event_name != 'pull_request' && steps.selection.outputs.workers != ''
         env:
           GH_TOKEN: ${{ github.token }}
@@ -120,13 +194,37 @@ jobs:
           WORKERS: ${{ steps.selection.outputs.workers }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]] &&
-             [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" != "$GITHUB_SHA" ]]; then
-            echo "::error::This rerun is for an older revision. Run the workflow manually from main instead."
-            exit 1
-          fi
           : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN GitHub Actions secret}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID GitHub Actions secret}"
           for worker in $WORKERS; do
-            pnpm run "deploy:$worker" --keep-vars
+            name="outlett-$worker"
+            if ! curl --silent --show-error --fail --max-time 15 \
+              --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/$name" |
+              jq -e --arg name "$name" '.success == true and .result.name == $name' > /dev/null; then
+              echo "::error::Could not verify existing Worker $name in the configured Cloudflare account."
+              exit 1
+            fi
           done
+          failed=false
+          for worker in $WORKERS; do
+            main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+            if [[ "$main" != "$GITHUB_SHA" ]]; then
+              echo "::error::Main advanced during verification or deployment. Remaining applications will be picked up by the next push run."
+              exit 1
+            fi
+            echo "::group::Deploy $worker"
+            if pnpm exec wrangler deploy --config "apps/$worker/wrangler.toml" --keep-vars; then
+              printf '\n- %s deployed to https://%s.outlett.in\n' "$worker" "$worker" >> "$GITHUB_STEP_SUMMARY"
+            else
+              printf '\n- %s failed to deploy. See the Wrangler log.\n' "$worker" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::Wrangler deployment failed for $worker."
+              failed=true
+            fi
+            echo "::endgroup::"
+          done
+          [[ "$failed" == false ]]
+
+      - name: Record failed rollout
+        if: failure()
+        run: echo 'This run failed. See the failed step and any deployment results above.' >> "$GITHUB_STEP_SUMMARY"

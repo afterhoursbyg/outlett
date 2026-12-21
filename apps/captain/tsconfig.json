@@ -25,9 +25,6 @@
       ],
       "@outlett/database/*": [
         "../../packages/database/src/*"
-      ],
-      "@outlett/services/*": [
-        "../../apps/api/src/server/services/*"
       ]
     },
     "types": [

@@ -1,1 +1,1 @@
-export type { UnitsData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-units";
+export type { UnitsData } from "../../../../../apps/api/src/modules/inventory/queries/inventory-units";

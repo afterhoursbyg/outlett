@@ -1,1 +1,1 @@
-export type * from "../../../../apps/api/src/server/operations/billing/sign-in";
+export type * from "../../../../apps/api/src/modules/auth/operations/billing-sign-in";

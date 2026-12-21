@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const PASSWORD_PATTERN = "(?=.*[A-Za-z])(?=.*[0-9]).{10,128}";
+
 export const PASSWORD_HINT = "At least 10 characters, with at least one letter and one number.";
 
 export const PIN_HINT = "Exactly 6 digits.";
@@ -15,13 +17,16 @@ export function credentialIssue(role: string, value: string) {
 export const passwordSchema = z
   .string()
   .min(10, "Password must be at least 10 characters")
+  .max(128, "Password must be at most 128 characters")
   .regex(/[A-Za-z]/, "Password must contain a letter")
   .regex(/[0-9]/, "Password must contain a number");
+
+export const ADMIN_OUTLET_CODE = "000000";
 
 export const outletCodeSchema = z
   .string()
   .trim()
-  .regex(/^[0-9]{4,10}$/, "Outlet ID must be 4–10 digits, numbers only (e.g. 1001)");
+  .regex(/^[0-9]{6}$/, "Enter a six-digit Outlet ID, for example 123456");
 
 export const usernameSchema = z
   .string()
@@ -30,18 +35,24 @@ export const usernameSchema = z
 
 export const roleSchema = z.enum(["OWNER", "MANAGER", "INVENTORY_MANAGER", "ACCOUNTANT", "BILLER", "WAITER", "STAFF"]);
 
+export const ownerCredentialsSchema = z.object({
+  name: z.string().trim().min(2, "Enter an owner name of at least 2 characters").max(160),
+  username: usernameSchema,
+  password: passwordSchema,
+});
+
+export const ownerModeSchema = z.enum(["new", "existing"]).default("new");
+
 export const createOutletSchema = z.object({
+  ownerMode: ownerModeSchema,
   name: z.string().trim().min(2, "Outlet name must be at least 2 characters").max(160),
-  ownerName: z.string().trim().min(2, "Owner name must be at least 2 characters").max(160),
-  ownerEmail: z.email("Enter a valid owner email"),
-  ownerPassword: passwordSchema,
+  ownerEmail: z.string().trim().pipe(z.email("Enter a valid owner email")),
   subOutletName: z.string().trim().min(2, "Enter a sub-outlet name with at least 2 characters").max(120)
     .refine((name) => name.toLowerCase() !== "outlet store", "Choose a name other than Outlet Store"),
 });
 
 export const staffSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(160),
-  email: z.email("Enter a valid email"),
   username: usernameSchema,
   /** A 6-digit PIN, or a password when the role is Owner (checked with credentialIssue). */
   password: z.string().min(6),
@@ -69,10 +80,10 @@ export function slugify(name: string) {
   );
 }
 
-/** Owner edit of a staff member. Username is fixed (it is how they sign in), and owners are never edited here. */
+/** Owner edit of a staff member. */
 export const staffEditSchema = z.object({
+  username: z.preprocess((value) => value === "" ? undefined : value, usernameSchema.optional()),
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(160),
-  email: z.email("Enter a valid email"),
   role: roleSchema.exclude(["OWNER"], { message: "Choose a role" }),
   subOutletId: z.preprocess((v) => (v === "" ? undefined : v), z.uuid("Choose a sub-outlet").optional()),
 });

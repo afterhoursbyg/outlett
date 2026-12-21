@@ -1,16 +1,24 @@
+import { apiUrl } from "./origin";
+
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string, public readonly destination?: string) {
     super(message);
   }
 }
 
-export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
+export function apiFetch(path: string, init?: RequestInit) {
+  return fetch(apiUrl(path), {
     ...init,
-    credentials: "same-origin",
+    credentials: "include",
     redirect: "manual",
-    headers: { Accept: "application/json", ...init?.headers },
+    cache: "no-store",
   });
+}
+
+export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set("Accept", "application/json");
+  const response = await apiFetch(path, { ...init, headers });
   if (response.type === "opaqueredirect") throw new ApiError(401, "Please sign in.", "/sign-in");
   const body = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, body?.message ?? "The request failed. Try again.", body?.destination);

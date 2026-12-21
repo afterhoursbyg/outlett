@@ -15,11 +15,12 @@
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
         "BETTER_AUTH_TRUSTED_ORIGINS",
-        "OUTLETT_API_TARGET",
+        "VITE_API_URL",
         "VITE_BILLING_URL",
         "VITE_CAPTAIN_URL",
-        "OUTLETT_REALTIME_URL",
-        "OUTLETT_REALTIME_SECRET"
+        "PORT",
+        "HOST",
+        "OUTLETT_TRUST_PROXY"
       ]
     },
     "build": {
@@ -27,9 +28,7 @@
         "^build"
       ],
       "outputs": [
-        "dist/**",
-        ".next/**",
-        "!.next/cache/**"
+        "dist/**"
       ],
       "passThroughEnv": [
         "DATABASE_URL",
@@ -38,6 +37,7 @@
         "BETTER_AUTH_TRUSTED_ORIGINS"
       ],
       "env": [
+        "VITE_API_URL",
         "VITE_BILLING_URL",
         "VITE_CAPTAIN_URL"
       ]

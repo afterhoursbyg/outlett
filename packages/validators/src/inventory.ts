@@ -147,3 +147,10 @@ export const recipeSchema = z.object({
   lines: z.array(z.object({ itemId: z.uuid("Choose an ingredient"), qty: positiveQty })).max(100),
 });
 export type RecipeInput = z.infer<typeof recipeSchema>;
+
+export const stockQuantityEditSchema = z.object({
+  subOutletId: z.uuid(),
+  itemId: z.uuid(),
+  quantity: decimal(3),
+  expectedQuantity: z.string().regex(/^-?\d{1,11}(\.\d{1,3})?$/),
+});

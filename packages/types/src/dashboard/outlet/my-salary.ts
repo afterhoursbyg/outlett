@@ -1,1 +1,1 @@
-export type { MySalaryData } from "../../../../../apps/api/src/server/dashboard/outlet/my-salary";
+export type { MySalaryData } from "../../../../../apps/api/src/modules/payroll/queries/my-salary";

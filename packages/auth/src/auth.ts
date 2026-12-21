@@ -1,28 +1,16 @@
+import { authSecret } from "./secret";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { createAuthMiddleware, APIError, isAPIError } from "better-auth/api";
+import { createAuthMiddleware, APIError, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { admin, twoFactor, username } from "better-auth/plugins";
 import { eq, sql } from "drizzle-orm";
 
 import { db } from "@outlett/database";
 import { accounts, memberships, sessions, twoFactors, users, verifications } from "@outlett/database/schema";
 
-import { hashSecret, MAX_FAILED_SIGN_INS, verifySecret } from "./pin";
+import { hashSecret, isStaffAccount, MAX_FAILED_SIGN_INS, verifySecret } from "./pin";
 
-const authUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3003";
-
-function trustedOrigins() {
-  const origins = new Set([new URL(authUrl).origin]);
-  if (process.env.NODE_ENV !== "production") {
-    for (const port of [3000, 3001, 3002, 3003]) {
-      for (const host of ["localhost", "127.0.0.1"]) origins.add(`http://${host}:${port}`);
-    }
-  }
-  for (const origin of (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(",")) {
-    if (origin.trim()) origins.add(origin.trim());
-  }
-  return [...origins];
-}
+import { authUrl, cookieNamespace, requestAuthOrigin, secureCookies, trustedOrigins } from "./origins";
 
 const SIGN_IN_PATHS = new Set(["/sign-in/username", "/sign-in/email"]);
 
@@ -30,7 +18,7 @@ const SIGN_IN_PATHS = new Set(["/sign-in/username", "/sign-in/email"]);
 const WARN_WHEN_LEFT = 3;
 
 const lockedError = () =>
-  new APIError("UNAUTHORIZED", { code: "ACCOUNT_LOCKED", message: "This account is locked after too many wrong attempts. Ask an owner to unlock it or reset the PIN." });
+  new APIError("UNAUTHORIZED", { code: "ACCOUNT_LOCKED", message: "This account is locked after too many wrong attempts. Ask an owner to unlock it." });
 
 /** The account a sign-in attempt is for, and whether PIN lockout applies (staff only, not owners or platform admins). */
 async function loginTarget(body: unknown) {
@@ -42,83 +30,126 @@ async function loginTarget(body: unknown) {
     const [user] = await tx.select({ id: users.id, status: users.status, platformAdmin: users.platformAdmin }).from(users).where(eq(key.col, key.value)).limit(1);
     if (!user) return null;
     const [owner] = await tx.select({ userId: memberships.userId }).from(memberships).where(sql`${memberships.userId} = ${user.id} and ${memberships.role} = 'OWNER'`).limit(1);
-    return { id: user.id, status: user.status, lockable: !user.platformAdmin && !owner };
+    return { id: user.id, status: user.status, platformAdmin: user.platformAdmin, lockable: !user.platformAdmin && !owner };
   });
 }
 
-const origins = trustedOrigins();
-
-export const auth = betterAuth({
-  appName: "Outlett Inventory",
-  baseURL: {
-    allowedHosts: origins.filter((origin) => URL.canParse(origin)).map((origin) => new URL(origin).host),
-    fallback: authUrl,
-    protocol: process.env.NODE_ENV === "production" ? "https" : "http",
-  },
-  secret: process.env.BETTER_AUTH_SECRET,
-  trustedOrigins: origins,
-  database: drizzleAdapter(db, {
-    provider: "pg",
-    schema: {
-      user: users,
-      session: sessions,
-      account: accounts,
-      verification: verifications,
-      twoFactor: twoFactors,
-    },
-  }),
-  emailAndPassword: {
-    enabled: true,
-    // Staff sign in with a 6-digit PIN; owners and admins are held to the longer password rule in the app's own forms.
-    minPasswordLength: 6,
-    requireEmailVerification: false,
-    password: { hash: hashSecret, verify: verifySecret },
-  },
-  plugins: [
-    username({ minUsernameLength: 3, maxUsernameLength: 100, immutableUsername: true }),
-    twoFactor({ issuer: "Outlett Inventory" }),
-    admin(),
-  ],
-  hooks: {
-    // Locked staff accounts cannot sign in until an owner unlocks them.
-    before: createAuthMiddleware(async (ctx) => {
-      if (!SIGN_IN_PATHS.has(ctx.path)) return;
-      const target = await loginTarget(ctx.body);
-      if (target?.lockable && target.status === "LOCKED") throw lockedError();
+function createAuth(origin: string) {
+  return betterAuth({
+    appName: "Outlett Inventory",
+    baseURL: authUrl,
+    secret: authSecret,
+    trustedOrigins: [authUrl, origin],
+    database: drizzleAdapter(db, {
+      provider: "pg",
+      schema: {
+        user: users,
+        session: sessions,
+        account: accounts,
+        verification: verifications,
+        twoFactor: twoFactors,
+      },
     }),
-    after: createAuthMiddleware(async (ctx) => {
-      if (!SIGN_IN_PATHS.has(ctx.path)) return;
-      const target = await loginTarget(ctx.body);
-      if (!target?.lockable) return;
-      const failed = isAPIError(ctx.context.returned);
-      const after = await db.transaction(async (tx) => {
-        await tx.execute(sql`select set_config('app.is_platform_admin', 'true', true)`);
-        if (failed) {
-          const res = await tx.execute<{ failed_sign_ins: number; status: string }>(sql`update users set failed_sign_ins = failed_sign_ins + 1, status = case when failed_sign_ins + 1 >= ${MAX_FAILED_SIGN_INS} and status = 'ACTIVE' then 'LOCKED'::user_status else status end where id = ${target.id} returning failed_sign_ins, status`);
-          return res.rows[0];
+    emailAndPassword: {
+      enabled: true,
+      // Existing staff PINs still use the credential flow.
+      minPasswordLength: 6,
+      requireEmailVerification: false,
+      password: { hash: hashSecret, verify: verifySecret },
+    },
+    plugins: [
+      username({ minUsernameLength: 3, maxUsernameLength: 100, immutableUsername: true }),
+      twoFactor({ issuer: "Outlett Inventory" }),
+      admin(),
+    ],
+    hooks: {
+      // Locked staff accounts cannot sign in until an owner unlocks them.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/two-factor/enable" || ctx.path === "/two-factor/disable") {
+          const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
+          if (!session || session.user.status !== "ACTIVE") throw new APIError("UNAUTHORIZED", { message: "Please sign in again." });
+          if (ctx.path === "/two-factor/enable" && session.user.twoFactorEnabled) {
+            throw new APIError("BAD_REQUEST", { message: "Two-step verification is already enabled." });
+          }
         }
-        await tx.execute(sql`update users set failed_sign_ins = 0 where id = ${target.id} and failed_sign_ins <> 0`);
-        return null;
-      });
-      // Staff are told how many tries are left once they are close to the
-      // lockout, and told plainly when the account has just been locked.
-      if (!after) return;
-      if (after.status === "LOCKED") throw lockedError();
-      const attemptsLeft = MAX_FAILED_SIGN_INS - after.failed_sign_ins;
-      if (attemptsLeft <= WARN_WHEN_LEFT) {
-        throw new APIError("UNAUTHORIZED", { code: "INVALID_CREDENTIALS", message: "Invalid credentials", attemptsLeft });
-      }
-    }),
-  },
-  session: {
-    expiresIn: 60 * 60 * 12,
-    updateAge: 60 * 60,
-  },
-  advanced: {
-    useSecureCookies: process.env.NODE_ENV === "production",
-    database: {
-      generateId: "uuid",
+        if (ctx.path === "/change-password") {
+          const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
+          if (!session || session.user.status !== "ACTIVE") throw new APIError("UNAUTHORIZED", { message: "Please sign in again." });
+          const password = ctx.body?.newPassword;
+          const staff = await isStaffAccount(session.user.id);
+          const valid = typeof password === "string" && (staff
+            ? /^[0-9]{6}$/.test(password)
+            : password.length >= 10 && password.length <= 128 && /[A-Za-z]/.test(password) && /[0-9]/.test(password));
+          if (!valid) throw new APIError("BAD_REQUEST", {
+            message: staff ? "PIN must be exactly 6 digits." : "Use 10 to 128 characters with at least one letter and one number.",
+          });
+          return { context: { body: { ...ctx.body, revokeOtherSessions: true } } };
+        }
+        if (!SIGN_IN_PATHS.has(ctx.path)) return;
+        const target = await loginTarget(ctx.body);
+        if (ctx.path === "/sign-in/email" && target?.lockable) {
+          throw new APIError("UNAUTHORIZED", { message: "Invalid credentials" });
+        }
+        if (target?.status === "DISABLED") throw new APIError("UNAUTHORIZED", { message: "Invalid credentials" });
+        if (target?.lockable && target.status === "LOCKED") throw lockedError();
+        const { password } = ctx.body ?? {};
+        if (target && !target.platformAdmin && typeof password === "string" && target.lockable !== /^[0-9]{6}$/.test(password)) {
+          throw new APIError("UNAUTHORIZED", { message: "Invalid credentials" });
+        }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        if (!SIGN_IN_PATHS.has(ctx.path)) return;
+        const target = await loginTarget(ctx.body);
+        if (!target?.lockable || ctx.path === "/sign-in/email") return;
+        const failed = isAPIError(ctx.context.returned);
+        const after = await db.transaction(async (tx) => {
+          await tx.execute(sql`select set_config('app.is_platform_admin', 'true', true)`);
+          if (failed) {
+            const res = await tx.execute<{ failed_sign_ins: number; status: string }>(sql`update users set failed_sign_ins = failed_sign_ins + 1, status = case when failed_sign_ins + 1 >= ${MAX_FAILED_SIGN_INS} and status = 'ACTIVE' then 'LOCKED'::user_status else status end where id = ${target.id} returning failed_sign_ins, status`);
+            return res.rows[0];
+          }
+          await tx.execute(sql`update users set failed_sign_ins = 0 where id = ${target.id} and failed_sign_ins <> 0`);
+          return null;
+        });
+        // Staff are told how many tries are left once they are close to the
+        // lockout, and told plainly when the account has just been locked.
+        if (!after) return;
+        if (after.status === "LOCKED") throw lockedError();
+        const attemptsLeft = MAX_FAILED_SIGN_INS - after.failed_sign_ins;
+        if (attemptsLeft <= WARN_WHEN_LEFT) {
+          throw new APIError("UNAUTHORIZED", { code: "INVALID_CREDENTIALS", message: "Invalid credentials", attemptsLeft });
+        }
+      }),
     },
-  },
-  disabledPaths: ["/is-username-available"],
-});
+    user: {
+      additionalFields: {
+        status: { type: "string", required: false, input: false },
+      },
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      disableSessionRefresh: true,
+    },
+    advanced: {
+      ...(process.env.OUTLETT_TRUST_PROXY === "1" && { ipAddress: { ipAddressHeaders: ["x-outlett-client-ip"] } }),
+      // Better Auth normally prepends __Secure-. Set __Host- ourselves so a
+      // sibling host cannot set these cookies with a parent-domain attribute.
+      useSecureCookies: false,
+      cookiePrefix: cookieNamespace(origin),
+      defaultCookieAttributes: { secure: secureCookies, httpOnly: true, sameSite: "lax", path: "/" },
+      database: {
+        generateId: "uuid",
+      },
+    },
+    disabledPaths: ["/is-username-available"],
+  });
+}
+
+export const auth = createAuth(authUrl);
+const authByOrigin = new Map([...trustedOrigins].map((origin) =>
+  [origin, origin === authUrl ? auth : createAuth(origin)] as const,
+));
+
+export function authForHeaders(headers: Headers) {
+  return authByOrigin.get(requestAuthOrigin(headers)) ?? auth;
+}

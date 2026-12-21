@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { selectWorkers } from "./cloudflare-plan.mjs";
+
+test("selects frontends using the workspace dependency graph", () => {
+  assert.deepEqual(selectWorkers(["apps/dashboard/src/main.tsx"]), ["dashboard"]);
+  assert.deepEqual(selectWorkers(["packages/order-ui/src/index.tsx"]), ["billing", "captain"]);
+  assert.deepEqual(selectWorkers(["packages/api-client/src/index.ts"]), ["dashboard", "billing", "captain"]);
+  assert.deepEqual(selectWorkers(["pnpm-lock.yaml"]), ["dashboard", "billing", "captain"]);
+  assert.deepEqual(selectWorkers(["tsconfig.base.json"]), ["dashboard", "billing", "captain"]);
+});
+
+test("skips backend and documentation changes", () => {
+  assert.deepEqual(selectWorkers([
+    "apps/api/src/proxy.ts", "README.md", "apps/billing/README.md",
+    "packages/database/drizzle/0001_example.sql", "apps/captain/node_modules/example.js",
+  ]), []);
+});
+
+test("production recovery sees a frontend change followed by a revert", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "outlett-plan-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  git("init", "--quiet");
+  git("config", "user.email", "ci@example.test");
+  git("config", "user.name", "CI");
+  for (const worker of ["dashboard", "billing", "captain"]) {
+    mkdirSync(join(cwd, "apps", worker), { recursive: true });
+    writeFileSync(join(cwd, "apps", worker, "package.json"), JSON.stringify({ name: `@outlett/${worker}` }));
+  }
+  mkdirSync(join(cwd, "packages"));
+  const file = join(cwd, "apps", "billing", "index.html");
+  writeFileSync(file, "active");
+  git("add", ".");
+  git("commit", "--quiet", "-m", "initial");
+  const base = git("rev-parse", "HEAD");
+  writeFileSync(file, "attempted");
+  git("commit", "--quiet", "-am", "attempted deploy");
+  writeFileSync(file, "active");
+  git("commit", "--quiet", "-am", "revert");
+
+  const script = fileURLToPath(new URL("./cloudflare-plan.mjs", import.meta.url));
+  const plan = (mode) => execFileSync(process.execPath, [script, base, "HEAD", mode], { cwd, encoding: "utf8" }).trim();
+  assert.equal(plan("push"), "billing");
+  assert.equal(plan("pull_request"), "");
+});

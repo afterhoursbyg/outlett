@@ -1,1 +1,1 @@
-export type { ItemCatalogData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-item-catalog";
+export type { ItemCatalogData } from "../../../../../apps/api/src/modules/inventory/queries/inventory-item-catalog";

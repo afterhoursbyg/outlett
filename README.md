@@ -1,20 +1,26 @@
 # Outlett Inventory
 
 A tenant-isolated inventory application for restaurants, bakeries and cafés.
-The React frontends use Vite, React Router, TanStack Query and Tailwind CSS. The API uses Next.js Route Handlers, Better Auth, Drizzle and PostgreSQL.
+The React frontends use Vite, React Router, TanStack Query and Tailwind CSS. The API uses Express, Better Auth, Drizzle and PostgreSQL.
 
 ## Getting started
 
+Copy `.env.example` to `.env.local` and set `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD`, and `BETTER_AUTH_SECRET` to distinct random values. Set `BOOTSTRAP_ADMIN_EMAIL` and a password of at least 12 characters for the local administrator. To reuse an existing local PostgreSQL volume, keep its original owner credentials.
+
 ```bash
-cp .env.example .env.local   # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
-docker compose up -d         # Postgres 17 on 127.0.0.1:5433
 pnpm install
-pnpm db:setup                # migrate + platform admin + demo data
 pnpm dev
 ```
 
+With a fresh database, open a second terminal to create the local administrator
+and load demo data.
+
+```bash
+docker compose --env-file .env.local run --rm --build tools sh -ec 'pnpm admin:bootstrap && pnpm db:seed'
+```
+
 Open [http://localhost:3000](http://localhost:3000) and sign in to the demo
-outlet **Maya Foods** (Outlet ID `1001`, sub-outlets Main Sub Outlet and
+outlet **Maya Foods** (a random Outlet ID printed by the seed command, sub-outlets Main Sub Outlet and
 Maya Sweets). The owner password is `Outlett-Demo-2026!`. The default demo staff PIN is `246810`.
 
 | Who | Login | Sees |
@@ -22,7 +28,7 @@ Maya Sweets). The owner password is `Outlett-Demo-2026!`. The default demo staff
 | Owner | `priya@outlett.local` | Everything |
 | Inventory manager | `meena` | Stock, Outlet Purchases, Transfers, Wastage, Closing |
 | Accountant | `sunil` | Payroll, Outlet Purchases, Vendors |
-| Platform admin | Outlet ID `ADMIN`, `admin` | `/admin`, any outlet read-only |
+| Platform admin | Outlet ID `000000`, `admin` | `/admin`, any outlet read-only |
 
 ## Repository layout
 
@@ -33,7 +39,7 @@ Turborepo runs the four apps in one pnpm workspace. Use Node 22.12 or newer.
 | `apps/dashboard` | Inventory, sales, payroll, menu, team and billing settings PWA | 3000 |
 | `apps/billing` | Counter POS, orders, KOTs, bills and settlement PWA | 3001 |
 | `apps/captain` | Tables-first order taking and KOT PWA | 3002 |
-| `apps/api` | Next.js Route Handlers, session guards and business services | 3003 |
+| `apps/api` | Express, Socket.IO, session guards and business services | 3003 via Nginx |
 | `packages/database` | Drizzle connection, schema, tenant transactions and migrations | |
 | `packages/auth` | Better Auth configuration, browser client and permission rules | |
 | `packages/types` | Shared data contracts | |
@@ -42,25 +48,46 @@ Turborepo runs the four apps in one pnpm workspace. Use Node 22.12 or newer.
 | `packages/ui`, `packages/order-ui` | Shared UI and Billing/Captain screens | |
 | `packages/core` | Browser-safe formatting, list and report helpers | |
 
-`pnpm dev` starts all four apps. Use `pnpm dev:dashboard`, `pnpm dev:billing`
-or `pnpm dev:captain` to start one frontend with the API.
+`pnpm dev` starts the Docker backend, waits for it, then starts all three Vite servers. Use `pnpm dev:dashboard`, `pnpm dev:billing`, or `pnpm dev:captain` for one frontend with the backend. Pressing Ctrl+C stops Vite. The containers keep running until you run `docker compose --env-file .env.local stop`. Omit `--env-file .env.local` if using `.env`.
+
+### Feature architecture
+
+| Where | What belongs there |
+| --- | --- |
+| `apps/dashboard/src/app` | Dashboard shell, providers, and route registration. |
+| `apps/dashboard/src/features/<feature>` | Dashboard routes, pages, API calls, and UI for a business area. |
+| `packages/order-ui/src/features/<feature>` | Workflows used in Billing and Captain, including orders, floor, bills, and availability. |
+| `apps/captain/src/features/appearance` | Captain's appearance settings and theme. Billing and Captain each have one entry point and build. |
+| `src/shared` within Dashboard or Order UI | UI, session state, and data helpers that multiple features can use. |
+| `apps/api/src/modules/<domain>` | Routes, controllers, validation, business logic, and database access within one Express server. |
+
+Frontend app code composes features. Features use shared code, and shared code
+has no dependency on app composition or feature internals. Frontend lint checks
+these import boundaries. Keep new feature-specific files next to the page or
+workflow that uses them.
+
+To trace a salary edit, start at Dashboard's `features/payroll/routes.tsx`,
+follow the salary screen to `features/payroll/api.ts`, then open
+`apps/api/src/modules/payroll/routes.ts` to find the controller and server
+operation. See the [backend architecture guide](apps/api/README.md) for the
+server layers.
 
 ### API and deployment
 
-- Each frontend sends same-origin requests to `/api`. Vite proxies them to port
-  3003 during development and preview. Override the target with `OUTLETT_API_TARGET`.
-- Session cookies are scoped to the frontend hostname. Separate production
-  subdomains have independent logins and sub-outlet selections. The local apps
-  share a login when they are opened on the same hostname across ports.
-- Deploy each frontend's `dist/` on its own origin. Route `/api/*` to the same
-  Next.js API, preserve the original Host and Origin, and serve `index.html`
-  for SPA deep links. Serve the PWAs over HTTPS and revalidate `/sw.js` on requests.
+- Each frontend connects directly to the API origin in `VITE_API_URL`.
+- The API issues host-only cookies and separates sessions by frontend origin,
+  including between local apps on different ports.
+- Deploy each frontend's `dist/` on its own HTTPS origin with static SPA
+  fallback and `/sw.js` revalidation. Use HTTPS origins on the same site as the
+  production API. See [deployment setup](DEPLOYMENT.md).
 - Set `BETTER_AUTH_URL` to the API's public origin and include the three frontend
   origins in `BETTER_AUTH_TRUSTED_ORIGINS`. Configure the dashboard's app links
   through `VITE_BILLING_URL` and `VITE_CAPTAIN_URL`.
 - For LAN development, add the LAN hostname or IP with each frontend port
   (3000, 3001, and 3002) to `BETTER_AUTH_TRUSTED_ORIGINS` in `.env.local`.
-  Restart the API after changing these values.
+  Set `OUTLETT_HTTP_BIND` to the LAN address and point `VITE_API_URL` and
+  `BETTER_AUTH_URL` to the API on that same host. Recreate the Compose services
+  and restart the frontend development servers.
 - The API reads Better Auth sessions and derives the outlet and sub-outlet scope
   on the server. Dashboard reads and operation endpoints live under
   `/api/dashboard`; the counter and captain share `/api/outlet` reads and
@@ -75,15 +102,27 @@ outlet credentials and the permissions assigned in **Team** and **Biller app**
 continue to apply in both frontends. Tables are configured in **Biller app →
 Tables**. Billing and Captain use the same floor, KOT and order data.
 
-`pnpm db:seed` only adds Maya Foods and does nothing if it already exists.
+The demo seed adds menus, tables, a running dine-in KOT, and a settled takeaway
+bill at both Maya Foods locations. Sign in with the seeded Outlet ID and demo
+PIN (`246810` by default). Use `biller` in Billing or `captain` in Captain for
+Main Sub Outlet. Use `sweets_biller` or `sweets_captain` for Maya Sweets.
+
+To add the billing fixtures to an existing local Maya Foods demo, run
+`docker compose run --rm --build tools pnpm db:seed` from the repo root.
+Use `--env-file .env.local` after `docker compose` if you use `.env.local`.
 
 ## Authentication setup
 
-`pnpm admin:bootstrap` creates (or promotes) the first platform administrator
-from the `BOOTSTRAP_ADMIN_*` variables in `.env.local`. It is idempotent.
-Platform administrators sign in with outlet code `ADMIN` and can open any
+Run `pnpm admin:bootstrap` in the Compose tools service to provision a platform
+administrator from the `BOOTSTRAP_ADMIN_*` variables. Existing administrator
+credentials are preserved.
+Platform administrators sign in with outlet code `000000` and can open any
 outlet dashboard read-only from `/admin`. Owners provision staff at
 `/outlet/[outletSlug]/team`.
+
+Apply database migrations before deploying the six-digit sign-in form. Outlets
+with legacy IDs receive new IDs. Find them in the admin panel and share them
+with the affected teams. Staff keep their usernames and credentials.
 
 ## What works today
 
@@ -125,43 +164,34 @@ Dashboards live at `/outlet/<slug>` (old `/o/<slug>` links redirect).
 - Wastage (with approval threshold; staff reports always wait for an inventory manager, manager or owner), stock, reports.
 
 Every stock change goes through `postMovementInTx` in
-`apps/api/src/server/services/stock.ts`: one transaction, balance row locked, decimal
+`apps/api/src/modules/inventory/services/stock.ts`: one transaction, balance row locked, decimal
 math in Postgres, closing-lock and negative-stock checks, audit row.
 
 ## Commands
 
 ```bash
-pnpm dev          # local development
-pnpm typecheck    # TypeScript validation
-pnpm lint         # ESLint validation
-pnpm build        # production build
-pnpm db:generate  # generate a migration from schema changes
-pnpm db:migrate   # apply pending migrations
-pnpm db:studio    # inspect local data
-pnpm admin:bootstrap # create or promote the first platform admin
-pnpm db:seed      # load demo outlets and 30 days of activity
-pnpm db:setup     # migrate + bootstrap + seed
+pnpm dev          # start the Docker backend and frontend Vite servers
+pnpm build        # build all apps
+pnpm lint         # run workspace lint
+pnpm typecheck    # run workspace type checks
 ```
+
+Local Compose applies migrations during startup. Use the Compose tools service for local administrator bootstrap and demo seeds. Production pulls the published API image and runs migrations as a one-off job. See the [deployment guide](DEPLOYMENT.md) for VPS commands and backups.
 
 
 ## Dine-in menus and realtime
 
-Run `pnpm db:migrate` against the configured database for the menu details and
-Dine-in QR settings. Owners and managers can enable **Dine-in QR** in **Menu
+Compose applies the migrations for menu details and Dine-in QR settings. Owners and managers can enable **Dine-in QR** in **Menu
 items** for the current location, then download a code per active table. Guest
 menus show the available prices, variants, tags and spice ratings. The QR opens
 a browse-only menu on the Dashboard origin, so generate printed codes from the
 public Dashboard URL.
 
-In development the API uses an in-process event stream. For multi-instance
-deployments, configure the Cloudflare Durable Object relay:
+Express serves Socket.IO at `/socket.io/` on the API origin. Billing and
+Captain authenticate with their existing session cookie and join the authorized
+outlet's room. Order changes refresh the floor, live orders, order detail and
+bills. Menu and availability changes refresh the ordering menu and item
+availability. The apps refetch on reconnect to pick up missed changes.
 
-```bash
-pnpm --filter @outlett/realtime relay:deploy
-pnpm --filter @outlett/realtime exec wrangler secret put REALTIME_SECRET
-```
-
-Set `OUTLETT_REALTIME_URL` to the Worker origin and
-`OUTLETT_REALTIME_SECRET` to the same secret on the API. The API issues
-short-lived connection tickets to authenticated outlet members. Clients receive
-change signals and refetch authorized API data.
+The VPS Compose stack runs one Express process with Socket.IO's in-memory adapter. See [deployment](DEPLOYMENT.md) for the Nginx WebSocket configuration
+and guidance for running multiple processes.

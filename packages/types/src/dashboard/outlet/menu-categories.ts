@@ -1,1 +1,1 @@
-export type { MenuCategoriesData } from "../../../../../apps/api/src/server/dashboard/outlet/menu-categories";
+export type { MenuCategoriesData } from "../../../../../apps/api/src/modules/menu/queries/menu-categories";

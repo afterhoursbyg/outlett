@@ -1,1 +1,1 @@
-export type { ProfileData } from "../../../../apps/api/src/server/dashboard/account-profile";
+export type { ProfileData } from "../../../../apps/api/src/modules/auth/queries/account-profile";

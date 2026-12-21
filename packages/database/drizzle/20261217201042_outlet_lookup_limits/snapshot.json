@@ -1,0 +1,145 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1e443be4-e128-4cf7-a6c7-a9037a9fe6f4",
+  "prevIds": [
+    "c0796849-6c1e-48e7-bd1e-46155ebc8aa0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "outlet_lookup_limits"
+      ],
+      "writes": [
+        "s|tbl|public.outlet_lookup_limits",
+        "n|tbl|public.outlet_lookup_limits",
+        "e|tbl|public.outlet_lookup_limits",
+        "n|rel|public.outlet_lookup_limits",
+        "n|type|public.outlet_lookup_limits",
+        "n|rel|public.outlet_lookup_limits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "outlet_lookup_limits",
+        "outlet_lookup_limits_expires_idx"
+      ],
+      "writes": [
+        "s|idx|public.outlet_lookup_limits_expires_idx",
+        "n|idx|public.outlet_lookup_limits_expires_idx",
+        "e|idx|public.outlet_lookup_limits_expires_idx",
+        "n|rel|public.outlet_lookup_limits_expires_idx"
+      ],
+      "reads": [
+        "n|tbl|public.outlet_lookup_limits",
+        "n|sch|public",
+        "n|col|public.outlet_lookup_limits.expires_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "outlet_lookup_limits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outlet_lookup_limits",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outlet_lookup_limits",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outlet_lookup_limits",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outlet_lookup_limits",
+        "name": "outlet_lookup_limits_expires_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "outlet_lookup_limits",
+        "name": "outlet_lookup_limits_pkey",
+        "columns": [
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

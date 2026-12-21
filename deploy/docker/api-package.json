@@ -1,0 +1,8 @@
+{
+  "name": "outlett-api",
+  "private": true,
+  "scripts": {
+    "migrate": "sh /outlett/migrate.sh",
+    "admin:bootstrap": "node /outlett/bootstrap-admin.cjs"
+  }
+}

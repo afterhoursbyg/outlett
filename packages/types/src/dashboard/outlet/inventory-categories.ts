@@ -1,1 +1,1 @@
-export type { CategoriesData } from "../../../../../apps/api/src/server/dashboard/outlet/inventory-categories";
+export type { CategoriesData } from "../../../../../apps/api/src/modules/inventory/queries/inventory-categories";
