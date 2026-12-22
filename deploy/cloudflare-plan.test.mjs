@@ -14,6 +14,8 @@ test("selects frontends using the workspace dependency graph", () => {
   assert.deepEqual(selectWorkers(["packages/api-client/src/index.ts"]), ["dashboard", "billing", "captain"]);
   assert.deepEqual(selectWorkers(["pnpm-lock.yaml"]), ["dashboard", "billing", "captain"]);
   assert.deepEqual(selectWorkers(["tsconfig.base.json"]), ["dashboard", "billing", "captain"]);
+  assert.deepEqual(selectWorkers(["deploy/validate-cloudflare.py"]), ["dashboard", "billing", "captain"]);
+  assert.deepEqual(selectWorkers(["deploy/test_cloudflare_config.py"]), ["dashboard", "billing", "captain"]);
 });
 
 test("skips backend and documentation changes", () => {

@@ -118,6 +118,7 @@ jobs:
           set -euo pipefail
           pnpm exec turbo run typecheck lint $FILTERS
           node --test deploy/cloudflare-plan.test.mjs
+          python3 deploy/test_cloudflare_config.py
           pnpm --filter @outlett/api test
 
       - name: Build selected frontends
@@ -132,25 +133,7 @@ jobs:
           WORKERS: ${{ steps.selection.outputs.workers }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import os
-          import tomllib
-          from pathlib import Path
-
-          for worker in os.environ["WORKERS"].split():
-              app = Path("apps") / worker
-              config = tomllib.loads((app / "wrangler.toml").read_text())
-              assets = config["assets"]
-              expected_route = {"pattern": f"{worker}.outlett.in", "custom_domain": True}
-              if ("main" in config or assets.get("run_worker_first") or
-                  config.get("name") != f"outlett-{worker}" or config.get("routes") != [expected_route] or
-                  assets.get("directory") != "./dist" or
-                  assets.get("not_found_handling") != "single-page-application"):
-                  raise SystemExit(f"Unexpected static deployment configuration for {worker}")
-              for file in ("index.html", "_headers", "sw.js", "manifest.webmanifest"):
-                  if not (app / "dist" / file).is_file():
-                      raise SystemExit(f"Missing {worker} asset: {file}")
-          PY
+          python3 deploy/validate-cloudflare.py $WORKERS
           for worker in $WORKERS; do
             pnpm exec wrangler deploy \
               --config "apps/$worker/wrangler.toml" --dry-run --outdir "$RUNNER_TEMP/outlett-$worker"
@@ -185,6 +168,44 @@ jobs:
             fi
           done
 
+      - name: Verify production Dine-in API access
+        if: github.event_name != 'pull_request' && contains(format(' {0} ', steps.selection.outputs.workers), ' dashboard ')
+        run: |
+          set -euo pipefail
+          origin='https://dinein.outlett.in'
+          headers="$RUNNER_TEMP/outlett-dinein-preflight"
+          ready=false
+          for attempt in {1..12}; do
+            if status=$(curl --silent --show-error --max-time 5 --dump-header "$headers" \
+              --output /dev/null --write-out '%{http_code}' --request OPTIONS \
+              --header "Origin: $origin" \
+              --header 'Access-Control-Request-Method: POST' \
+              --header 'Access-Control-Request-Headers: content-type' \
+              "${VITE_API_URL%/}/api/dine-in/00000000-0000-0000-0000-000000000000/request") &&
+              [[ "$status" == 204 ]] &&
+              grep -Fxi "access-control-allow-origin: $origin" < <(tr -d '\r' < "$headers") > /dev/null &&
+              ! grep -qi '^access-control-allow-credentials:' "$headers"; then
+              ready=true
+              break
+            fi
+            if [[ "$attempt" != 12 ]]; then sleep 5; fi
+          done
+          if [[ "$ready" != true ]]; then
+            echo "::error::The API did not allow uncredentialed requests from $origin to the guest route."
+            exit 1
+          fi
+
+          status=$(curl --silent --show-error --max-time 5 --dump-header "$headers" \
+            --output /dev/null --write-out '%{http_code}' --request OPTIONS \
+            --header "Origin: $origin" \
+            --header 'Access-Control-Request-Method: POST' \
+            --header 'Access-Control-Request-Headers: content-type' \
+            "${VITE_API_URL%/}/api/auth/get-session")
+          if [[ "$status" != 403 ]] || grep -qiE '^access-control-allow-(origin|credentials):' "$headers"; then
+            echo "::error::The guest origin was not isolated from the staff API."
+            exit 1
+          fi
+
       - name: Publish verified deployments
         if: github.event_name != 'pull_request' && steps.selection.outputs.workers != ''
         env:
@@ -216,6 +237,9 @@ jobs:
             echo "::group::Deploy $worker"
             if pnpm exec wrangler deploy --config "apps/$worker/wrangler.toml" --keep-vars; then
               printf '\n- %s deployed to https://%s.outlett.in\n' "$worker" "$worker" >> "$GITHUB_STEP_SUMMARY"
+              if [[ "$worker" == dashboard ]]; then
+                printf '  - Guest domain: https://dinein.outlett.in\n' >> "$GITHUB_STEP_SUMMARY"
+              fi
             else
               printf '\n- %s failed to deploy. See the Wrangler log.\n' "$worker" >> "$GITHUB_STEP_SUMMARY"
               echo "::error::Wrangler deployment failed for $worker."
@@ -224,6 +248,44 @@ jobs:
             echo "::endgroup::"
           done
           [[ "$failed" == false ]]
+
+      - name: Verify published Dine-in frontend
+        if: github.event_name != 'pull_request' && contains(format(' {0} ', steps.selection.outputs.workers), ' dashboard ')
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          url='https://dinein.outlett.in/dine-in/00000000-0000-0000-0000-000000000000'
+          headers="$RUNNER_TEMP/outlett-dinein-headers"
+          body="$RUNNER_TEMP/outlett-dinein-page"
+          for attempt in {1..24}; do
+            if status=$(curl --silent --show-error --max-time 5 --dump-header "$headers" \
+              --output "$body" --write-out '%{http_code}' --header 'Sec-Fetch-Mode: navigate' "$url") &&
+              [[ "$status" == 200 ]] &&
+              grep -qi '^content-type: text/html' "$headers" &&
+              grep -Eio 'src="/assets/[^"]+\.js"' apps/dashboard/dist/index.html > "$RUNNER_TEMP/outlett-dashboard-entries" &&
+              grep -Fqf "$RUNNER_TEMP/outlett-dashboard-entries" "$body" &&
+              awk -v origin="${VITE_API_URL%/}" '
+                tolower($0) ~ /^content-security-policy:/ {
+                  for (i = 1; i <= NF; i++) {
+                    if ($i == "connect-src") {
+                      for (j = i + 1; j <= NF; j++) {
+                        token = $j
+                        sub(/[;\r]+$/, "", token)
+                        if (token == origin) found = 1
+                        if ($j ~ /;/) break
+                      }
+                    }
+                  }
+                }
+                END { exit !found }
+              ' "$headers"; then
+              printf '  - Verified Dine-in SPA deep link and API CSP.\n' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [[ "$attempt" != 24 ]]; then sleep 10; fi
+          done
+          echo "::error::Dine-in did not serve the deployed Dashboard SPA with the expected API CSP."
+          exit 1
 
       - name: Record failed rollout
         if: failure()

@@ -131,7 +131,7 @@ The deploy hook checks Nginx configuration and gracefully reloads it after a suc
 
 1. From the repository root, authenticate Wrangler with `pnpm exec wrangler login`. Check `pnpm exec wrangler whoami` and select the account owning the zone. If you can access several accounts, export `CLOUDFLARE_ACCOUNT_ID` for the correct account.
 2. In **Cloudflare → DNS**, check that `dashboard`, `dinein`, `billing`, and `captain` are free to attach as Worker Custom Domains. Resolve old records on those hostnames before attaching them. Wrangler declares each Custom Domain, and Cloudflare manages its DNS record and certificate. Keep the `api` record DNS-only and pointed at Lightsail. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
-3. Deploy the API revision first on the VPS. Verify the credentialed preflight below before publishing the frontend assets.
+3. Verify the required API revision is running on the VPS and relevant migrations have completed. Verify the staff and guest preflights below before publishing the frontend assets.
 4. Deploy the frontend assets with the existing commands from the repository root, or use the workflow below. The Wrangler configs retain the custom domains and SPA fallback.
 
    ```sh
@@ -141,7 +141,13 @@ The deploy hook checks Nginx configuration and gracefully reloads it after a suc
    pnpm deploy:captain --keep-vars
    ```
 
-Dashboard’s static Worker also serves `dinein.outlett.in`. Deploy the API and its migration before publishing Dashboard and Captain. The public menu origin has its own guest API access. Keep `https://dinein.outlett.in` out of the staff `ALLOWED_ORIGINS` list. Existing Dashboard QR links redirect to the new guest domain.
+| Worker | Exact custom domains |
+| --- | --- |
+| `outlett-dashboard` | `dashboard.outlett.in`, `dinein.outlett.in` |
+| `outlett-billing` | `billing.outlett.in` |
+| `outlett-captain` | `captain.outlett.in` |
+
+Dashboard publishes both hostnames from the same static build. The public menu origin has its own guest API access. Keep `https://dinein.outlett.in` out of the staff `ALLOWED_ORIGINS` list. Production QR links use `https://dinein.outlett.in/dine-in/:tableId`, and existing Dashboard QR links redirect there. Local QR links stay on the Dashboard origin, normally `http://localhost:3000`.
 
 The frontends publish static assets only. Their pages, SPA fallbacks, and `/sw.js` do not invoke Worker code. Browser requests go straight to the API, including credentialed CORS preflights. Express handles API and Socket.IO traffic on the VPS. [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 
@@ -158,7 +164,7 @@ The frontend `public/_headers` files allow browser connections to the production
 
 Dependency selection follows each frontend's declared workspace dependencies. Changes to the root lockfile, workspace configuration, or frontend CI select all three frontends. Production compares with the last successful automatic run and includes intervening commits, even if a change was later reverted. This lets the next run reconcile applications after a partial deployment. If the first automatic rollout fails before a baseline exists, the next push reconciles all three frontends.
 
-The production jobs share a queue. Each checks that its revision is still at the tip of `main` before publishing. A superseded run stops and the newer push picks up the outstanding changes. Cloudflare credentials are passed to Wrangler only in the publish step. The workflow builds each selected frontend once and publishes the verified `dist/` using its existing Wrangler configuration.
+The production jobs share a queue. Each checks that its revision is still at the tip of `main` before publishing. A superseded run stops and the newer push picks up the outstanding changes. Cloudflare credentials are passed to Wrangler only in the publish step. The workflow builds each selected frontend once and publishes the verified `dist/` using its existing Wrangler configuration. It validates the exact custom domains in any order and runs Wrangler in dry-run mode before publishing. For a Dashboard rollout, it checks the guest API preflight and staff API isolation before publishing, then checks the Dine-in deep link, deployed bundle, and API CSP after publishing.
 
 ### Redeploy or roll back
 
@@ -167,7 +173,7 @@ The production jobs share a queue. Each checks that its revision is still at the
 
 ## Verify the deployment
 
-1. Run the preflight against the API, repeating with each frontend origin. Expect HTTP 204, that exact origin, `Access-Control-Allow-Credentials: true`, and a 600-second preflight lifetime. An origin outside the allowlist should receive HTTP 403.
+1. Run the preflight against the API, repeating with each authenticated staff frontend origin. Expect HTTP 204, that exact origin, `Access-Control-Allow-Credentials: true`, and a 600-second preflight lifetime. An origin outside the allowlist should receive HTTP 403.
 
    ```sh
    curl -i -X OPTIONS https://api.outlett.in/api/auth/get-session \
@@ -190,9 +196,20 @@ The production jobs share a queue. Each checks that its revision is still at the
 
 ### Verify guest ordering
 
+The production guest API preflight must return HTTP 204 and `Access-Control-Allow-Origin: https://dinein.outlett.in` without an `Access-Control-Allow-Credentials` header. The same preflight against `/api/auth/get-session` must return HTTP 403 without CORS access headers.
+
+```sh
+curl -i -X OPTIONS https://api.outlett.in/api/dine-in/00000000-0000-0000-0000-000000000000/request \
+  -H 'Origin: https://dinein.outlett.in' \
+  -H 'Access-Control-Request-Method: POST' \
+  -H 'Access-Control-Request-Headers: content-type'
+```
+
+Open the Dine-in link directly and confirm the HTML response has a CSP whose `connect-src` allows `https://api.outlett.in`. The Dine-in host exposes guest menu navigation. Dashboard sign-in and outlet pages are unavailable on that host. The guest app omits cookies on API requests and does not register the Dashboard service worker.
+
 Enable **Dine-in QR** for a dining location in Dashboard and scan one of its table codes. The menu opens on `dinein.outlett.in`. Check that the bottom-right **Menu** button scrolls to the selected category and that items switched off for the table’s area remain visible without an order button. Items and variants are available in all areas by default unless turned off.
 
-Tables start with guest ordering locked. Use the lock button on the Billing or Captain table tile to unlock ordering for up to two hours. The guest menu notices the unlock automatically. Locking the table, printing, settling or cancelling its bill, moving the order, or disabling its Dine-in QR revokes guest access. Locking the table keeps any submitted request available for staff review.
+A table without an open order starts locked. Start a dine-in order to unlock its QR menu automatically, or use the table’s lock button for a manual unlock. The guest page refreshes the ordering status automatically. Locking the table, printing, settling or cancelling its bill, moving the order off the table, or disabling Dine-in QR closes its ordering window. A manual lock keeps submitted requests available for staff review.
 
 Submit a guest request and check that a red bell appears on the correct Billing or Captain table. Review the items there and confirm to create the KOT. **Print KOT in kitchen** opens the browser print dialog for that KOT using the existing printing setup. Repeat with another table and verify each guest session can submit only for its own table.
 

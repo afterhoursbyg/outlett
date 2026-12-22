@@ -65,7 +65,7 @@ Dashboard features live under `apps/dashboard/src/features/`. Shared Billing and
 
 - [Root package scripts](package.json) coordinate pnpm and Turbo. [Workspace catalog](pnpm-workspace.yaml) pins shared dependencies. [dev-backend.sh](scripts/dev-backend.sh) starts local backend infrastructure.
 - API tests live beside server helpers in [apps/api/src/server](apps/api/src/server/). App and package scripts define build, lint, and typecheck commands.
-- [DEPLOYMENT.md](DEPLOYMENT.md) covers production. Cloudflare serves the three Vite builds as static assets, including the dine-in origin on the Dashboard build. Docker Compose on Lightsail runs Nginx, the API, and PostgreSQL. [Cloudflare CI](.github/workflows/cloudflare.yml) and [API image CI](.github/workflows/api-image.yml) are separate workflows.
+- [DEPLOYMENT.md](DEPLOYMENT.md) covers production. Cloudflare serves the three Vite builds as static assets. Dashboard owns both `dashboard.outlett.in` and `dinein.outlett.in`. The [Cloudflare validator](deploy/validate-cloudflare.py) checks exact custom domains and static assets. Dashboard rollout verifies guest API isolation and the published guest SPA and CSP. Docker Compose on Lightsail runs Nginx, the API, and PostgreSQL. [Cloudflare CI](.github/workflows/cloudflare.yml) and [API image CI](.github/workflows/api-image.yml) are separate workflows.
 
 ## Maintenance
 

@@ -9,6 +9,7 @@ const workspaceFiles = new Set([
 ]);
 const plannerFiles = new Set([
   ".github/workflows/cloudflare.yml", "deploy/cloudflare-plan.mjs", "deploy/cloudflare-plan.test.mjs",
+  "deploy/validate-cloudflare.py", "deploy/test_cloudflare_config.py",
 ]);
 
 function workspacePackages() {
