@@ -10,14 +10,16 @@ import { selectWorkers } from "./cloudflare-plan.mjs";
 
 test("selects frontends using the workspace dependency graph", () => {
   assert.deepEqual(selectWorkers(["apps/dashboard/src/main.tsx"]), ["dashboard"]);
+  assert.deepEqual(selectWorkers(["apps/dinein/src/guest-menu.tsx", "apps/dinein/wrangler.toml"]), ["dinein"]);
+  assert.deepEqual(selectWorkers(["packages/ui/src/offline-banner.tsx"]), ["dashboard", "billing", "captain", "dinein"]);
   assert.deepEqual(selectWorkers(["packages/order-ui/src/index.tsx"]), ["billing", "captain"]);
-  assert.deepEqual(selectWorkers(["packages/api-client/src/index.ts"]), ["dashboard", "billing", "captain"]);
-  assert.deepEqual(selectWorkers(["pnpm-lock.yaml"]), ["dashboard", "billing", "captain"]);
-  assert.deepEqual(selectWorkers(["tsconfig.base.json"]), ["dashboard", "billing", "captain"]);
-  assert.deepEqual(selectWorkers(["deploy/validate-cloudflare.py"]), ["dashboard", "billing", "captain"]);
-  assert.deepEqual(selectWorkers(["deploy/test_cloudflare_config.py"]), ["dashboard", "billing", "captain"]);
-  assert.deepEqual(selectWorkers(["scripts/vite-build-env.mjs"]), ["dashboard", "billing", "captain"]);
-  assert.deepEqual(selectWorkers(["scripts/vite-build-env.test.mjs"]), ["dashboard", "billing", "captain"]);
+  assert.deepEqual(selectWorkers(["packages/api-client/src/index.ts"]), ["dashboard", "billing", "captain", "dinein"]);
+  assert.deepEqual(selectWorkers(["pnpm-lock.yaml"]), ["dashboard", "billing", "captain", "dinein"]);
+  assert.deepEqual(selectWorkers(["tsconfig.base.json"]), ["dashboard", "billing", "captain", "dinein"]);
+  assert.deepEqual(selectWorkers(["deploy/validate-cloudflare.py"]), ["dashboard", "billing", "captain", "dinein"]);
+  assert.deepEqual(selectWorkers(["deploy/test_cloudflare_config.py"]), ["dashboard", "billing", "captain", "dinein"]);
+  assert.deepEqual(selectWorkers(["scripts/vite-build-env.mjs"]), ["dashboard", "billing", "captain", "dinein"]);
+  assert.deepEqual(selectWorkers(["scripts/vite-build-env.test.mjs"]), ["dashboard", "billing", "captain", "dinein"]);
 });
 
 test("skips backend and documentation changes", () => {
@@ -34,7 +36,7 @@ test("production recovery sees a frontend change followed by a revert", (t) => {
   git("init", "--quiet");
   git("config", "user.email", "ci@example.test");
   git("config", "user.name", "CI");
-  for (const worker of ["dashboard", "billing", "captain"]) {
+  for (const worker of ["dashboard", "billing", "captain", "dinein"]) {
     mkdirSync(join(cwd, "apps", worker), { recursive: true });
     writeFileSync(join(cwd, "apps", worker, "package.json"), JSON.stringify({ name: `@outlett/${worker}` }));
   }

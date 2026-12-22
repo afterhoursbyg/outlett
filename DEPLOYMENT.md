@@ -130,24 +130,26 @@ The deploy hook checks Nginx configuration and gracefully reloads it after a suc
 ## Deploy the static frontends
 
 1. From the repository root, authenticate Wrangler with `pnpm exec wrangler login`. Check `pnpm exec wrangler whoami` and select the account owning the zone. If you can access several accounts, export `CLOUDFLARE_ACCOUNT_ID` for the correct account.
-2. In **Cloudflare → DNS**, check that `dashboard`, `dinein`, `billing`, and `captain` are free to attach as Worker Custom Domains. Resolve old records on those hostnames before attaching them. Wrangler declares each Custom Domain, and Cloudflare manages its DNS record and certificate. Keep the `api` record DNS-only and pointed at Lightsail. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+2. For a fresh deployment, in **Cloudflare → DNS**, check that `dashboard`, `dinein`, `billing`, and `captain` are free to attach as Worker Custom Domains. Resolve old records on those hostnames before attaching them. Wrangler declares each Custom Domain, and Cloudflare manages its DNS record and certificate. Keep the `api` record DNS-only and pointed at Lightsail. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 3. Verify the required API revision is running on the VPS and relevant migrations have completed. Verify the staff and guest preflights below before publishing the frontend assets.
-4. Deploy the frontend assets with the existing commands from the repository root, or use the workflow below. The Wrangler configs retain the custom domains and SPA fallback.
+4. If Dine-in still belongs to Dashboard, complete the one-time transfer below before deploying Dashboard or Dine-in. For regular releases, deploy the frontend assets from the repository root or use the workflow below. The Wrangler configs retain the custom domains and SPA fallback.
 
    ```sh
    export VITE_API_URL=https://api.outlett.in
    VITE_BILLING_URL=https://billing.outlett.in VITE_CAPTAIN_URL=https://captain.outlett.in pnpm deploy:dashboard --keep-vars
    pnpm deploy:billing --keep-vars
    pnpm deploy:captain --keep-vars
+   pnpm deploy:dinein --keep-vars
    ```
 
 | Worker | Exact custom domains |
 | --- | --- |
-| `outlett-dashboard` | `dashboard.outlett.in`, `dinein.outlett.in` |
+| `outlett-dashboard` | `dashboard.outlett.in` |
 | `outlett-billing` | `billing.outlett.in` |
 | `outlett-captain` | `captain.outlett.in` |
+| `outlett-dinein` | `dinein.outlett.in` |
 
-Dashboard publishes both hostnames from the same static build. Production Vite builds ignore local `.env` files and use the public HTTPS defaults or explicit build environment overrides. The public menu origin has its own guest API access. Keep `https://dinein.outlett.in` out of the staff `ALLOWED_ORIGINS` list. Production QR links use `https://dinein.outlett.in/dine-in/:tableId`, and existing Dashboard QR links redirect there. Local QR links use the Dine-in dev server at `http://localhost:3004`.
+Dine-in publishes an independent guest-only build. Production Vite builds ignore local `.env` files and use the public HTTPS defaults or explicit build environment overrides. The public menu origin has its own guest API access. Keep `https://dinein.outlett.in` out of the staff `ALLOWED_ORIGINS` list. Production QR links use `https://dinein.outlett.in/dine-in/:tableId`, and existing Dashboard QR links redirect there. Local QR links use the Dine-in dev server at `http://localhost:3004`.
 
 The frontends publish static assets only. Their pages, SPA fallbacks, and `/sw.js` do not invoke Worker code. Browser requests go straight to the API, including credentialed CORS preflights. Express handles API and Socket.IO traffic on the VPS. [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 
@@ -159,16 +161,122 @@ The frontend `public/_headers` files allow browser connections to the production
 
 1. In Cloudflare, open **My Profile → API Tokens → Create Token**. Create a custom token named `outlett-github-deploy` with **Account → Workers Scripts → Edit** and **Zone → Workers Routes → Edit** (shown as **Write** in some views). Scope the account permission to the account hosting Outlett and the zone permission to `outlett.in`. Copy the token when Cloudflare shows it. [Worker permissions](https://developers.cloudflare.com/workers/authorization/workers/)
 2. In Cloudflare **Workers & Pages**, copy the **Account ID** for that same account. In the GitHub repository, open **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Add `CLOUDFLARE_API_TOKEN` with the token value, then add `CLOUDFLARE_ACCOUNT_ID` with the account ID. The existing Worker secrets stay in Cloudflare. [Cloudflare GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
-3. If the build configuration differs from the existing public domains, set `VITE_API_URL`, `VITE_BILLING_URL` or `VITE_CAPTAIN_URL` under **Settings → Secrets and variables → Actions → Variables**. Otherwise the workflow uses the Outlett production domains. The API must be HTTPS and same-site with all three HTTPS frontends, as it is for the current `outlett.in` subdomains.
-4. Merge the workflow into `main`. Under **Actions → Cloudflare Workers CI/CD**, check the selected applications and deployment results for that commit. Pull requests validate affected applications without publishing. Pushes that affect only documentation or the API skip frontend builds and uploads.
+3. If the build configuration differs from the existing public domains, set `VITE_API_URL`, `VITE_BILLING_URL` or `VITE_CAPTAIN_URL` under **Settings → Secrets and variables → Actions → Variables**. Otherwise the workflow uses the Outlett production domains. The API must be HTTPS and same-site with all four HTTPS frontends, as it is for the current `outlett.in` subdomains.
+4. Complete the one-time domain transfer if needed, then set the repository Actions variable `DINEIN_DOMAIN_READY=true`. Merge subsequent changes into `main`. Under **Actions → Cloudflare Workers CI/CD**, check the selected applications and deployment results for that commit. Pull requests validate affected applications without publishing. Pushes that affect only documentation or the API skip frontend builds and uploads.
 
-Dependency selection follows each frontend's declared workspace dependencies. Changes to the root lockfile, workspace configuration, or frontend CI select all three frontends. Production compares with the last successful automatic run and includes intervening commits, even if a change was later reverted. This lets the next run reconcile applications after a partial deployment. If the first automatic rollout fails before a baseline exists, the next push reconciles all three frontends.
+Dependency selection follows each frontend's declared workspace dependencies. Changes to the root lockfile, workspace configuration, or frontend CI select all four frontends. Production compares with the last successful automatic run and includes intervening commits, even if a change was later reverted. This lets the next run reconcile applications after a partial deployment. If the first automatic rollout fails before a baseline exists, the next push reconciles all four frontends.
 
-The production jobs share a queue. Each checks that its revision is still at the tip of `main` before publishing. A superseded run stops and the newer push picks up the outstanding changes. Cloudflare credentials are passed to Wrangler only in the publish step. The workflow builds each selected frontend once and publishes the verified `dist/` using its existing Wrangler configuration. It validates the exact custom domains in any order and runs Wrangler in dry-run mode before publishing. For a Dashboard rollout, it checks the guest API preflight and staff API isolation before publishing, then checks the Dine-in deep link, deployed bundle, and API CSP after publishing.
+The production jobs share a queue. Each checks that its revision is still at the tip of `main` before publishing. A superseded run stops and the newer push picks up the outstanding changes. Cloudflare credentials are passed to Wrangler only in the publish step. The workflow builds each selected frontend once and publishes the verified `dist/` using its existing Wrangler configuration. It validates the exact custom domains in any order and runs Wrangler in dry-run mode before publishing. For a Dine-in rollout, it checks the guest API preflight and staff API isolation before publishing, then checks the Dine-in deep link, deployed bundle, and API CSP after publishing.
+
+### One-time Dine-in custom domain transfer
+
+Use the Cloudflare account that currently owns `dinein.outlett.in`. This is a frontend-only change. Keep the running API image, VPS files, PostgreSQL and staff origin allowlist in place. Schedule a quiet service window and keep the previous Dashboard deployment ID handy. Prepare a test table QR and an old Dashboard QR link before the cutover.
+
+1. Before merging the split, disable the **Cloudflare** workflow. Cancel any queued or in-progress Cloudflare runs and wait for them to finish stopping. Leave GHCR publishing alone. Set the rollout gate to false and then merge the reviewed code. [GitHub workflow controls](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
+
+   ```bash
+   gh workflow disable cloudflare.yml
+   gh variable set DINEIN_DOMAIN_READY --body false
+   gh run list --workflow cloudflare.yml --limit 20
+   # Run once for each active or queued Cloudflare run shown.
+   gh run cancel RUN_ID
+   gh run watch RUN_ID
+   ```
+
+2. Check out the reviewed revision now on `main`. Use the same Bash shell for the remaining commands. From the repository root, authenticate Wrangler, confirm the account, and supply `CLOUDFLARE_ACCOUNT_ID` and a scoped `CLOUDFLARE_API_TOKEN` in your shell using your existing credential process. Never paste a token into a command or enable shell tracing. Confirm exactly one current domain attachment and that its service is `outlett-dashboard`.
+
+   ```bash
+   set -euo pipefail
+   pnpm install --frozen-lockfile
+   pnpm exec wrangler whoami
+   domains="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/domains"
+   auth="Authorization: Bearer ${CLOUDFLARE_API_TOKEN}"
+   zone_id=$(curl -fsS -H "$auth" "$domains?hostname=dinein.outlett.in" |
+     jq -er 'select(.success and (.result | length == 1)) | .result[0] |
+       select(.hostname == "dinein.outlett.in" and .service == "outlett-dashboard") | .zone_id')
+   test -n "$zone_id"
+   ```
+
+3. Build and dry-run the final configuration. Stage the new Worker with no routes, with `workers.dev` and previews disabled. Leave the live Dashboard deployment and custom domain attached. Use the staging command only for this first cutover, while the ownership check above still identifies Dashboard.
+
+   ```bash
+   VITE_API_URL=https://api.outlett.in pnpm --filter @outlett/dinein build
+   python3 deploy/validate-cloudflare.py dinein
+   staging=$(mktemp -d)
+   pnpm exec wrangler deploy --config apps/dinein/wrangler.toml --dry-run --outdir "$staging/dry-run"
+   python3 - "$staging/wrangler.toml" <<'PY'
+   import json
+   import sys
+   import tomllib
+   from pathlib import Path
+
+   config = Path("apps/dinein/wrangler.toml").read_text()
+   config = config.replace(
+       'routes = [{ pattern = "dinein.outlett.in", custom_domain = true }]',
+       "routes = []",
+   )
+   assets = json.dumps(str(Path("apps/dinein/dist").resolve()))
+   staged = config.replace('directory = "./dist"', f"directory = {assets}")
+   parsed = tomllib.loads(staged)
+   assert parsed["routes"] == [] and parsed["workers_dev"] is False and parsed["preview_urls"] is False
+   assert parsed["name"] == "outlett-dinein" and Path(parsed["assets"]["directory"]).is_absolute()
+   Path(sys.argv[1]).write_text(staged)
+   PY
+   pnpm exec wrangler deploy --config "$staging/wrangler.toml" --keep-vars
+   ```
+
+4. Run the guest and staff-denial preflights under **Verify guest ordering**. Transfer the existing binding in one Cloudflare API call. The explicit origin override reassigns the hostname from Dashboard to Dine-in. Keep the old Dashboard deployment available for rollback and avoid deleting the DNS record. If the override fails, stop and inspect the current binding before retrying. [Cloudflare Custom Domain reassignment](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), [Attach Worker Domain API](https://developers.cloudflare.com/api/workers/domains/methods/update/)
+
+   ```bash
+   curl -fsS -H "$auth" "$domains?hostname=dinein.outlett.in" |
+     jq -e --arg zone "$zone_id" '.success and (.result | length == 1) and
+       (.result[0] | .hostname == "dinein.outlett.in" and .zone_id == $zone and .service == "outlett-dashboard")'
+   jq -n --arg zone "$zone_id" '{
+     hostname: "dinein.outlett.in", service: "outlett-dinein", zone_id: $zone,
+     enabled: true, previews_enabled: false, override_existing_origin: true
+   }' | curl -fsS -X PUT -H "$auth" -H 'Content-Type: application/json' \
+     --data-binary @- "$domains" |
+     jq -e '.success and .result.hostname == "dinein.outlett.in" and .result.service == "outlett-dinein"'
+   curl -fsS -H "$auth" "$domains?hostname=dinein.outlett.in" |
+     jq -e '.success and ([.result[] | select(.hostname == "dinein.outlett.in") | .service] == ["outlett-dinein"])'
+   curl -fsS -H 'Sec-Fetch-Mode: navigate' \
+     https://dinein.outlett.in/dine-in/00000000-0000-0000-0000-000000000000
+   ```
+
+   Confirm HTTPS and the Dine-in HTML and CSP. Use a real test QR to check menu loading, staff approval, and the legacy Dashboard redirect. Allow time for edge and certificate propagation. The all-zero table ID is only a static SPA probe.
+
+5. After confirming the transfer, unblock production publishing and manually reconcile all four frontends. The workflow also checks actual Cloudflare ownership before publishing Dashboard or Dine-in.
+
+   ```bash
+   gh variable set DINEIN_DOMAIN_READY --body true
+   gh workflow enable cloudflare.yml
+   gh workflow run cloudflare.yml --ref main -f worker=all
+   ```
+
+#### Roll back the transfer
+
+Disable the workflow, set `DINEIN_DOMAIN_READY=false`, and cancel any active or queued Cloudflare runs as in step 1. If Dashboard has already been redeployed with the split, first restore its last known-good **shared guest build** via **Cloudflare → Workers & Pages → outlett-dashboard → Deployments → Rollback**. Keep `dashboard.outlett.in` on Dashboard.
+
+Use the same variables and authorization as the transfer. First assert the currently attached service is Dine-in, then reassign the domain to Dashboard and verify the real guest QR opens again.
+
+```bash
+zone_id=$(curl -fsS -H "$auth" "$domains?hostname=dinein.outlett.in" |
+  jq -er 'select(.success and (.result | length == 1)) | .result[0] |
+    select(.hostname == "dinein.outlett.in" and .service == "outlett-dinein") | .zone_id')
+test -n "$zone_id"
+jq -n --arg zone "$zone_id" '{
+  hostname: "dinein.outlett.in", service: "outlett-dashboard", zone_id: $zone,
+  enabled: true, previews_enabled: false, override_existing_origin: true
+}' | curl -fsS -X PUT -H "$auth" -H 'Content-Type: application/json' \
+  --data-binary @- "$domains" |
+  jq -e '.success and .result.hostname == "dinein.outlett.in" and .result.service == "outlett-dashboard"'
+```
+
+Keep the split workflow gated while Dashboard owns the guest hostname. For a permanent rollback, revert the split on `main` before enabling its production workflow again. Leave the isolated Dine-in Worker unbound for a later retry. No database restore or VPS rollback is involved.
 
 ### Redeploy or roll back
 
-- To redeploy the current code, open **Actions → Cloudflare Workers CI/CD → Run workflow**, select `main`, and choose `dashboard`, `billing`, `captain`, or `all` for all three frontends.
+- To redeploy the current code, open **Actions → Cloudflare Workers CI/CD → Run workflow**, select `main`, and choose `dashboard`, `billing`, `captain`, `dinein`, or `all` for all four frontends.
 - For a persistent rollback, revert the relevant change on `main` so CI builds and deploys the corrected revision. For an immediate rollback, open the affected frontend under **Cloudflare → Workers & Pages → Deployments**, select a previous known-good static version, and use **Rollback**. Let any in-flight publish finish before using the dashboard. A later workflow deployment can supersede the dashboard rollback. [Cloudflare rollback guide](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
 
 ## Verify the deployment
@@ -190,7 +298,7 @@ The production jobs share a queue. Each checks that its revision is still at the
    curl -fsS 'https://api.outlett.in/socket.io/?EIO=4&transport=polling' \
      -H 'Origin: https://billing.outlett.in'
    ```
-4. Install or open each PWA. Confirm `/sw.js` revalidates, secure-origin registration succeeds, offline navigation shows the offline page, and no authenticated `/api` responses appear in Cache Storage.
+4. Install or open each staff PWA. Confirm `/sw.js` revalidates, secure-origin registration succeeds, offline navigation shows the offline page, and no authenticated `/api` responses appear in Cache Storage.
 5. In **Cloudflare → Workers & Pages**, open each frontend and verify its current deployment uses only static assets. In **Metrics**, select a time range starting after the deployment and make a few page loads and API calls. The frontend should show no new script invocations or CPU time. Zone HTTP analytics can still count asset traffic. [Cloudflare Workers metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)
 6. Monitor the backend with `"${compose[@]}" logs --tail=100 app nginx postgres`.
 

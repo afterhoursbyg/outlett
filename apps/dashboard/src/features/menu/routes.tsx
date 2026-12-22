@@ -1,7 +1,7 @@
 import { lazy } from "react";
 import type { RouteObject } from "react-router";
 
-const GuestMenuPage = lazy(() => import("./dine-in-page"));
+import { LegacyDineInRedirect } from "./legacy-dine-in-redirect";
 const RecipesPage = lazy(() => import("./recipes-page"));
 const MenuCategoriesPage = lazy(() => import("./categories-page"));
 const MenuTablesPage = lazy(() => import("./tables-page"));
@@ -9,8 +9,8 @@ const MenuVariantsPage = lazy(() => import("./variants-page"));
 const MenuItemsPage = lazy(() => import("./items-page"));
 const MenuIndex = lazy(() => import("./menu-page"));
 
-export const menuRoutes: RouteObject[] = [
-  { path: "dine-in/:tableId", element: <GuestMenuPage /> },
+export const legacyDineInRoutes: RouteObject[] = [
+  { path: "dine-in/:tableId", element: <LegacyDineInRedirect /> },
 ];
 
 export const menuOutletRoutes: RouteObject[] = [

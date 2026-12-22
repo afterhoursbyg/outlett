@@ -1,4 +1,3 @@
-import { isDineInSite } from "../features/menu/dine-in-origin";
 import { lazy } from "react";
 import { Navigate, useLocation, useParams, useRoutes, type RouteObject } from "react-router";
 import { NotFoundPage } from "@ui/not-found";
@@ -6,7 +5,7 @@ import { adminRoutes } from "../features/admin/routes";
 import { authRoutes } from "../features/auth/routes";
 import { billingOutletRoutes } from "../features/billing/routes";
 import { inventoryOutletRoutes } from "../features/inventory/routes";
-import { menuOutletRoutes, menuRoutes } from "../features/menu/routes";
+import { menuOutletRoutes, legacyDineInRoutes } from "../features/menu/routes";
 import { overviewOutletRoutes } from "../features/overview/routes";
 import { payrollOutletRoutes } from "../features/payroll/routes";
 import { profileOutletRoutes, profileRoutes } from "../features/profile/routes";
@@ -33,7 +32,7 @@ const routes: RouteObject[] = [
   { index: true, element: <HomePage /> },
   ...authRoutes,
   ...adminRoutes,
-  ...menuRoutes,
+  ...legacyDineInRoutes,
   ...profileRoutes,
   { path: "o/*", element: <LegacyOutlet /> },
   {
@@ -58,5 +57,5 @@ const routes: RouteObject[] = [
 ];
 
 export function DashboardRoutes() {
-  return useRoutes(isDineInSite() ? [...menuRoutes, { path: "*", element: <NotFoundPage message="Scan the QR code on your table to open the menu." /> }] : routes);
+  return useRoutes(routes);
 }

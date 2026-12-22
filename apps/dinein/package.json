@@ -1,0 +1,35 @@
+{
+  "name": "@outlett/dinein",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3004 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 3004",
+    "lint": "eslint src vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@outlett/api-client": "workspace:*",
+    "@outlett/core": "workspace:*",
+    "@outlett/types": "workspace:*",
+    "@outlett/ui": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "vite": "catalog:",
+    "@vitejs/plugin-react": "catalog:"
+  },
+  "type": "module"
+}

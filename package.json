@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "pnpm run dev:backend && turbo run dev dev:dine-in --filter=@outlett/dashboard --filter=@outlett/billing --filter=@outlett/captain",
+    "dev": "pnpm run dev:backend && turbo run dev --filter=@outlett/dashboard --filter=@outlett/billing --filter=@outlett/captain --filter=@outlett/dinein",
     "dev:billing": "pnpm run dev:backend && turbo run dev --filter=@outlett/billing",
     "dev:all": "pnpm dev",
     "build": "turbo run build",
@@ -16,11 +16,12 @@
     "db:seed": "pnpm --filter @outlett/api db:seed",
     "db:setup": "pnpm db:migrate && pnpm admin:bootstrap && pnpm db:seed",
     "dev:dashboard": "pnpm run dev:backend && turbo run dev --filter=@outlett/dashboard",
-    "dev:dine-in": "pnpm run dev:backend && turbo run dev:dine-in --filter=@outlett/dashboard",
+    "dev:dine-in": "pnpm run dev:backend && turbo run dev --filter=@outlett/dinein",
     "dev:captain": "pnpm run dev:backend && turbo run dev --filter=@outlett/captain",
     "deploy:dashboard": "pnpm --filter @outlett/dashboard build && wrangler deploy --config apps/dashboard/wrangler.toml",
     "deploy:billing": "pnpm --filter @outlett/billing build && wrangler deploy --config apps/billing/wrangler.toml",
     "deploy:captain": "pnpm --filter @outlett/captain build && wrangler deploy --config apps/captain/wrangler.toml",
+    "deploy:dinein": "pnpm --filter @outlett/dinein build && wrangler deploy --config apps/dinein/wrangler.toml",
     "dev:backend": "sh scripts/dev-backend.sh"
   },
   "packageManager": "pnpm@12.23.0",

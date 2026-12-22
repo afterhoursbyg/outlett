@@ -12,7 +12,7 @@ on:
         required: true
         type: choice
         default: all
-        options: [all, dashboard, billing, captain]
+        options: [all, dashboard, billing, captain, dinein]
 
 permissions:
   contents: read
@@ -49,6 +49,7 @@ jobs:
           TARGET: ${{ inputs.worker }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
+          DINEIN_DOMAIN_READY: ${{ vars.DINEIN_DOMAIN_READY }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
@@ -62,8 +63,8 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             workflow_dispatch)
               case "$TARGET" in
-                all) workers='dashboard billing captain' ;;
-                dashboard|billing|captain) workers="$TARGET" ;;
+                all) workers='dashboard billing captain dinein' ;;
+                dashboard|billing|captain|dinein) workers="$TARGET" ;;
                 *) exit 1 ;;
               esac
               ;;
@@ -88,10 +89,16 @@ jobs:
               fi
               if [[ -n "$prior" ]]; then
                 # The first attempt may have published frontend assets before failing.
-                workers='dashboard billing captain'
+                workers='dashboard billing captain dinein'
               fi
               ;;
           esac
+
+          if [[ "$GITHUB_EVENT_NAME" != pull_request && "$DINEIN_DOMAIN_READY" != true &&
+            ( " $workers " == *' dashboard '* || " $workers " == *' dinein '* ) ]]; then
+            echo "::error::Complete the Dine-in custom domain transfer in DEPLOYMENT.md and set DINEIN_DOMAIN_READY=true before publishing Dashboard or Dine-in."
+            exit 1
+          fi
 
           filters=()
           for worker in $workers; do
@@ -146,6 +153,7 @@ jobs:
         run: |
           set -euo pipefail
           for worker in $WORKERS; do
+            if [[ "$worker" == dinein ]]; then continue; fi
             origin="https://$worker.outlett.in"
             headers="$RUNNER_TEMP/outlett-preflight"
             ready=false
@@ -169,7 +177,7 @@ jobs:
           done
 
       - name: Verify production Dine-in API access
-        if: github.event_name != 'pull_request' && contains(format(' {0} ', steps.selection.outputs.workers), ' dashboard ')
+        if: github.event_name != 'pull_request' && contains(format(' {0} ', steps.selection.outputs.workers), ' dinein ')
         run: |
           set -euo pipefail
           origin='https://dinein.outlett.in'
@@ -227,6 +235,15 @@ jobs:
               exit 1
             fi
           done
+          if [[ " $WORKERS " == *' dashboard '* || " $WORKERS " == *' dinein '* ]]; then
+            if ! curl --silent --show-error --fail --max-time 15 \
+              --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=dinein.outlett.in" |
+              jq -e '.success == true and ([.result[] | select(.hostname == "dinein.outlett.in") | .service] == ["outlett-dinein"])' > /dev/null; then
+              echo "::error::The configured Cloudflare account does not report outlett-dinein as the sole owner of dinein.outlett.in."
+              exit 1
+            fi
+          fi
           failed=false
           for worker in $WORKERS; do
             main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
@@ -237,9 +254,6 @@ jobs:
             echo "::group::Deploy $worker"
             if pnpm exec wrangler deploy --config "apps/$worker/wrangler.toml" --keep-vars; then
               printf '\n- %s deployed to https://%s.outlett.in\n' "$worker" "$worker" >> "$GITHUB_STEP_SUMMARY"
-              if [[ "$worker" == dashboard ]]; then
-                printf '  - Guest domain: https://dinein.outlett.in\n' >> "$GITHUB_STEP_SUMMARY"
-              fi
             else
               printf '\n- %s failed to deploy. See the Wrangler log.\n' "$worker" >> "$GITHUB_STEP_SUMMARY"
               echo "::error::Wrangler deployment failed for $worker."
@@ -250,7 +264,7 @@ jobs:
           [[ "$failed" == false ]]
 
       - name: Verify published Dine-in frontend
-        if: github.event_name != 'pull_request' && contains(format(' {0} ', steps.selection.outputs.workers), ' dashboard ')
+        if: github.event_name != 'pull_request' && contains(format(' {0} ', steps.selection.outputs.workers), ' dinein ')
         timeout-minutes: 6
         run: |
           set -euo pipefail
@@ -262,8 +276,10 @@ jobs:
               --output "$body" --write-out '%{http_code}' --header 'Sec-Fetch-Mode: navigate' "$url") &&
               [[ "$status" == 200 ]] &&
               grep -qi '^content-type: text/html' "$headers" &&
-              grep -Eio 'src="/assets/[^"]+\.js"' apps/dashboard/dist/index.html > "$RUNNER_TEMP/outlett-dashboard-entries" &&
-              grep -Fqf "$RUNNER_TEMP/outlett-dashboard-entries" "$body" &&
+              grep -qi "^content-security-policy:.*frame-ancestors 'none'" "$headers" &&
+              grep -qi '^x-content-type-options: nosniff' "$headers" &&
+              grep -Eio 'src="/assets/[^"]+\.js"' apps/dinein/dist/index.html > "$RUNNER_TEMP/outlett-dinein-entries" &&
+              grep -Fqf "$RUNNER_TEMP/outlett-dinein-entries" "$body" &&
               awk -v origin="${VITE_API_URL%/}" '
                 tolower($0) ~ /^content-security-policy:/ {
                   for (i = 1; i <= NF; i++) {
@@ -284,7 +300,7 @@ jobs:
             fi
             if [[ "$attempt" != 24 ]]; then sleep 10; fi
           done
-          echo "::error::Dine-in did not serve the deployed Dashboard SPA with the expected API CSP."
+          echo "::error::Dine-in did not serve the deployed Dine-in SPA with the expected API CSP."
           exit 1
 
       - name: Record failed rollout

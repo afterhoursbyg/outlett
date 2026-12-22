@@ -1,11 +1,11 @@
-import { isDineInSite } from "../features/menu/dine-in-origin";
+import { OfflineBanner } from "@ui/offline-banner";
 import { Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
 import { Toaster } from "@ui/toast";
 import { TooltipProvider } from "@ui/tooltip";
 import { DashboardSkeleton } from "@/shared/ui/loading";
-import { OfflineBanner, ServiceWorker } from "@/shared/pwa";
+import { ServiceWorker } from "@/shared/pwa";
 import { DashboardRoutes } from "./routes";
 
 const client = new QueryClient({ defaultOptions: { queries: { gcTime: 5 * 60_000 } } });
@@ -28,7 +28,7 @@ export function DashboardApp() {
         </BrowserRouter>
         <Toaster />
       </TooltipProvider>
-      {!isDineInSite() && <ServiceWorker />}
+      <ServiceWorker />
     </QueryClientProvider>
   );
 }

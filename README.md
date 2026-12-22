@@ -32,14 +32,14 @@ Maya Sweets). The owner password is `Outlett-Demo-2026!`. The default demo staff
 
 ## Repository layout
 
-Turborepo runs the four apps in one pnpm workspace. Use Node 22.12 or newer.
+Turborepo runs four frontends and an API in one pnpm workspace. Use Node 22.12 or newer.
 
 | Path | Role | Local port |
 | --- | --- | --- |
 | `apps/dashboard` | Inventory, sales, payroll, menu, team and billing settings PWA | 3001 |
 | `apps/billing` | Counter POS, orders, KOTs, bills and settlement PWA | 3002 |
 | `apps/captain` | Tables-first order taking and KOT PWA | 3003 |
-| `apps/dashboard` (Dine-in mode) | Public Dine-in QR menu | 3004 |
+| `apps/dinein` | Public Dine-in QR menu | 3004 |
 | `apps/api` | Express, Better Auth, Socket.IO and business services | 4000 via Nginx |
 | `packages/database` | Drizzle connection, schema, tenant transactions and migrations | |
 | `packages/auth` | Better Auth configuration, browser client and permission rules | |
@@ -49,7 +49,7 @@ Turborepo runs the four apps in one pnpm workspace. Use Node 22.12 or newer.
 | `packages/ui`, `packages/order-ui` | Shared UI and Billing/Captain screens | |
 | `packages/core` | Browser-safe formatting, list and report helpers | |
 
-`pnpm dev` starts the Docker backend, waits for it, then starts all three Vite servers. Use `pnpm dev:dashboard`, `pnpm dev:billing`, or `pnpm dev:captain` for one frontend with the backend. Pressing Ctrl+C stops Vite. The containers keep running until you run `docker compose --env-file .env.local stop`. Omit `--env-file .env.local` if using `.env`.
+`pnpm dev` starts the Docker backend, waits for it, then starts all four Vite servers. Use `pnpm dev:dashboard`, `pnpm dev:billing`, `pnpm dev:captain`, or `pnpm dev:dine-in` for one frontend with the backend. Pressing Ctrl+C stops Vite. The containers keep running until you run `docker compose --env-file .env.local stop`. Omit `--env-file .env.local` if using `.env`.
 
 ### Feature architecture
 

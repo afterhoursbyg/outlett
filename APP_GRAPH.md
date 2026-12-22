@@ -4,10 +4,11 @@ Read this first to find the relevant entry points. Paths are relative to the rep
 
 ```mermaid
 flowchart LR
-  Guest["Guest QR menu"] --> Dash["Dashboard Vite SPA"]
+  Guest["Dine-in Vite SPA"] --> Client["api-client · HTTP and realtime"]
+  Dash["Dashboard Vite SPA"] -. "Legacy QR redirect" .-> Guest
   Billing["Billing Vite SPA"] --> OrderUI["Shared order-ui"]
   Captain["Captain Vite SPA"] --> OrderUI
-  Dash --> Client["api-client · HTTP and realtime"]
+  Dash --> Client
   OrderUI --> Client
   Dash --> UI["ui · components / core · utilities"]
   OrderUI --> UI
@@ -25,7 +26,7 @@ flowchart LR
 | Surface | Start here | Scope |
 | --- | --- | --- |
 | Dashboard · port 3001 | [app/routes.tsx](apps/dashboard/src/app/routes.tsx), [outlet-layout.tsx](apps/dashboard/src/app/outlet-layout.tsx), [sidebar.ts](apps/dashboard/src/app/sidebar.ts) | Outlet management under `/outlet/:outletSlug`, plus platform admin and account flows |
-| Dine-in guest menu · port 3004 | [menu/routes.tsx](apps/dashboard/src/features/menu/routes.tsx), [dine-in-page.tsx](apps/dashboard/src/features/menu/dine-in-page.tsx) | Public `/dine-in/:tableId` served by Dashboard on the guest origin with a separate local Vite process |
+| Dine-in guest menu · port 3004 | [main.tsx](apps/dinein/src/main.tsx), [guest-menu.tsx](apps/dinein/src/guest-menu.tsx) | Public `/dine-in/:tableId` on a standalone Vite app. [Legacy Dashboard links](apps/dashboard/src/features/menu/legacy-dine-in-redirect.tsx) redirect here. |
 | Billing · port 3002 | [main.tsx](apps/billing/src/main.tsx), [shared routes](packages/order-ui/src/app/routes.tsx) | POS mode for billers, with floor, live orders, order editor, operations, availability, and bills |
 | Captain · port 3003 | [main.tsx](apps/captain/src/main.tsx), [captain-app.tsx](apps/captain/src/captain-app.tsx), [shared routes](packages/order-ui/src/app/routes.tsx) | Captain mode for waiters, with shared order screens and Captain appearance settings |
 | API and Better Auth · port 4000 | [server.ts](apps/api/src/server.ts), [express-app.ts](apps/api/src/server/express-app.ts), [module registry](apps/api/src/modules/index.ts) | Express route registration, session cookies, origin policy, HTTP and Socket.IO |
@@ -43,7 +44,7 @@ Dashboard features live under `apps/dashboard/src/features/`. Shared Billing and
 | Staff | Dashboard `team` | `team` · dashboard outlet team and team operations | Memberships, roles, assigned locations |
 | Inventory | Dashboard `inventory`, `notifications` | `inventory` · dashboard outlet inventory and inventory operations | Items, units, categories, vendors, purchases, transfers, wastage, adjustments, stock counts, balances, movements, snapshots, notifications, logs |
 | Menu and recipes | Dashboard `menu` | `menu` · dashboard menu operations, outlet menu, inventory recipes | Menu categories, variants, items, recipe lines, tables and QR setup |
-| Guest ordering | Dashboard guest menu, shared `floor/dine-in-panel.tsx` | `menu` · `/api/dine-in/:tableId`; `billing` · `/api/billing/dine-in/:operation` | Open dine-in orders unlock QR-enabled tables. Staff can lock the table and review requests before sending a KOT. |
+| Guest ordering | Dine-in guest menu, shared `floor/dine-in-panel.tsx` | `menu` · `/api/dine-in/:tableId`; `billing` · `/api/billing/dine-in/:operation` | Open dine-in orders unlock QR-enabled tables. Staff can lock the table and review requests before sending a KOT. |
 | Staff orders and checkout | Shared `floor`, `orders`, `operations`, `bills`, `availability` | `billing` · `/api/outlet/:outletSlug/*` and `/api/billing/orders/:operation` | Dine-in, pickup and delivery, KOTs, order lines, billing, settlement, availability and stock usage |
 | Billing access | Dashboard `billing/permission-settings.tsx`, `billing/biller-app-page.tsx`; shared `auth` | `billing` · dashboard biller-app operations and billing home/outlet session | Per-member permissions and app role assignments |
 | Sales | Dashboard `sales` | `sales` · dashboard outlet sales and sales operations | Daily sales and edit requests |
@@ -65,7 +66,7 @@ Dashboard features live under `apps/dashboard/src/features/`. Shared Billing and
 
 - [Root package scripts](package.json) coordinate pnpm and Turbo. [Workspace catalog](pnpm-workspace.yaml) pins shared dependencies. [dev-backend.sh](scripts/dev-backend.sh) starts local backend infrastructure.
 - API tests live beside server helpers in [apps/api/src/server](apps/api/src/server/). App and package scripts define build, lint, and typecheck commands.
-- [DEPLOYMENT.md](DEPLOYMENT.md) covers production. Cloudflare serves the three Vite builds as static assets. Dashboard owns both `dashboard.outlett.in` and `dinein.outlett.in`. The [Cloudflare validator](deploy/validate-cloudflare.py) checks exact custom domains and static assets. Dashboard rollout verifies guest API isolation and the published guest SPA and CSP. The [Vite build environment](scripts/vite-build-env.mjs) isolates local environment files from production frontend builds. Docker Compose on Lightsail runs Nginx, the API on internal port 3000, and PostgreSQL. [Cloudflare CI](.github/workflows/cloudflare.yml) and [API image CI](.github/workflows/api-image.yml) are separate workflows.
+- [DEPLOYMENT.md](DEPLOYMENT.md) covers production. Cloudflare serves four separate Vite builds as static assets. `outlett-dinein` owns `dinein.outlett.in`; publishing Dashboard or Dine-in requires the completed domain transfer. The [Cloudflare validator](deploy/validate-cloudflare.py) checks exact custom domains and static assets. Dine-in rollout verifies guest API isolation and the published guest SPA and CSP. The [Vite build environment](scripts/vite-build-env.mjs) isolates local environment files from production frontend builds. Docker Compose on Lightsail runs Nginx, the API on internal port 3000, and PostgreSQL. [Cloudflare CI](.github/workflows/cloudflare.yml) and [API image CI](.github/workflows/api-image.yml) are separate workflows.
 
 ## Maintenance
 

@@ -13,28 +13,27 @@ def config_for(worker):
 
 
 class CloudflareConfigTest(unittest.TestCase):
-    def test_production_configs_and_route_order(self):
-        for worker in ("dashboard", "billing", "captain"):
+    def test_production_configs(self):
+        for worker in ("dashboard", "billing", "captain", "dinein"):
             with self.subTest(worker=worker):
                 config = config_for(worker)
                 validate_config(worker, config)
-                config["routes"].reverse()
-                validate_config(worker, config)
 
     def test_rejects_nonmatching_or_noncustom_routes(self):
-        config = config_for("dashboard")
-        first, second = config["routes"]
-        unexpected = {**second, "pattern": "other.outlett.in"}
-        for routes in (
-            [first], [first, first], [first, second, second], [first, unexpected],
-            [first, {**second, "custom_domain": False}], [first, {**second, "zone_name": "outlett.in"}],
-        ):
-            with self.subTest(routes=routes), self.assertRaises(ValueError):
-                validate_config("dashboard", {**config, "routes": routes})
-        for worker in ("billing", "captain"):
+        for worker in ("dashboard", "billing", "captain", "dinein"):
             config = config_for(worker)
-            with self.subTest(worker=worker), self.assertRaises(ValueError):
-                validate_config(worker, {**config, "routes": [*config["routes"], second]})
+            route, = config["routes"]
+            for routes in (
+                [], [route, route], [{**route, "pattern": "other.outlett.in"}],
+                [{**route, "custom_domain": False}], [{**route, "zone_name": "outlett.in"}],
+            ):
+                with self.subTest(worker=worker, routes=routes), self.assertRaises(ValueError):
+                    validate_config(worker, {**config, "routes": routes})
+
+        dashboard = config_for("dashboard")
+        guest_route, = config_for("dinein")["routes"]
+        with self.assertRaises(ValueError):
+            validate_config("dashboard", {**dashboard, "routes": [*dashboard["routes"], guest_route]})
 
     def test_rejects_unsafe_configuration(self):
         original = config_for("dashboard")

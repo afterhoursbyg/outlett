@@ -13,6 +13,7 @@
 apps/billing
 apps/captain
 apps/dashboard
+apps/dinein
 tmp
 .aws
 .codex

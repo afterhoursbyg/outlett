@@ -3,9 +3,10 @@ import tomllib
 from pathlib import Path
 
 DOMAINS = {
-    "dashboard": ("dashboard.outlett.in", "dinein.outlett.in"),
+    "dashboard": ("dashboard.outlett.in",),
     "billing": ("billing.outlett.in",),
     "captain": ("captain.outlett.in",),
+    "dinein": ("dinein.outlett.in",),
 }
 
 
@@ -37,7 +38,10 @@ def validate_deployment(worker):
     app = Path("apps") / worker
     with (app / "wrangler.toml").open("rb") as file:
         validate_config(worker, tomllib.load(file))
-    for file in ("index.html", "_headers", "sw.js", "manifest.webmanifest"):
+    required = ("index.html", "_headers", "icon-192.svg") if worker == "dinein" else (
+        "index.html", "_headers", "sw.js", "manifest.webmanifest"
+    )
+    for file in required:
         if not (app / "dist" / file).is_file():
             raise ValueError(f"Missing {worker} asset: {file}")
 

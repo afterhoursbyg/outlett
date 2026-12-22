@@ -7,6 +7,6 @@ export function dineInOrigin() {
   return origin.origin;
 }
 
-export function isDineInSite() {
-  return window.location.origin === dineInOrigin();
+export function dineInMenuUrl(tableId: string) {
+  return new URL(`/dine-in/${encodeURIComponent(tableId)}`, dineInOrigin()).href;
 }

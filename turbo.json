@@ -24,11 +24,6 @@
         "OUTLETT_TRUST_PROXY"
       ]
     },
-    "dev:dine-in": {
-      "persistent": true,
-      "cache": false,
-      "passThroughEnv": ["VITE_API_URL"]
-    },
     "build": {
       "dependsOn": [
         "^build"

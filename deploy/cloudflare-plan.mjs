@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const frontends = ["dashboard", "billing", "captain"];
+const frontends = ["dashboard", "billing", "captain", "dinein"];
 const workspaceFiles = new Set([
   ".node-version", ".nvmrc", ".npmrc", "package.json", "pnpm-lock.yaml",
   "pnpm-workspace.yaml", "tsconfig.base.json", "turbo.json", "eslint.frontend.mjs",

@@ -1,4 +1,4 @@
-import { GuestMenuSkeleton } from "@/shared/ui/loading";
+import { GuestMenuSkeleton } from "./loading";
 import { useQuery } from "@tanstack/react-query";
 import { List, Loader2, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -9,7 +9,6 @@ import { menuOptions, type DineInMenu, type DineInOption, type DineInOrderingSta
 import { formatINR } from "@core/lib/format";
 import { Button } from "@ui/button";
 import { NotFoundPage } from "@ui/not-found";
-import { dineInOrigin, isDineInSite } from "./dine-in-origin";
 
 type CartLine = { menuItemId: string; variantId?: string; name: string; price: string; qty: number };
 
@@ -25,11 +24,7 @@ async function guestApi<T>(path: string, { body, signal }: { body?: unknown; sig
 
 export default function GuestMenuPage() {
   const { tableId } = useParams();
-  const redirect = tableId && !isDineInSite()
-    ? new URL(`/dine-in/${encodeURIComponent(tableId)}`, dineInOrigin()).href : undefined;
-  useEffect(() => { if (redirect) window.location.replace(redirect); }, [redirect]);
   if (!tableId) return <NotFoundPage message="Scan the QR code on your table to open the menu." />;
-  if (redirect) return <main className="mx-auto max-w-2xl p-6"><Button asChild><a href={redirect}>Open dine-in menu</a></Button></main>;
   return <GuestTableMenu key={tableId} tableId={tableId} />;
 }
 

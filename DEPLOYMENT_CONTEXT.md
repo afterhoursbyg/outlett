@@ -9,7 +9,7 @@ Outlett is a restaurant inventory, sales, payroll and ordering system in a pnpm 
 | `apps/dashboard` | Vite React SPA/PWA for owners, inventory and payroll, team management, billing settings | 3001 | `apps/dashboard/dist/` |
 | `apps/billing` | Vite React SPA/PWA for counter orders and settlement | 3002 | `apps/billing/dist/` |
 | `apps/captain` | Vite React SPA/PWA for tables and KOTs | 3003 | `apps/captain/dist/` |
-| `apps/dashboard` (Dine-in mode) | Public QR menu | 3004 | Same Dashboard build |
+| `apps/dinein` | Public QR menu | 3004 | `apps/dinein/dist/` |
 | `apps/api` | Express routes, Better Auth, and PostgreSQL-backed business services | 4000 | `apps/api/dist/server.cjs`, served by Node.js |
 
 ## Repository structure
@@ -38,7 +38,7 @@ Outlett is a restaurant inventory, sales, payroll and ordering system in a pnpm 
 ## Hosting contract
 
 - Build the whole workspace with `pnpm build`, or run `pnpm --filter @outlett/<app> build` for an individual deployable app. Start the backend with Docker Compose. Local Nginx publishes port 4000. The production image exposes internal port 3000 to Nginx.
-- Host the three SPA builds as assets-only Workers with `single-page-application` fallback. Browsers send API requests directly to the origin in `VITE_API_URL`.
+- Host the four SPA builds as assets-only Workers with `single-page-application` fallback. Browsers send API requests directly to the origin in `VITE_API_URL`.
 - Serve production apps and the API over HTTPS on the same site. Set `BETTER_AUTH_URL` to the API origin and list the exact staff frontend origins in production `ALLOWED_ORIGINS`. Dine-in uses the separate guest API policy. Cookies are host-only on the API and named separately for each frontend origin.
 - Revalidate `/sw.js` using `public/_headers`. The service workers cache the offline page and leave API traffic to the network.
 - Socket.IO uses the existing billing session cookies and authorizes the outlet and app mode on each connection.
@@ -55,7 +55,7 @@ Outlett is a restaurant inventory, sales, payroll and ordering system in a pnpm 
 | `JWT_SECRET`, `BETTER_AUTH_SECRET` | Private auth secret in production and local Compose, respectively. |
 | `ALLOWED_ORIGINS`, `BETTER_AUTH_TRUSTED_ORIGINS` | Comma-separated exact frontend origins in production and local Compose, respectively. |
 | `VITE_BILLING_URL`, `VITE_CAPTAIN_URL` | Dashboard build. Public frontend origins used for outgoing app links. |
-| `VITE_API_URL` | Public API origin for the three Vite apps. Production builds use explicit environment overrides or the public defaults. Root `.env` files supply local Vite settings. |
+| `VITE_API_URL` | Public API origin for the four Vite apps. Production builds use explicit environment overrides or the public defaults. Root `.env` files supply local Vite settings. |
 | `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | Platform administrator bootstrap job. |
 | `DEMO_PASSWORD`, `DEMO_PIN` | Optional overrides passed to a local demo seed run. |
 
@@ -246,12 +246,16 @@ Each name below replaces `{operation}` in the indicated POST route. Requests use
 
 ## Browser routes
 
+### Dine-in
+
+- `/dine-in/:tableId` on `dinein.outlett.in`
+
 ### Dashboard
 
 - `/`
 - `/account/profile`
 - `/admin`
-- `/dine-in/:tableId`
+- `/dine-in/:tableId` redirects to the Dine-in app
 - `/sign-in`
 - `/o/*`
 - `/outlet/:outletSlug`
