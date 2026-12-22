@@ -44,6 +44,7 @@ export type DineInRequestLine = { menuItemId: string; variantId?: string; qty: n
 export type DineInRequest = { id: string; items: DineInRequestLine[] };
 
 export const DINE_IN_ORIGIN = "https://dinein.outlett.in";
+export const DINE_IN_DEV_PORT = "3004";
 export const DINE_IN_SESSION_MS = 2 * 60 * 60_000;
 export type DineInOrderingStatus = {
   session: { token: string; expiresAt: number } | null;

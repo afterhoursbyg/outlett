@@ -1,5 +1,5 @@
 import { FormSelect } from "@ui/form-field";
-import { DINE_IN_ORIGIN } from "@outlett/types/menu";
+import { dineInOrigin } from "./dine-in-origin";
 import { ExternalLink, QrCode } from "lucide-react";
 import { toDataURL } from "qrcode";
 import { useEffect, useState, useTransition } from "react";
@@ -16,7 +16,7 @@ export function DineInQrSettings({ outletSlug, enabled, tables }: { outletSlug: 
   const [code, setCode] = useState<{ url: string; image: string }>();
   const [pending, start] = useTransition();
   const table = tables.find((row) => row.id === selection) ?? tables[0];
-  const url = table && enabled ? new URL(`/dine-in/${table.id}`, import.meta.env.DEV ? window.location.origin : DINE_IN_ORIGIN).href : undefined;
+  const url = table && enabled ? new URL(`/dine-in/${table.id}`, dineInOrigin()).href : undefined;
 
   useEffect(() => {
     if (!open || !url) return;

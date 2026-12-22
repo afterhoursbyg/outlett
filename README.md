@@ -19,7 +19,7 @@ and load demo data.
 docker compose --env-file .env.local run --rm --build tools sh -ec 'pnpm admin:bootstrap && pnpm db:seed'
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and sign in to the demo
+Open [http://localhost:3001](http://localhost:3001) and sign in to the demo
 outlet **Maya Foods** (a random Outlet ID printed by the seed command, sub-outlets Main Sub Outlet and
 Maya Sweets). The owner password is `Outlett-Demo-2026!`. The default demo staff PIN is `246810`.
 
@@ -36,10 +36,11 @@ Turborepo runs the four apps in one pnpm workspace. Use Node 22.12 or newer.
 
 | Path | Role | Local port |
 | --- | --- | --- |
-| `apps/dashboard` | Inventory, sales, payroll, menu, team and billing settings PWA | 3000 |
-| `apps/billing` | Counter POS, orders, KOTs, bills and settlement PWA | 3001 |
-| `apps/captain` | Tables-first order taking and KOT PWA | 3002 |
-| `apps/api` | Express, Socket.IO, session guards and business services | 3003 via Nginx |
+| `apps/dashboard` | Inventory, sales, payroll, menu, team and billing settings PWA | 3001 |
+| `apps/billing` | Counter POS, orders, KOTs, bills and settlement PWA | 3002 |
+| `apps/captain` | Tables-first order taking and KOT PWA | 3003 |
+| `apps/dashboard` (Dine-in mode) | Public Dine-in QR menu | 3004 |
+| `apps/api` | Express, Better Auth, Socket.IO and business services | 4000 via Nginx |
 | `packages/database` | Drizzle connection, schema, tenant transactions and migrations | |
 | `packages/auth` | Better Auth configuration, browser client and permission rules | |
 | `packages/types` | Shared data contracts | |
@@ -74,17 +75,18 @@ server layers.
 
 ### API and deployment
 
+- `pnpm dev` starts all four local frontends. Use `pnpm dev:dine-in` to run only the guest frontend and its backend. The API and Better Auth use `http://localhost:4000` by default, and Dine-in QR links use `http://localhost:3004`.
 - Each frontend connects directly to the API origin in `VITE_API_URL`.
 - The API issues host-only cookies and separates sessions by frontend origin,
   including between local apps on different ports.
 - Deploy each frontend's `dist/` on its own HTTPS origin with static SPA
   fallback and `/sw.js` revalidation. Use HTTPS origins on the same site as the
   production API. See [deployment setup](DEPLOYMENT.md).
-- Set `BETTER_AUTH_URL` to the API's public origin and include the three frontend
-  origins in `BETTER_AUTH_TRUSTED_ORIGINS`. Configure the dashboard's app links
+- Set `BETTER_AUTH_URL` to the API's public origin and include the three staff frontend
+  origins in `BETTER_AUTH_TRUSTED_ORIGINS`. Keep the Dine-in origin out of that list. Configure the dashboard's app links
   through `VITE_BILLING_URL` and `VITE_CAPTAIN_URL`.
 - For LAN development, add the LAN hostname or IP with each frontend port
-  (3000, 3001, and 3002) to `BETTER_AUTH_TRUSTED_ORIGINS` in `.env.local`.
+  (3001, 3002, and 3003) to `BETTER_AUTH_TRUSTED_ORIGINS` in `.env.local`.
   Set `OUTLETT_HTTP_BIND` to the LAN address and point `VITE_API_URL` and
   `BETTER_AUTH_URL` to the API on that same host. Recreate the Compose services
   and restart the frontend development servers.

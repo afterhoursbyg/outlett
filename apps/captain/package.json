@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 3002 --strictPort",
+    "dev": "vite --host 0.0.0.0 --port 3003 --strictPort",
     "build": "vite build",
-    "preview": "vite preview --port 3002",
+    "preview": "vite preview --port 3003",
     "lint": "eslint src vite.config.ts",
     "typecheck": "tsc --noEmit"
   },

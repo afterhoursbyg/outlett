@@ -1,4 +1,4 @@
-import { DINE_IN_ORIGIN } from "@outlett/types/menu";
+import { isDineInSite } from "../features/menu/dine-in-origin";
 import { Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
@@ -28,7 +28,7 @@ export function DashboardApp() {
         </BrowserRouter>
         <Toaster />
       </TooltipProvider>
-      {window.location.origin !== DINE_IN_ORIGIN && <ServiceWorker />}
+      {!isDineInSite() && <ServiceWorker />}
     </QueryClientProvider>
   );
 }

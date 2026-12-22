@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-export const authUrl = new URL(process.env.BETTER_AUTH_URL || "http://localhost:3003").origin;
+export const authUrl = new URL(process.env.BETTER_AUTH_URL || "http://localhost:4000").origin;
 
 function loadTrustedOrigins() {
   const origins = new Set([authUrl]);
@@ -15,7 +15,7 @@ function loadTrustedOrigins() {
   }
   if (process.env.NODE_ENV !== "production") {
     for (const host of ["localhost", "127.0.0.1"]) {
-      for (const port of [3000, 3001, 3002, 3003]) origins.add(`http://${host}:${port}`);
+      for (const port of [3001, 3002, 3003, 4000]) origins.add(`http://${host}:${port}`);
     }
   }
   return origins;

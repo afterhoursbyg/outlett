@@ -14,7 +14,7 @@ export async function requireBillingContext(outletSlug: string, mode?: BillingAp
   // Captain origin as well as by the mode supplied by the session endpoint.
   const origin = requestHeaders().get("origin");
   const captain = mode === "captain" || origin === "https://captain.outlett.in" ||
-    origin === "http://localhost:3002" || origin === "http://127.0.0.1:3002";
+    origin === "http://localhost:3003" || origin === "http://127.0.0.1:3003";
   const billingPermissions = captain ? parseBillingPermissions(base.ctx.billingPermissions ?? []) : base.ctx.billingPermissions;
   if (!canUseBillingApp(base.access.role, billingPermissions, captain ? "captain" : mode)) {
     throw new ApiProblem(403, "Ask an outlet owner to grant access in Dashboard → Billing.", "/no-access");

@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { ApiError } from "@outlett/api-client";
 import { apiUrl } from "@outlett/api-client/origin";
-import { DINE_IN_ORIGIN, menuOptions, type DineInMenu, type DineInOption, type DineInOrderingStatus } from "@outlett/types/menu";
+import { menuOptions, type DineInMenu, type DineInOption, type DineInOrderingStatus } from "@outlett/types/menu";
 import { formatINR } from "@core/lib/format";
 import { Button } from "@ui/button";
 import { NotFoundPage } from "@ui/not-found";
+import { dineInOrigin, isDineInSite } from "./dine-in-origin";
 
 type CartLine = { menuItemId: string; variantId?: string; name: string; price: string; qty: number };
 
@@ -24,8 +25,8 @@ async function guestApi<T>(path: string, { body, signal }: { body?: unknown; sig
 
 export default function GuestMenuPage() {
   const { tableId } = useParams();
-  const redirect = tableId && import.meta.env.PROD && window.location.origin !== DINE_IN_ORIGIN
-    ? new URL(`/dine-in/${encodeURIComponent(tableId)}`, DINE_IN_ORIGIN).href : undefined;
+  const redirect = tableId && !isDineInSite()
+    ? new URL(`/dine-in/${encodeURIComponent(tableId)}`, dineInOrigin()).href : undefined;
   useEffect(() => { if (redirect) window.location.replace(redirect); }, [redirect]);
   if (!tableId) return <NotFoundPage message="Scan the QR code on your table to open the menu." />;
   if (redirect) return <main className="mx-auto max-w-2xl p-6"><Button asChild><a href={redirect}>Open dine-in menu</a></Button></main>;

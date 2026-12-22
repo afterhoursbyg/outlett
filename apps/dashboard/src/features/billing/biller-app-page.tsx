@@ -18,8 +18,8 @@ const TABS = [
   { key: "waiters", label: "Captain", role: "WAITER" },
 ] as const;
 
-const billingUrl = import.meta.env.VITE_BILLING_URL ?? "http://localhost:3001";
-const captainUrl = import.meta.env.VITE_CAPTAIN_URL ?? "http://localhost:3002";
+const billingUrl = import.meta.env.VITE_BILLING_URL?.trim() || (import.meta.env.DEV ? "http://localhost:3002" : "https://billing.outlett.in");
+const captainUrl = import.meta.env.VITE_CAPTAIN_URL?.trim() || (import.meta.env.DEV ? "http://localhost:3003" : "https://captain.outlett.in");
 
 function PeopleTable({ people, role, roleLabel, isOwner, outletSlug }: { people: BillerAppData["people"]; role: BillingRole; roleLabel: string; isOwner: boolean; outletSlug: string }) {
   return (

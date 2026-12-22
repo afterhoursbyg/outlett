@@ -24,11 +24,11 @@ flowchart LR
 
 | Surface | Start here | Scope |
 | --- | --- | --- |
-| Dashboard · port 3000 | [app/routes.tsx](apps/dashboard/src/app/routes.tsx), [outlet-layout.tsx](apps/dashboard/src/app/outlet-layout.tsx), [sidebar.ts](apps/dashboard/src/app/sidebar.ts) | Outlet management under `/outlet/:outletSlug`, plus platform admin and account flows |
-| Dine-in guest menu | [menu/routes.tsx](apps/dashboard/src/features/menu/routes.tsx), [dine-in-page.tsx](apps/dashboard/src/features/menu/dine-in-page.tsx) | Public `/dine-in/:tableId` rendered by Dashboard on the dine-in origin |
-| Billing · port 3001 | [main.tsx](apps/billing/src/main.tsx), [shared routes](packages/order-ui/src/app/routes.tsx) | POS mode for billers, with floor, live orders, order editor, operations, availability, and bills |
-| Captain · port 3002 | [main.tsx](apps/captain/src/main.tsx), [captain-app.tsx](apps/captain/src/captain-app.tsx), [shared routes](packages/order-ui/src/app/routes.tsx) | Captain mode for waiters, with shared order screens and Captain appearance settings |
-| API · port 3003 | [server.ts](apps/api/src/server.ts), [express-app.ts](apps/api/src/server/express-app.ts), [module registry](apps/api/src/modules/index.ts) | Express route registration, session cookies, origin policy, HTTP and Socket.IO |
+| Dashboard · port 3001 | [app/routes.tsx](apps/dashboard/src/app/routes.tsx), [outlet-layout.tsx](apps/dashboard/src/app/outlet-layout.tsx), [sidebar.ts](apps/dashboard/src/app/sidebar.ts) | Outlet management under `/outlet/:outletSlug`, plus platform admin and account flows |
+| Dine-in guest menu · port 3004 | [menu/routes.tsx](apps/dashboard/src/features/menu/routes.tsx), [dine-in-page.tsx](apps/dashboard/src/features/menu/dine-in-page.tsx) | Public `/dine-in/:tableId` served by Dashboard on the guest origin with a separate local Vite process |
+| Billing · port 3002 | [main.tsx](apps/billing/src/main.tsx), [shared routes](packages/order-ui/src/app/routes.tsx) | POS mode for billers, with floor, live orders, order editor, operations, availability, and bills |
+| Captain · port 3003 | [main.tsx](apps/captain/src/main.tsx), [captain-app.tsx](apps/captain/src/captain-app.tsx), [shared routes](packages/order-ui/src/app/routes.tsx) | Captain mode for waiters, with shared order screens and Captain appearance settings |
+| API and Better Auth · port 4000 | [server.ts](apps/api/src/server.ts), [express-app.ts](apps/api/src/server/express-app.ts), [module registry](apps/api/src/modules/index.ts) | Express route registration, session cookies, origin policy, HTTP and Socket.IO |
 | Data | [schema.ts](packages/database/src/schema.ts), [with-outlet.ts](packages/database/src/with-outlet.ts), [migrations](packages/database/drizzle/) | PostgreSQL schema, outlet-scoped transactions, and migration history |
 
 ## Feature ownership
@@ -65,7 +65,7 @@ Dashboard features live under `apps/dashboard/src/features/`. Shared Billing and
 
 - [Root package scripts](package.json) coordinate pnpm and Turbo. [Workspace catalog](pnpm-workspace.yaml) pins shared dependencies. [dev-backend.sh](scripts/dev-backend.sh) starts local backend infrastructure.
 - API tests live beside server helpers in [apps/api/src/server](apps/api/src/server/). App and package scripts define build, lint, and typecheck commands.
-- [DEPLOYMENT.md](DEPLOYMENT.md) covers production. Cloudflare serves the three Vite builds as static assets. Dashboard owns both `dashboard.outlett.in` and `dinein.outlett.in`. The [Cloudflare validator](deploy/validate-cloudflare.py) checks exact custom domains and static assets. Dashboard rollout verifies guest API isolation and the published guest SPA and CSP. Docker Compose on Lightsail runs Nginx, the API, and PostgreSQL. [Cloudflare CI](.github/workflows/cloudflare.yml) and [API image CI](.github/workflows/api-image.yml) are separate workflows.
+- [DEPLOYMENT.md](DEPLOYMENT.md) covers production. Cloudflare serves the three Vite builds as static assets. Dashboard owns both `dashboard.outlett.in` and `dinein.outlett.in`. The [Cloudflare validator](deploy/validate-cloudflare.py) checks exact custom domains and static assets. Dashboard rollout verifies guest API isolation and the published guest SPA and CSP. The [Vite build environment](scripts/vite-build-env.mjs) isolates local environment files from production frontend builds. Docker Compose on Lightsail runs Nginx, the API on internal port 3000, and PostgreSQL. [Cloudflare CI](.github/workflows/cloudflare.yml) and [API image CI](.github/workflows/api-image.yml) are separate workflows.
 
 ## Maintenance
 

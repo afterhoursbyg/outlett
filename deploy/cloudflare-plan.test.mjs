@@ -16,6 +16,8 @@ test("selects frontends using the workspace dependency graph", () => {
   assert.deepEqual(selectWorkers(["tsconfig.base.json"]), ["dashboard", "billing", "captain"]);
   assert.deepEqual(selectWorkers(["deploy/validate-cloudflare.py"]), ["dashboard", "billing", "captain"]);
   assert.deepEqual(selectWorkers(["deploy/test_cloudflare_config.py"]), ["dashboard", "billing", "captain"]);
+  assert.deepEqual(selectWorkers(["scripts/vite-build-env.mjs"]), ["dashboard", "billing", "captain"]);
+  assert.deepEqual(selectWorkers(["scripts/vite-build-env.test.mjs"]), ["dashboard", "billing", "captain"]);
 });
 
 test("skips backend and documentation changes", () => {

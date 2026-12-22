@@ -9,7 +9,8 @@ config({
 
 async function start() {
   const host = process.env.HOST || "127.0.0.1";
-  const port = Number(process.env.PORT ?? 3003);
+  const defaultPort = process.env.NODE_ENV === "production" ? 3000 : 4000;
+  const port = Number(process.env.PORT ?? defaultPort);
   if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error("PORT must be between 1 and 65535.");
 
   const [{ createApiServer }, { pool }, { attachSocketServer }, { authorizeBillingSocket }] = await Promise.all([

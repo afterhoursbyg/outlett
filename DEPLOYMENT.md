@@ -147,7 +147,7 @@ The deploy hook checks Nginx configuration and gracefully reloads it after a suc
 | `outlett-billing` | `billing.outlett.in` |
 | `outlett-captain` | `captain.outlett.in` |
 
-Dashboard publishes both hostnames from the same static build. The public menu origin has its own guest API access. Keep `https://dinein.outlett.in` out of the staff `ALLOWED_ORIGINS` list. Production QR links use `https://dinein.outlett.in/dine-in/:tableId`, and existing Dashboard QR links redirect there. Local QR links stay on the Dashboard origin, normally `http://localhost:3000`.
+Dashboard publishes both hostnames from the same static build. Production Vite builds ignore local `.env` files and use the public HTTPS defaults or explicit build environment overrides. The public menu origin has its own guest API access. Keep `https://dinein.outlett.in` out of the staff `ALLOWED_ORIGINS` list. Production QR links use `https://dinein.outlett.in/dine-in/:tableId`, and existing Dashboard QR links redirect there. Local QR links use the Dine-in dev server at `http://localhost:3004`.
 
 The frontends publish static assets only. Their pages, SPA fallbacks, and `/sw.js` do not invoke Worker code. Browser requests go straight to the API, including credentialed CORS preflights. Express handles API and Socket.IO traffic on the VPS. [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 
@@ -309,4 +309,6 @@ The dump includes Drizzle migration history. The migration command reconciles ru
 
 ## Local development
 
-Run `pnpm dev` from the repository root with Docker running. It starts the Compose backend, waits for it, then launches Vite. Compose uses `.env.local` when present and otherwise uses its default `.env` lookup. Ctrl+C stops Vite. Use `docker compose --env-file .env.local stop` to stop the backend when using `.env.local`. Local Nginx binds to `127.0.0.1:3003`. Use `localhost` consistently in browser URLs for cookie scoping. For an existing local Docker volume, keep its original `POSTGRES_USER`, `POSTGRES_DB`, and owner password in `.env.local`. The image initializes those values only on an empty volume.
+The local port layout has no VPS port changes. The production API image, Compose health check, and Nginx upstream use internal port 3000.
+
+Run `pnpm dev` from the repository root with Docker running. It starts the Compose backend, waits for it, then launches Vite. Compose uses `.env.local` when present and otherwise uses its default `.env` lookup. Ctrl+C stops Vite. Use `docker compose --env-file .env.local stop` to stop the backend when using `.env.local`. Dashboard, Billing, Captain, and Dine-in use ports 3001, 3002, 3003, and 3004 respectively. Local Nginx exposes the API and Better Auth at `127.0.0.1:4000`. When updating an existing `.env.local`, align its local URL and port values with `.env.example` while keeping the credentials for the existing database volume. Use `localhost` consistently in browser URLs for cookie scoping. For an existing local Docker volume, keep its original `POSTGRES_USER`, `POSTGRES_DB`, and owner password in `.env.local`. The image initializes those values only on an empty volume.

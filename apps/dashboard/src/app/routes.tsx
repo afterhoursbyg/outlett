@@ -1,4 +1,4 @@
-import { DINE_IN_ORIGIN } from "@outlett/types/menu";
+import { isDineInSite } from "../features/menu/dine-in-origin";
 import { lazy } from "react";
 import { Navigate, useLocation, useParams, useRoutes, type RouteObject } from "react-router";
 import { NotFoundPage } from "@ui/not-found";
@@ -58,5 +58,5 @@ const routes: RouteObject[] = [
 ];
 
 export function DashboardRoutes() {
-  return useRoutes(window.location.origin === DINE_IN_ORIGIN ? [...menuRoutes, { path: "*", element: <NotFoundPage message="Scan the QR code on your table to open the menu." /> }] : routes);
+  return useRoutes(isDineInSite() ? [...menuRoutes, { path: "*", element: <NotFoundPage message="Scan the QR code on your table to open the menu." /> }] : routes);
 }
