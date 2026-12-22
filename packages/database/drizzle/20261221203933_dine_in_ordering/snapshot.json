@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5bb42d11-6e81-4d37-9746-14a277ea973a",
+  "prevIds": [
+    "b741ac31-a80d-4fdd-8eda-ebfdf2b98e38"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "dining_tables",
+        "dine_in_ordering"
+      ],
+      "writes": [
+        "s|col|public.dining_tables.dine_in_ordering",
+        "n|col|public.dining_tables.dine_in_ordering",
+        "e|col|public.dining_tables.dine_in_ordering"
+      ],
+      "reads": [
+        "n|tbl|public.dining_tables",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dining_tables",
+        "name": "dine_in_ordering",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

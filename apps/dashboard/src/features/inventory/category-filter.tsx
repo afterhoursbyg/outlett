@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSelect } from "@ui/form-field";
 import { usePathname, useRouter, useSearchParams } from "@outlett/api-client/router";
 
 /** Category picker for the item catalog; a select scales better than one chip per category. */
@@ -8,7 +9,7 @@ export function CategoryFilter({ value, options }: { list?: unknown; value: stri
   const pathname = usePathname();
   const params = useSearchParams();
   return (
-    <select
+    <FormSelect
       value={value}
       onChange={(e) => {
         const next = new URLSearchParams(params.toString());
@@ -21,6 +22,6 @@ export function CategoryFilter({ value, options }: { list?: unknown; value: stri
     >
       <option value="">All categories</option>
       {options.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.count})</option>)}
-    </select>
+    </FormSelect>
   );
 }

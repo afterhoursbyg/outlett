@@ -41,7 +41,7 @@ export function createApiServer() {
   });
 
   app.use("/api", (request, response, next) => {
-    const { headers, status } = apiOriginPolicy(request.method, incomingHeaders(request));
+    const { headers, status } = apiOriginPolicy(request.method, incomingHeaders(request), request.path.startsWith("/dine-in/"));
     for (const [name, value] of headers) {
       if (name === "vary") response.vary(value);
       else response.setHeader(name, value);

@@ -1,6 +1,7 @@
 "use client";
 
-import { LayoutGrid, Plus, Radio, ScrollText, ShoppingBag, ToggleRight, type LucideIcon } from "lucide-react";
+import { Plus, Radio, ScrollText, ShoppingBag, ToggleRight, type LucideIcon } from "lucide-react";
+import { DiningTableIcon } from "@ui/dining-table-icon";
 import Link from "@outlett/api-client/router";
 
 import { ScreenHeader } from "../../shared/ui/screen";
@@ -8,12 +9,12 @@ import { useBilling } from "../../shared/outlet-session";
 
 /** The counter's tile menu: one tap to every screen this person may use. */
 export function OperationsScreen() {
-  const { base, can } = useBilling();
+  const { base, can, canStartOrder, defaultOrderType } = useBilling();
   const tiles: { href: string; label: string; hint: string; icon: LucideIcon; show: boolean }[] = [
-    { href: `${base}/order?type=TAKEAWAY`, label: "New order", hint: "Pick Up, delivery or dine in", icon: Plus, show: can("order:take") },
-    { href: base, label: "Table view", hint: "Running and empty tables", icon: LayoutGrid, show: true },
+    { href: `${base}/order`, label: "New order", hint: "Start an order", icon: Plus, show: !!defaultOrderType },
+    { href: base, label: "Table view", hint: "Running and empty tables", icon: DiningTableIcon, show: true },
     { href: `${base}/live`, label: "Live view", hint: "Running orders and KOTs", icon: Radio, show: true },
-    { href: `${base}/order?type=DELIVERY`, label: "Delivery", hint: "Start a delivery order", icon: ShoppingBag, show: can("order:take") },
+    { href: `${base}/order?type=DELIVERY`, label: "Delivery", hint: "Start a delivery order", icon: ShoppingBag, show: canStartOrder("DELIVERY") },
     { href: `${base}/bills`, label: "Orders", hint: "Today's bills and payments", icon: ScrollText, show: can("bill:reports") },
     { href: `${base}/items`, label: "Item on/off", hint: "Switch off what has run out", icon: ToggleRight, show: can("menu:onoff") },
   ];

@@ -130,7 +130,7 @@ The deploy hook checks Nginx configuration and gracefully reloads it after a suc
 ## Deploy the static frontends
 
 1. From the repository root, authenticate Wrangler with `pnpm exec wrangler login`. Check `pnpm exec wrangler whoami` and select the account owning the zone. If you can access several accounts, export `CLOUDFLARE_ACCOUNT_ID` for the correct account.
-2. In **Cloudflare → DNS**, check that `dashboard`, `billing`, and `captain` are free to attach as Worker Custom Domains. Resolve old records on those hostnames before attaching them. Wrangler declares each Custom Domain, and Cloudflare manages its DNS record and certificate. Keep the `api` record DNS-only and pointed at Lightsail. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+2. In **Cloudflare → DNS**, check that `dashboard`, `dinein`, `billing`, and `captain` are free to attach as Worker Custom Domains. Resolve old records on those hostnames before attaching them. Wrangler declares each Custom Domain, and Cloudflare manages its DNS record and certificate. Keep the `api` record DNS-only and pointed at Lightsail. [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 3. Deploy the API revision first on the VPS. Verify the credentialed preflight below before publishing the frontend assets.
 4. Deploy the frontend assets with the existing commands from the repository root, or use the workflow below. The Wrangler configs retain the custom domains and SPA fallback.
 
@@ -140,6 +140,8 @@ The deploy hook checks Nginx configuration and gracefully reloads it after a suc
    pnpm deploy:billing --keep-vars
    pnpm deploy:captain --keep-vars
    ```
+
+Dashboard’s static Worker also serves `dinein.outlett.in`. Deploy the API and its migration before publishing Dashboard and Captain. The public menu origin has its own guest API access. Keep `https://dinein.outlett.in` out of the staff `ALLOWED_ORIGINS` list. Existing Dashboard QR links redirect to the new guest domain.
 
 The frontends publish static assets only. Their pages, SPA fallbacks, and `/sw.js` do not invoke Worker code. Browser requests go straight to the API, including credentialed CORS preflights. Express handles API and Socket.IO traffic on the VPS. [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 
@@ -185,6 +187,14 @@ The production jobs share a queue. Each checks that its revision is still at the
 4. Install or open each PWA. Confirm `/sw.js` revalidates, secure-origin registration succeeds, offline navigation shows the offline page, and no authenticated `/api` responses appear in Cache Storage.
 5. In **Cloudflare → Workers & Pages**, open each frontend and verify its current deployment uses only static assets. In **Metrics**, select a time range starting after the deployment and make a few page loads and API calls. The frontend should show no new script invocations or CPU time. Zone HTTP analytics can still count asset traffic. [Cloudflare Workers metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)
 6. Monitor the backend with `"${compose[@]}" logs --tail=100 app nginx postgres`.
+
+### Verify guest ordering
+
+Enable **Dine-in QR** for a dining location in Dashboard and scan one of its table codes. The menu opens on `dinein.outlett.in`. Check that the bottom-right **Menu** button scrolls to the selected category and that items switched off for the table’s area remain visible without an order button. Items and variants are available in all areas by default unless turned off.
+
+Tables start with guest ordering locked. Use the lock button on the Billing or Captain table tile to unlock ordering for up to two hours. The guest menu notices the unlock automatically. Locking the table, printing, settling or cancelling its bill, moving the order, or disabling its Dine-in QR revokes guest access. Locking the table keeps any submitted request available for staff review.
+
+Submit a guest request and check that a red bell appears on the correct Billing or Captain table. Review the items there and confirm to create the KOT. **Print KOT in kitchen** opens the browser print dialog for that KOT using the existing printing setup. Repeat with another table and verify each guest session can submit only for its own table.
 
 ## Back up PostgreSQL hourly
 

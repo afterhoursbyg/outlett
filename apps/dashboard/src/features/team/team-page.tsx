@@ -1,3 +1,4 @@
+import { FormSelect } from "@ui/form-field";
 import Link from "@outlett/api-client/router";
 
 import { hrefFor, ListToolbar, Pagination, SortTh, type ListCtx } from "@/shared/ui/list-controls";
@@ -9,7 +10,7 @@ import { roleLabel } from "@outlett/auth/permissions";
 
 import { TeamRow } from "./staff-actions";
 import { TeamForm } from "./team-form";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { DashboardData } from "@/shared/api/dashboard-data";
 import type { TeamData } from "@outlett/types/dashboard/outlet/team";
 
@@ -21,14 +22,15 @@ const teamSpec = {
 
 export default function TeamPage() {
   const { outletSlug } = useParams();
-  return <DashboardData<TeamData> path={`outlet/${encodeURIComponent(outletSlug!)}/team`}>{(payload) => <View payload={payload} />}</DashboardData>;
+  return <DashboardData<TeamData> includeSearch={false} path={`outlet/${encodeURIComponent(outletSlug!)}/team`}>{(payload) => <View payload={payload} />}</DashboardData>;
 }
 
 function View({ payload }: { payload: TeamData }) {
-  const { locations, sp, members, access, outletSlug, subOutlet } = payload;
+  const { locations, members, access, outletSlug, subOutlet } = payload;
+  const [search] = useSearchParams();
   const navigate = useNavigate();
   const spec = { ...teamSpec, filters: { ...teamSpec.filters, location: ["outlet-wide", ...locations.map((location) => location.id)] } };
-  const state = parseList(sp, spec);
+  const state = parseList(Object.fromEntries(search), spec);
   const location = state.filters.location;
   const filtered = members.filter((member) =>
     (!location || (location === "outlet-wide" ? !member.subOutletId : member.subOutletId === location))
@@ -51,7 +53,7 @@ function View({ payload }: { payload: TeamData }) {
             <ListToolbar list={list} placeholder="Search name, username, email or role" chips={[
               { key: "role", title: "Role", options: [{ value: "", label: "All roles" }, ...roles.map((r) => ({ value: r, label: roleLabel(r), count: members.filter((m) => m.role === r).length }))] },
             ]}>
-              <select
+              <FormSelect
                 aria-label="Filter by sub-outlet"
                 className="h-9 rounded-lg border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring"
                 value={location ?? ""}
@@ -60,7 +62,7 @@ function View({ payload }: { payload: TeamData }) {
                 <option value="">All sub-outlets</option>
                 {locations.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                 <option value="outlet-wide">Outlet-wide or unassigned</option>
-              </select>
+              </FormSelect>
             </ListToolbar>
             <DataTable>
               <thead>
@@ -86,7 +88,7 @@ function View({ payload }: { payload: TeamData }) {
                     canManage={canManage && member.role !== "OWNER" && !member.platformAdmin}
                     member={{ id: member.id, name: member.name, username: member.username, email: member.email, role: member.role, roleLabel: roleLabel(member.role), subOutletId: member.subOutletId, subOutletName: member.subOutletName, locked: member.userStatus === "LOCKED"}}
                     // Opened by a link with ?edit=<id>.
-                    defaultOpen={sp.edit === member.id}
+                    defaultOpen={search.get("edit") === member.id}
                   />
                 ))}
               </tbody>

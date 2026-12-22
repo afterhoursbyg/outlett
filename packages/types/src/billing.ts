@@ -1,3 +1,4 @@
+import type { DineInRequest } from "./menu";
 import type { MenuDetails } from "./menu";
 
 export type OrderType = "DINE_IN" | "TAKEAWAY" | "DELIVERY";
@@ -11,7 +12,7 @@ export type BillingMenu = {
 
 export type RunningOrder = { id: string; orderNo: number; type: OrderType; status: "OPEN" | "BILLED"; total: string; items: number; createdAt: string; /** Minutes since the order was opened. */ minutes: number; customerName: string | null; tableId: string | null };
 
-export type FloorTable = { id: string; area: string; name: string; order: RunningOrder | null };
+export type FloorTable = { id: string; area: string; name: string; order: RunningOrder | null; dineIn?: { expiresAt: number | null; pending: DineInRequest | null } };
 
 export type TableRow = { id: string; area: string; name: string; active: boolean };
 
@@ -39,6 +40,8 @@ export type BillRow = {
   items: number; subtotal: string; discount: string; total: string; cash: string; upi: string; card: string; other: string;
   createdAt: string; settledAt: string | null; createdByName: string;
 };
+
+export type DashboardOrderRow = BillRow & { tax: string; lines: { name: string; qty: string }[] };
 
 export type SalesDateRange = { from: string; to: string };
 export type SalesSummary = { range: SalesDateRange; bills: BillRow[]; settled: number; running: number; cancelled: number; sales: string; discount: string; cash: string; upi: string; card: string; other: string };

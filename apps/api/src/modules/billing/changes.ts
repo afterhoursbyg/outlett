@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { afterResponse } from "../../server/request-context";
 
-type BillingChange = "orders" | "menu";
+export type BillingChange = "orders" | "menu" | "session";
 type Listener = (outletId: string, change: BillingChange) => void;
 const changes = new EventEmitter<{ change: Parameters<Listener> }>();
 

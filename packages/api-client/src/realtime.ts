@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { io } from "socket.io-client";
 import { apiOrigin } from "./origin";
 
-type BillingChange = "orders" | "menu";
+export type BillingChange = "orders" | "menu" | "session";
 type BillingMode = "pos" | "captain";
 
 export function useOutletEvents(outletSlug: string, mode: BillingMode, invalidate: (change?: BillingChange) => void) {
@@ -25,7 +25,11 @@ export function useOutletEvents(outletSlug: string, mode: BillingMode, invalidat
     socket.on("billing:changed", invalidate);
     socket.on("connect_error", (error: Error & { data?: { status?: number } }) => {
       // Socket.IO handles transport retries. Middleware rejections need an explicit retry.
-      if (socket.active || (error.data?.status && error.data.status < 500)) return;
+      if (socket.active) return;
+      if (error.data?.status && error.data.status < 500) {
+        invalidate("session");
+        return;
+      }
       retryTimer = setTimeout(() => socket.connect(), retryDelay);
       retryDelay = Math.min(retryDelay * 2, 15_000);
     });

@@ -1,23 +1,35 @@
 "use client";
 
 import {
+  Bell,
   Bike,
+  LockKeyhole,
+  LockKeyholeOpen,
+  Loader2,
   Clock,
   Eye,
   Printer,
-  UtensilsCrossed,
+  ReceiptText,
 } from "lucide-react";
+import { DiningTableIcon } from "@ui/dining-table-icon";
 import { PaperBag } from "lucide-react";
+import { postOperation } from "@outlett/api-client";
 import Link from "@outlett/api-client/router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { ScreenState } from "../../shared/ui/modal";
+import { ErrorNote, Modal, ScreenState } from "../../shared/ui/modal";
 import { Tip } from "../../shared/ui/tip";
+import { billingKeys } from "../../shared/outlet-api";
 import { useBilling } from "../../shared/outlet-session";
 import { useFloor } from "./queries";
+import { PrintedBillSettlement } from "../orders/printed-bill-settlement";
+import { useOrder, useSettle } from "../orders/queries";
+import { DineInPanel } from "./dine-in-panel";
 import { formatINR } from "@core/lib/format";
 import type { FloorTable } from "@outlett/types/billing";
 import { Button } from "@ui/button";
+import { notify } from "@ui/toast";
 import { cn } from "@ui/utils";
 
 const captainGrid = "grid grid-cols-3 gap-2 min-[520px]:grid-cols-4 lg:grid-cols-6";
@@ -31,21 +43,27 @@ const ago = (m: number) =>
   m < 60 ? `${Math.max(0, m)} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 
 export function FloorScreen() {
-  const { base, mode, can } = useBilling();
+  const { base, mode, can, canStartOrder } = useBilling();
   const floor = useFloor();
   const [area, setArea] = useState<string | null>(null);
+  const [guestTableId, setGuestTableId] = useState<string | null>(null);
+  const [settlementOrderId, setSettlementOrderId] = useState<string | null>(null);
   const captain = mode === "captain";
+  const canSettle = !captain && can("bill:settle");
   const canTake = can("order:take");
+  const canPickup = canStartOrder("TAKEAWAY");
+  const canDelivery = canStartOrder("DELIVERY");
 
   if (!floor.data)
     return (
-      <ScreenState layout="floor" captain={mode === "captain"} canTake={canTake}
+      <ScreenState layout="floor" captain={mode === "captain"} canTake={canPickup || canDelivery}
         loading={floor.isPending}
         error={floor.error}
         onRetry={() => floor.refetch()}
       />
     );
   const { tables, others } = floor.data;
+  const guestTable = tables.find((table) => table.id === guestTableId);
   const areas = [...new Set(tables.map((t) => t.area))];
   // The counter shows every area on a large screen, where the area tabs are hidden.
   const shown = captain || area === null ? tables : tables.filter((t) => t.area === area);
@@ -56,23 +74,27 @@ export function FloorScreen() {
 
   return (
     <div className={cn("mx-auto w-full space-y-4 p-3 sm:p-5 sm:pt-3", captain ? "max-w-6xl pb-8" : "max-w-[110rem]")}>
-      <div className={cn("flex flex-wrap items-center gap-2", captain ? canTake ? "justify-end" : "sr-only" : "border-b border-border/40 pb-3")}>
+      {canSettle && settlementOrderId && (
+        <TableBillSettlement key={settlementOrderId} orderId={settlementOrderId} onClose={() => setSettlementOrderId(null)} />
+      )}
+      {guestTable && canTake && <DineInPanel key={guestTable.id} table={guestTable} onClose={() => setGuestTableId(null)} />}
+      <div className={cn("flex flex-wrap items-center gap-2", captain ? (canPickup || canDelivery) ? "justify-end" : "sr-only" : "border-b border-border/40 pb-3")}>
         {captain ? <h1 className="sr-only">All tables</h1> : <h1 className="mr-auto text-xl font-semibold leading-none">Table view</h1>}
-        {canTake && (
-          <>
-            <Button asChild variant="outline">
-              <Link href={`${base}/order?type=DELIVERY`}>
-                <Bike />
-                Delivery
-              </Link>
-            </Button>
-            <Button asChild>
-              <Link href={`${base}/order?type=TAKEAWAY`}>
-                <PaperBag />
-                Pick Up
-              </Link>
-            </Button>
-          </>
+        {canDelivery && (
+          <Button asChild variant="outline">
+            <Link href={`${base}/order?type=DELIVERY`}>
+              <Bike />
+              Delivery
+            </Link>
+          </Button>
+        )}
+        {canPickup && (
+          <Button asChild>
+            <Link href={`${base}/order?type=TAKEAWAY`}>
+              <PaperBag />
+              Pick Up
+            </Link>
+          </Button>
         )}
       </div>
 
@@ -131,11 +153,11 @@ export function FloorScreen() {
 
       {tables.length === 0 && (
         <div className="rounded-xl border border-dashed bg-card p-8 text-center">
-          <UtensilsCrossed className="mx-auto size-7 text-muted-foreground/60" />
+          <DiningTableIcon className="mx-auto size-7 text-muted-foreground/60" />
           <p className="mt-2 font-medium">No tables yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Tables are set up in the dashboard under Billing → Tables.{" "}
-            Pick Up and delivery work without tables.
+            Tables are set up in the dashboard under Menu → Tables.
+            {!captain && " Pick Up and delivery work without tables."}
           </p>
         </div>
       )}
@@ -157,6 +179,7 @@ export function FloorScreen() {
               className={captain ? captainGrid : "grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-12"}
             >
               {group.map((t) => {
+                  const order = t.order;
                   const card =
                     mode === "captain" ? (
                       <CaptainCard table={t} />
@@ -177,28 +200,57 @@ export function FloorScreen() {
                       ) : (
                         card
                       )}
-                      {mode === "pos" && t.order && (
+                      {canTake && t.dineIn && (
+                        <div className="absolute right-1 top-1 flex gap-1">
+                          {t.dineIn.pending && <Button type="button" size="icon" variant="ghost"
+                            className="size-7 rounded-md bg-background/90 text-red-600 shadow-sm hover:text-red-700"
+                            aria-label={`Review guest request for table ${t.name}`}
+                            onClick={() => setGuestTableId(t.id)}>
+                            <Bell className="fill-current" />
+                          </Button>}
+                          <TableOrderingLock table={t} />
+                        </div>
+                      )}
+                      {!captain && order && (
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex translate-y-1/2 justify-center gap-1.5">
-                          {can("bill:generate") && (
-                            <Tip label="Print bill">
-                              <Link
-                                href={`${base}/order/${t.order.id}?print=bill`}
-                                aria-label={`Print bill for table ${t.name}`}
-                                className="pointer-events-auto rounded-md border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground"
-                              >
-                                <Printer className="size-5" />
-                              </Link>
-                            </Tip>
+                          {order.status === "BILLED" ? (
+                            canSettle && (
+                              <Tip label="Settle bill">
+                                <button
+                                  type="button"
+                                  aria-label={`Settle bill for table ${t.name}`}
+                                  aria-haspopup="dialog"
+                                  className="pointer-events-auto rounded-md border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground"
+                                  onClick={() => setSettlementOrderId(order.id)}
+                                >
+                                  <ReceiptText className="size-5" />
+                                </button>
+                              </Tip>
+                            )
+                          ) : (
+                            <>
+                              {can("bill:generate") && (
+                                <Tip label="Print bill">
+                                  <Link
+                                    href={`${base}/order/${order.id}?print=bill`}
+                                    aria-label={`Print bill for table ${t.name}`}
+                                    className="pointer-events-auto rounded-md border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground"
+                                  >
+                                    <Printer className="size-5" />
+                                  </Link>
+                                </Tip>
+                              )}
+                              <Tip label="View bill amount">
+                                <Link
+                                  href={`${base}/order/${order.id}?view=bill`}
+                                  aria-label={`View order on table ${t.name}`}
+                                  className="pointer-events-auto rounded-md border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground"
+                                >
+                                  <Eye className="size-5" />
+                                </Link>
+                              </Tip>
+                            </>
                           )}
-                          <Tip label="View bill amount">
-                            <Link
-                              href={`${base}/order/${t.order.id}?view=bill`}
-                              aria-label={`View order on table ${t.name}`}
-                              className="pointer-events-auto rounded-md border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground"
-                            >
-                              <Eye className="size-5" />
-                            </Link>
-                          </Tip>
                         </div>
                       )}
                     </div>
@@ -210,7 +262,7 @@ export function FloorScreen() {
       })}
 
       {/* Pick up and delivery work like tables: a running order is a card. */}
-      {([["TAKEAWAY", "Pick Up"], ["DELIVERY", "Delivery"]] as const).map(([type, label]) => {
+      {!captain && ([["TAKEAWAY", "Pick Up"], ["DELIVERY", "Delivery"]] as const).map(([type, label]) => {
         const running = others.filter((o) => o.type === type);
         // Nothing running: no section. A new one starts from the Pick Up / Delivery buttons at the top.
         if (running.length === 0) return null;
@@ -246,6 +298,37 @@ export function FloorScreen() {
   );
 }
 
+function TableBillSettlement({ orderId, onClose }: { orderId: string; onClose: () => void }) {
+  const order = useOrder(orderId);
+  const settle = useSettle();
+  const bill = order.data;
+
+  if (bill?.status === "BILLED" && !order.error) {
+    return (
+      <PrintedBillSettlement
+        total={Number(bill.total)}
+        initialTip={bill.tip}
+        pending={settle.isPending}
+        error={settle.error?.message ?? ""}
+        onClose={onClose}
+        onSettle={(pay) => settle.mutate({ orderId, pay }, { onSuccess: onClose })}
+      />
+    );
+  }
+
+  return (
+    <Modal title="Settle bill" onClose={() => { if (!settle.isPending) onClose(); }}>
+      {order.isPending || settle.isPending ? (
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" /> {settle.isPending ? "Settling bill…" : "Loading bill…"}
+        </p>
+      ) : (
+        <ErrorNote>{order.error?.message ?? "This bill is no longer awaiting settlement."}</ErrorNote>
+      )}
+    </Modal>
+  );
+}
+
 /** Running = amber, bill printed = green, empty = plain. */
 const tone = {
   OPEN: "border-amber-400 bg-amber-100 dark:bg-amber-400/14",
@@ -253,6 +336,28 @@ const tone = {
 } as const;
 
 /** Tablet card: big table name, a timer tab on top and the amount at the bottom. */
+function TableOrderingLock({ table }: { table: FloorTable }) {
+  const session = useBilling();
+  const client = useQueryClient();
+  const unlocked = (table.dineIn?.expiresAt ?? 0) > Date.now();
+  const lock = useMutation({
+    mutationFn: (enable: boolean) => postOperation<{ ok: true }>("/api/billing/dine-in/unlock", [
+      session.outletSlug, table.id, enable, session.mode,
+    ]),
+    onError: (error) => notify(error.message, "error"),
+    onSettled: () => client.invalidateQueries({ queryKey: billingKeys.floor(session) }),
+  });
+
+  return (
+    <Button type="button" size="icon" variant="ghost" disabled={lock.isPending}
+      className="size-7 rounded-md bg-background/90 shadow-sm"
+      aria-label={`${unlocked ? "Lock" : "Unlock"} guest ordering for table ${table.name}`}
+      onClick={() => lock.mutate(!unlocked)}>
+      {lock.isPending ? <Loader2 className="animate-spin" /> : unlocked ? <LockKeyholeOpen /> : <LockKeyhole />}
+    </Button>
+  );
+}
+
 function CaptainCard({ table: t }: { table: FloorTable }) {
   const o = t.order;
   return (

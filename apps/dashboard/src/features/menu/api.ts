@@ -1,3 +1,4 @@
+import type { MenuVariantChange } from "@outlett/validators/inventory";
 import { postOperation } from "@outlett/api-client";
 import type * as Operations from "@outlett/types/dashboard/menu";
 
@@ -7,6 +8,9 @@ export const createMenuItemAction = (...args: Parameters<typeof Operations.creat
 
 export const updateMenuItemAction = (...args: Parameters<typeof Operations.updateMenuItemAction>) =>
   postOperation<Awaited<ReturnType<typeof Operations.updateMenuItemAction>>>("/api/dashboard/menu/updateMenuItemAction", args);
+
+export const changeMenuVariantAction = (outletSlug: string, change: MenuVariantChange) =>
+  postOperation<Awaited<ReturnType<typeof Operations.changeMenuVariantAction>>>("/api/dashboard/menu/changeMenuVariantAction", [outletSlug, change]);
 
 export const toggleMenuItemAction = (...args: Parameters<typeof Operations.toggleMenuItemAction>) =>
   postOperation<Awaited<ReturnType<typeof Operations.toggleMenuItemAction>>>("/api/dashboard/menu/toggleMenuItemAction", args);

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Boxes, CheckCircle2, ChevronDown, ClipboardCheck, FileClock, PackageCheck, Wallet, PackagePlus, ShoppingCart } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Boxes, CheckCircle2, ChevronDown, ClipboardCheck, FileClock, PackageCheck, Wallet, ShoppingCart } from "lucide-react";
 import Link from "@outlett/api-client/router";
 
 import { DailyBarChart, RankedBars } from "@/shared/ui/charts";
@@ -111,9 +111,8 @@ function View({ payload, request }: { payload: OutletDashboardData; request: Das
       </>
     );
   }
-  const { d, ctx, access, base, salary, salaryMonth, subOutlet, session, showBills, bills, outletSlug, issues, inventoryInsights } = payload;
+  const { d, access, base, salary, salaryMonth, subOutlet, session, showBills, bills, outletSlug, issues, inventoryInsights } = payload;
   const closedToday = !!d.lastClosingDate && d.lastClosingDate >= todayIST();
-  const canWrite = !ctx.isPlatformAdmin && can(access.role, "purchase:post");
 
   const attention = [
     d.lowStock.length > 0 && { href: `${base}/inventory/stock?status=LOW`, icon: AlertTriangle, tone: "bg-amber-50 text-amber-700", title: `${d.lowStock.length} item${d.lowStock.length === 1 ? "" : "s"} at or below alert level`, note: "Review before the next order" },
@@ -128,16 +127,10 @@ function View({ payload, request }: { payload: OutletDashboardData; request: Das
       <PageHeader
         title={`${greeting()}, ${session.user.name.split(" ")[0]}`}
         description={`${access.outletName} · ${subOutlet.name} · closed through ${d.lastClosingDate ? formatDate(d.lastClosingDate) : "no day yet"}`}
-        actions={canWrite && (
-          <>
-            <Button asChild variant="outline"><Link href={`${base}/inventory/wastage`}><AlertTriangle />Log wastage</Link></Button>
-            <Button asChild><Link href={`${base}/inventory/purchases`}><PackagePlus />Record purchase</Link></Button>
-          </>
-        )}
       />
 
       {showBills && (
-        <SalesStatistics summary={bills} location={subOutlet.name} isFetching={request.isFetching} failed={!!request.error} refresh={request.refresh}>
+        <SalesStatistics summary={bills} ordersHref={`${base}/orders${bills ? `?salesDate=${bills.range.from}&salesEnd=${bills.range.to}` : ""}`} location={subOutlet.name} isFetching={request.isFetching} failed={!!request.error}>
           {bills && <BillsForPeriod summary={bills} />}
         </SalesStatistics>
       )}

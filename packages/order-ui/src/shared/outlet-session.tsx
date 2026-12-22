@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { BillingAppMode, BillingPermission } from "@outlett/auth/billing-permissions";
+import { ORDER_TYPE_PERMISSION, type BillingAppMode, type BillingPermission } from "@outlett/auth/billing-permissions";
 
 export type BillingSession = {
   outletSlug: string; outletName: string; subOutlet: { id: string; name: string }; locations: { id: string; name: string }[];
@@ -13,5 +13,8 @@ export const BillingSessionProvider = SessionContext.Provider;
 export function useBilling() {
   const session = useContext(SessionContext);
   if (!session) throw new Error("useBilling must be used inside the outlet layout.");
-  return { ...session, base: `/outlet/${session.outletSlug}`, can: (p: BillingPermission) => session.allowed.includes(p) };
+  const can = (permission: BillingPermission) => session.allowed.includes(permission);
+  const canStartOrder = (type: keyof typeof ORDER_TYPE_PERMISSION) => (session.mode === "pos" || type === "DINE_IN") && can(ORDER_TYPE_PERMISSION[type]);
+  const defaultOrderType = (["TAKEAWAY", "DINE_IN", "DELIVERY"] as const).find(canStartOrder);
+  return { ...session, base: `/outlet/${session.outletSlug}`, can, canStartOrder, defaultOrderType };
 }

@@ -1,0 +1,72 @@
+# Outlett app graph
+
+Read this first to find the relevant entry points. Paths are relative to the repo root. The linked routes, schemas, and services are the source of truth for implementation details.
+
+```mermaid
+flowchart LR
+  Guest["Guest QR menu"] --> Dash["Dashboard Vite SPA"]
+  Billing["Billing Vite SPA"] --> OrderUI["Shared order-ui"]
+  Captain["Captain Vite SPA"] --> OrderUI
+  Dash --> Client["api-client · HTTP and realtime"]
+  OrderUI --> Client
+  Dash --> UI["ui · components / core · utilities"]
+  OrderUI --> UI
+  Client <-->|HTTP and Socket.IO| API["API · Express"]
+  API --> Auth["auth · sessions, scopes and permissions"]
+  API --> DB["database · Drizzle and PostgreSQL"]
+  Auth --> DB
+  API --> Contract["types and validators"]
+  Dash --> Contract
+  OrderUI --> Contract
+```
+
+## Entry points
+
+| Surface | Start here | Scope |
+| --- | --- | --- |
+| Dashboard · port 3000 | [app/routes.tsx](apps/dashboard/src/app/routes.tsx), [outlet-layout.tsx](apps/dashboard/src/app/outlet-layout.tsx), [sidebar.ts](apps/dashboard/src/app/sidebar.ts) | Outlet management under `/outlet/:outletSlug`, plus platform admin and account flows |
+| Dine-in guest menu | [menu/routes.tsx](apps/dashboard/src/features/menu/routes.tsx), [dine-in-page.tsx](apps/dashboard/src/features/menu/dine-in-page.tsx) | Public `/dine-in/:tableId` rendered by Dashboard on the dine-in origin |
+| Billing · port 3001 | [main.tsx](apps/billing/src/main.tsx), [shared routes](packages/order-ui/src/app/routes.tsx) | POS mode for billers, with floor, live orders, order editor, operations, availability, and bills |
+| Captain · port 3002 | [main.tsx](apps/captain/src/main.tsx), [captain-app.tsx](apps/captain/src/captain-app.tsx), [shared routes](packages/order-ui/src/app/routes.tsx) | Captain mode for waiters, with shared order screens and Captain appearance settings |
+| API · port 3003 | [server.ts](apps/api/src/server.ts), [express-app.ts](apps/api/src/server/express-app.ts), [module registry](apps/api/src/modules/index.ts) | Express route registration, session cookies, origin policy, HTTP and Socket.IO |
+| Data | [schema.ts](packages/database/src/schema.ts), [with-outlet.ts](packages/database/src/with-outlet.ts), [migrations](packages/database/drizzle/) | PostgreSQL schema, outlet-scoped transactions, and migration history |
+
+## Feature ownership
+
+Dashboard features live under `apps/dashboard/src/features/`. Shared Billing and Captain features live under `packages/order-ui/src/features/`. API modules live under `apps/api/src/modules/`, each with a `routes.ts` entry point.
+
+| Domain | Frontend features | API module and path family | Data and behavior |
+| --- | --- | --- | --- |
+| Account and sign-in | Dashboard `auth`, `profile`, shared `auth` | `auth` · `/api/auth/*`, dashboard account and sign-in, billing sign-in | Better Auth user/session/account records and origin-specific cookies |
+| Platform administration | Dashboard `admin` | `admin` · `/api/dashboard/admin` | Platform-level administration and outlet provisioning |
+| Outlet overview and settings | Dashboard `overview`, `profile`, outlet layout | `outlets` · dashboard home and outlet session, overview, orders, profile, sub-outlets | Outlets, settings, locations, membership scope |
+| Staff | Dashboard `team` | `team` · dashboard outlet team and team operations | Memberships, roles, assigned locations |
+| Inventory | Dashboard `inventory`, `notifications` | `inventory` · dashboard outlet inventory and inventory operations | Items, units, categories, vendors, purchases, transfers, wastage, adjustments, stock counts, balances, movements, snapshots, notifications, logs |
+| Menu and recipes | Dashboard `menu` | `menu` · dashboard menu operations, outlet menu, inventory recipes | Menu categories, variants, items, recipe lines, tables and QR setup |
+| Guest ordering | Dashboard guest menu, shared `floor/dine-in-panel.tsx` | `menu` · `/api/dine-in/:tableId`; `billing` · `/api/billing/dine-in/:operation` | Open dine-in orders unlock QR-enabled tables. Staff can lock the table and review requests before sending a KOT. |
+| Staff orders and checkout | Shared `floor`, `orders`, `operations`, `bills`, `availability` | `billing` · `/api/outlet/:outletSlug/*` and `/api/billing/orders/:operation` | Dine-in, pickup and delivery, KOTs, order lines, billing, settlement, availability and stock usage |
+| Billing access | Dashboard `billing/permission-settings.tsx`, `billing/biller-app-page.tsx`; shared `auth` | `billing` · dashboard biller-app operations and billing home/outlet session | Per-member permissions and app role assignments |
+| Sales | Dashboard `sales` | `sales` · dashboard outlet sales and sales operations | Daily sales and edit requests |
+| Reporting | Dashboard `reports`, shared `bills` | `reporting` · dashboard all reports and day-end; `billing` · bills and sales statistics | Aggregates over sales, inventory and billing records |
+| Payroll | Dashboard `payroll` | `payroll` · dashboard salaries and my-salary | Salary payments, advances and approval requests |
+
+## Request paths and shared code
+
+- **Dashboard reads and writes** go from a feature's `api.ts` or outlet layout through [api-client](packages/api-client/src/index.ts) to the relevant module's route and controller. Operation schemas unpack input before operations and services apply business rules. Shared request validation is in [validators](packages/validators/src/) and response contracts are in [types](packages/types/src/).
+- **Access** starts in [API auth session resolution](apps/api/src/modules/auth/session.ts). [Dashboard role permissions](packages/auth/src/permissions.ts), [billing grants](packages/auth/src/billing-permissions.ts), and [server authorization helpers](packages/auth/src/context.ts) govern access. Billing session responses feed [the shared session hook](packages/order-ui/src/shared/outlet-session.tsx). Successful billing permission and role saves emit an outlet-scoped session change after commit. Billing and Captain refetch their session on that event and when their realtime connection reconnects.
+- **Pickup and delivery** are automatic for active Billing staff with app access. The permission checklist manages the other grants. Captain is dine-in only, including its floor, live orders, lookup, order details, and bills. [Billing context](apps/api/src/modules/billing/context.ts) also limits legacy Staff sessions on the Captain origin, and the [billing service](apps/api/src/modules/billing/services/billing.ts) scopes reads and writes to the available order types. Dine-in ordering uses `order:take`.
+- **Printed bills in Billing** show a receipt-shaped settlement icon on the table card and a Settle Bill button on the order screen. Both open the [shared payment-mode dialog](packages/order-ui/src/features/orders/printed-bill-settlement.tsx) with cash change or the settlement amount and save the tip with the payment in one settlement transaction. The expandable bill details panel has a full-width charcoal gray background and a standard divider above the total. The surrounding order footer and discount editor follow the app theme, and the toggle stays light. Bill details and the total summary use a consistent amount font size.
+- **Orders and stock** flow through [order operations](apps/api/src/modules/billing/operations/orders.ts) and the billing service. [Stock usage](apps/api/src/modules/billing/services/stock-usage.ts) connects billing to inventory movements. [Order repository](apps/api/src/modules/billing/repositories/orders.ts) reads order details in KOT sequence. The Billing and Captain order screens show unsent items below all existing KOT groups.
+- **Guest ordering** flows from the guest menu through [guest controller](apps/api/src/modules/menu/controllers/dine-in.ts) to table-scoped request state. The guest menu shows the lowest available variant price and the combined quantity for each item. The quantity buttons open a variant sheet for items with variants. Each variant has its own quantity control and cart row. **Place Order** submits the cart for staff review. [Staff review service](apps/api/src/modules/billing/services/dine-in-ordering.ts) uses the open order to enable guest ordering automatically, honors a manual lock for that order, and shares the KOT transaction for staff approval. Printing a bill closes the automatic ordering window.
+- **Realtime** flows from [billing change events](apps/api/src/modules/billing/changes.ts) through the [API socket server](apps/api/src/server/socket-server.ts) and [client subscription](packages/api-client/src/realtime.ts) to [React Query invalidation](packages/order-ui/src/features/orders/billing-realtime.tsx). Shared outlet read helpers and query keys are in [outlet-api.ts](packages/order-ui/src/shared/outlet-api.ts).
+- **Presentation and utilities** live in [ui](packages/ui/src/) for reusable components and [core](packages/core/src/) for shared utilities such as formatting and list parameters.
+
+## Development and deployment
+
+- [Root package scripts](package.json) coordinate pnpm and Turbo. [Workspace catalog](pnpm-workspace.yaml) pins shared dependencies. [dev-backend.sh](scripts/dev-backend.sh) starts local backend infrastructure.
+- API tests live beside server helpers in [apps/api/src/server](apps/api/src/server/). App and package scripts define build, lint, and typecheck commands.
+- [DEPLOYMENT.md](DEPLOYMENT.md) covers production. Cloudflare serves the three Vite builds as static assets, including the dine-in origin on the Dashboard build. Docker Compose on Lightsail runs Nginx, the API, and PostgreSQL. [Cloudflare CI](.github/workflows/cloudflare.yml) and [API image CI](.github/workflows/api-image.yml) are separate workflows.
+
+## Maintenance
+
+On each prompt in this repo, start here and use the closest linked entry point. Before finishing work, check any affected entries and update this graph in the same change when routes, modules, ownership, contracts, permissions, data flows, or deployment change. For prompts that leave the graph accurate, keep the file as-is.

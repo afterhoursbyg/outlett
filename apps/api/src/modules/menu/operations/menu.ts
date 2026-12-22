@@ -4,8 +4,8 @@ import { z } from "zod";
 
 import { ServiceError } from "@outlett/auth/context";
 import { requireOutletContext } from "../../auth/session";
-import { createMenuCategory, createMenuItem, deleteMenuCategory, deleteMenuItem, renameMenuCategory, reorderMenu, saveRecipe, setMenuItemActive, updateMenuItem } from "../services/menu";
-import { menuCategorySchema, menuItemSchema, recipeSchema } from "@outlett/validators/inventory";
+import { changeMenuVariant, createMenuCategory, createMenuItem, deleteMenuCategory, deleteMenuItem, renameMenuCategory, reorderMenu, saveRecipe, setMenuItemActive, updateMenuItem } from "../services/menu";
+import { menuCategorySchema, menuItemSchema, menuVariantChangeSchema, recipeSchema } from "@outlett/validators/inventory";
 
 import type { ActionState } from "../../../server/action-state";
 
@@ -38,8 +38,19 @@ export async function updateMenuItemAction(outletSlug: string, menuItemId: strin
   const parsed = menuItemSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
   return run(async () => {
-    await updateMenuItem(ctx, menuItemId, parsed.data);
+    const expectedUpdate = formData.get("expectedUpdate");
+    await updateMenuItem(ctx, menuItemId, parsed.data, typeof expectedUpdate === "string" ? expectedUpdate : undefined);
     return `${parsed.data.name} saved.`;
+  }, ctx.outletId);
+}
+
+export async function changeMenuVariantAction(outletSlug: string, change: unknown) {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = menuVariantChangeSchema.safeParse(change);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(async () => {
+    await changeMenuVariant(ctx, parsed.data);
+    return parsed.data.kind === "delete" ? "Variant deleted." : "Variant saved.";
   }, ctx.outletId);
 }
 
@@ -91,7 +102,7 @@ export async function renameMenuCategoryAction(outletSlug: string, id: string, _
 
 export async function deleteMenuCategoryAction(outletSlug: string, id: string): Promise<ActionState> {
   const { ctx } = await requireOutletContext(outletSlug);
-  return run(async () => `${await deleteMenuCategory(ctx, id)} deleted. Its menu items are now uncategorised.`, ctx.outletId);
+  return run(async () => `${await deleteMenuCategory(ctx, id)} deleted.`, ctx.outletId);
 }
 
 const orderSchema = z.array(z.uuid()).min(1).max(5000);

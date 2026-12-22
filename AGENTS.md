@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## App graph
+
+Read [APP_GRAPH.md](APP_GRAPH.md) at the start of each prompt in this repo and use it to locate the relevant code. Before finishing, check the affected entries and update the graph when the work changes anything it describes.

@@ -1,13 +1,13 @@
 "use client";
 
 
+import { FormSelect } from "@ui/form-field";
 import {
   BookOpenText,
   ChevronDown,
   createLucideIcon,
   type LucideIcon,
   Tags,
-  ChevronsUpDown,
   Monitor,
   LayoutDashboard,
   Layers,
@@ -31,6 +31,7 @@ import { useEffect, useState, useTransition } from "react";
 import { selectSubOutletAction } from "@/features/inventory/api";
 
 import { Button } from "@ui/button";
+import { DiningTableIcon } from "@ui/dining-table-icon";
 import { Tooltip } from "@ui/tooltip";
 import { ConfirmProvider } from "@ui/confirm-dialog";
 import { notify } from "@ui/toast";
@@ -82,12 +83,14 @@ const ForkAndSpoon = createLucideIcon("ForkAndSpoon", [
 const menuChildren: NavItem[] = [
   { label: "Items", href: "/menu/items", icon: ForkAndSpoon, permissions: ["item:write"], requires: "subOutlet" },
   { label: "Categories", href: "/menu/categories", icon: Tags, permissions: ["item:write"], requires: "subOutlet" },
+  { label: "Variants", href: "/menu/variants", icon: Layers, permissions: ["item:write"], requires: "subOutlet" },
+  { label: "Tables", href: "/menu/tables", icon: DiningTableIcon, permissions: ["item:write"], requires: "subOutlet" },
 ];
 
 const outletItems: NavItem[] = [
   // Billing reports: the day end summary and the report catalog.
   { label: "Reports", href: "/reports", icon: ChartColumn, permissions: ["reports:read"] },
-  // Who bills, what they may do, and which tables they use. The billing app itself is a separate app.
+  // Who bills and what they may do. The billing app itself is a separate app.
   { label: "Billing", href: "/biller-app", icon: Monitor, permissions: ["staff:manage", "item:write"] },
   vendorsItem,
   {
@@ -135,7 +138,7 @@ function StockLocationSwitcher({
         <MapPin className="size-3 text-primary" />
       )}
       <span className="sr-only">Stock location</span>
-      <select
+      <FormSelect
         value={subOutletId}
         disabled={pending}
         onChange={(e) =>
@@ -150,14 +153,13 @@ function StockLocationSwitcher({
             }
           })
         }
-        className="w-full cursor-pointer appearance-none truncate rounded-md bg-transparent pr-5 font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="w-full cursor-pointer truncate rounded-md bg-transparent pr-1 font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       >
         <option value={outletStore.id}>{outletStore.name}</option>
         <optgroup label="Sub-outlets">
           {subOutlets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </optgroup>
-      </select>
-      <ChevronsUpDown className="pointer-events-none absolute right-0 size-3 text-muted-foreground" />
+      </FormSelect>
     </label>
   );
 }

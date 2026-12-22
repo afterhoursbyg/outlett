@@ -1,3 +1,4 @@
+import { ThemedSelect } from "./select";
 import { createContext, useContext, useId, type ComponentProps, type ReactNode } from "react";
 import type { FieldErrors } from "react-hook-form";
 
@@ -42,7 +43,7 @@ export function FormInput(props: ComponentProps<"input">) {
 
 export function FormSelect(props: ComponentProps<"select">) {
   return <FormField describedBy={props["aria-describedby"]}>{(field) =>
-    <select {...props} {...field} aria-invalid={field["aria-invalid"] ?? props["aria-invalid"]} />
+    <ThemedSelect {...props} {...field} aria-invalid={field["aria-invalid"] ?? props["aria-invalid"]} />
   }</FormField>;
 }
 

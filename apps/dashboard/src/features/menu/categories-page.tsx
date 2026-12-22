@@ -28,7 +28,7 @@ function View({ payload }: { payload: MenuCategoriesData }) {
   return (
     <>
       <PageHeader title="Menu categories" description={`How ${subOutlet.name}'s menu is grouped.`} />
-      <MenuCategoriesView outletSlug={outletSlug} subOutletId={payload.subOutlet.id} subOutletName={payload.subOutlet.name} categories={categories} canWrite={!ctx.isPlatformAdmin && can(access.role, "item:write")} />
+      <MenuCategoriesView outletSlug={outletSlug} categories={categories} canWrite={!ctx.isPlatformAdmin && can(access.role, "item:write")} />
     </>
   );
 }

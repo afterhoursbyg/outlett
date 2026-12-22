@@ -110,6 +110,17 @@ export const wastageSchema = z.object({
 export type WastageInput = z.infer<typeof wastageSchema>;
 
 const areaList = z.array(z.string().max(100)).max(250);
+const variantFields = {
+  name: z.string().trim().min(1, "Enter a variant name").max(80),
+  price: z.string().trim().regex(/^\d{1,8}(\.\d{1,2})?$/, "Enter a variant price"),
+};
+export const menuVariantChangeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("save"), id: z.uuid().nullable(), name: variantFields.name }),
+  z.object({ kind: z.literal("status"), id: z.uuid(), active: z.boolean() }),
+  z.object({ kind: z.literal("delete"), id: z.uuid() }),
+]);
+export type MenuVariantChange = z.infer<typeof menuVariantChangeSchema>;
+
 const menuDetailsSchema = z.object({
   displayName: z.string().trim().max(160).optional(),
   description: z.string().trim().max(600).optional(),
@@ -119,8 +130,7 @@ const menuDetailsSchema = z.object({
   descriptionTag: z.string().max(40).optional(),
   unavailableAreas: areaList.optional(),
   variants: z.array(z.object({
-    id: z.uuid(), name: z.string().trim().min(1).max(80),
-    price: z.string().trim().regex(/^\d{1,8}(\.\d{1,2})?$/, "Enter a variant price"),
+    id: z.uuid(), catalogId: z.uuid().optional(), ...variantFields,
     active: z.boolean(), unavailableAreas: areaList,
   })).max(30).refine((rows) => new Set(rows.map((row) => row.id)).size === rows.length, "Duplicate variant").optional(),
 });
@@ -136,8 +146,7 @@ export const menuItemSchema = z.object({
   /** Percent added on top of the price when billed; empty = no tax. */
   taxPercent: z.preprocess((v) => (v === "" || v == null ? "0" : v), z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, "Tax must be a percent between 0 and 99.99")),
   shortCode: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.string().trim().max(20, "Short code can be at most 20 characters").regex(/^[A-Za-z0-9-]+$/, "Short code: letters, numbers and dashes only").optional()),
-  /** Empty = uncategorised. */
-  categoryId: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.uuid().optional()),
+  categoryId: z.uuid("Choose a category."),
 });
 export const menuCategorySchema = z.object({ name: z.string().trim().min(2, "Category name must be at least 2 characters").max(120) });
 export type MenuItemInput = z.infer<typeof menuItemSchema>;

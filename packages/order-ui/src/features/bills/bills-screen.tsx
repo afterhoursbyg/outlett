@@ -4,7 +4,8 @@ import { FormSelect } from "@ui/form-field";
 import { Form } from "@ui/form";
 import { LoadingRows } from "@ui/skeleton";
 
-import { Ban, Bike, ChevronDown, ChevronLeft, ChevronUp, Eye, History, LayoutGrid, Loader2, Printer, Search, SquarePen, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Ban, Bike, ChevronDown, ChevronLeft, ChevronUp, Eye, History, LayoutGrid, Loader2, Printer, Search, SquarePen, type LucideIcon } from "lucide-react";
+import { DiningTableIcon } from "@ui/dining-table-icon";
 import { PaperBag } from "lucide-react";
 import Link from "@outlett/api-client/router";
 import { useRouter } from "@outlett/api-client/router";
@@ -27,7 +28,7 @@ import { cn } from "@ui/utils";
 
 const TYPES: readonly (readonly ["all" | OrderType, string, LucideIcon])[] = [
   ["all", "All", LayoutGrid],
-  ["DINE_IN", "Dine In", UtensilsCrossed],
+  ["DINE_IN", "Dine In", DiningTableIcon],
   ["DELIVERY", "Delivery", Bike],
   ["TAKEAWAY", "Pick Up", PaperBag],
 ];
@@ -57,7 +58,7 @@ const moment = (date: string, time: string, fallback: string) => (date ? `${date
 
 /** Bills of the last three days (or of a searched period), a page at a time, with the counter's corrections. */
 export function BillsScreen() {
-  const { base, can } = useBilling();
+  const { base, can, mode } = useBilling();
   const router = useRouter();
   const [type, setType] = useState<"all" | OrderType>("all");
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>("latest");
@@ -74,7 +75,7 @@ export function BillsScreen() {
     ...rest,
     from: moment(fromDate, fromTime, "00:00"),
     to: moment(toDate, toTime, "23:59"),
-    type: type === "all" ? "" : type,
+    type: mode === "captain" ? "DINE_IN" : type === "all" ? "" : type,
     sort: sort === "latest" ? "" : sort,
     page: page === 1 ? "" : String(page),
     size: size === DEFAULT_SIZE ? "" : String(size),
@@ -88,8 +89,8 @@ export function BillsScreen() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-stretch border-b px-3 sm:px-5">
-        <div role="tablist" className="no-scrollbar flex flex-1 overflow-x-auto overflow-y-hidden">
-          {TYPES.map(([key, label, Icon]) => (
+        <div role={mode === "pos" ? "tablist" : undefined} className="no-scrollbar flex flex-1 overflow-x-auto overflow-y-hidden">
+          {mode === "pos" && TYPES.map(([key, label, Icon]) => (
             <button key={key} type="button" role="tab" aria-selected={type === key} onClick={() => first(setType)(key)} className={cn("flex w-24 shrink-0 flex-col items-center gap-1 border-b-2 py-3 text-sm font-medium transition-colors sm:w-32", type === key ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
               <Icon className="size-6" />
               {label}

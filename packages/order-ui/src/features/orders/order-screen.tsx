@@ -2,6 +2,7 @@
 
 import { FormInput, FormTextarea } from "@ui/form-field";
 import { Form } from "@ui/form";
+import { RadioGroup, RadioGroupItem } from "@ui/radio-group";
 import { NotFoundPage } from "@ui/not-found";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -25,6 +26,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { DiningTableIcon } from "@ui/dining-table-icon";
 import { PaperBag } from "lucide-react";
 import Link from "@outlett/api-client/router";
 import { useRouter } from "@outlett/api-client/router";
@@ -41,14 +43,16 @@ import type { BillingMenu, OrderDetail, OrderType } from "@outlett/types/billing
 import { Badge } from "@ui/badge";
 import { Button } from "@ui/button";
 import { Input } from "@ui/input";
+import type { SettleInput } from "@outlett/validators/billing";
 import { notify } from "@ui/toast";
 import { cn } from "@ui/utils";
 
 import { MODES, round3, typeLabel } from "./order-display";
+import { PrintedBillSettlement } from "./printed-bill-settlement";
 import { Receipt } from "./receipt";
 
 const typeIcon = {
-  DINE_IN: UtensilsCrossed,
+  DINE_IN: DiningTableIcon,
   TAKEAWAY: PaperBag,
   DELIVERY: Bike,
 } as const;
@@ -98,6 +102,7 @@ export function OrderScreen({
   initialType = "TAKEAWAY",
   initialTableId,
   autoPrint = false,
+  autoPrintKot,
   showAmounts = false,
   editBill = false,
 }: {
@@ -105,13 +110,14 @@ export function OrderScreen({
   initialType?: OrderType;
   initialTableId?: string;
   autoPrint?: boolean;
+  autoPrintKot?: number;
   /** Opened from the eye on a table: start with the bill amounts (subtotal, discount, tip) showing. */
   showAmounts?: boolean;
   /** Opened from Edit on the Orders screen: the items are locked; only the discount and the payment can change. */
   editBill?: boolean;
 }) {
   const session = useBilling();
-  const { base, mode, can, outletName, subOutlet } = session;
+  const { base, mode, can, canStartOrder, outletName, subOutlet } = session;
   const captain = mode === "captain";
   const router = useRouter();
   const client = useQueryClient();
@@ -178,14 +184,16 @@ export function OrderScreen({
     update.isPending ||
     shift.isPending;
 
-  const order = orderId ? (orderQuery.data ?? null) : null;
+  const loadedOrder = orderId ? orderQuery.data : null;
+  const order = mode === "captain" && loadedOrder?.type !== "DINE_IN" ? null : loadedOrder ?? null;
   const menu = menuQuery.data;
   const type = order?.type ?? draftType;
   const live = !order || order.status === "OPEN" || order.status === "BILLED";
+  const canEditOrderDetails = canStartOrder(type) || (!!order && can("order:take"));
   const canAdd =
     !editBill &&
     live &&
-    can("order:take") &&
+    canEditOrderDetails &&
     (order?.status !== "BILLED" || can("bill:edit"));
   const tables = floor.data?.tables ?? [];
   const draftTable = tables.find((t) => t.id === tableId);
@@ -266,6 +274,12 @@ export function OrderScreen({
       setError(e instanceof Error ? e.message : "Something went wrong.");
     }
   };
+  const settlePayment = (pay: SettleInput) =>
+    run(async () => {
+      if (!order) return;
+      await settle.mutateAsync({ orderId: order.id, pay });
+      router.push(base);
+    });
   const latest = (id: string) =>
     client.fetchQuery({ ...orderQueryOptions(session, id), staleTime: 0 });
 
@@ -350,6 +364,19 @@ export function OrderScreen({
     }, 0);
   });
 
+  const canPrintGuestKot = captain && can("order:take");
+  useEffect(() => {
+    if (!autoPrintKot || !canPrintGuestKot || !order || !order.items.some((line) => line.kotNo === autoPrintKot)) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("kot") !== String(autoPrintKot)) return;
+    const timeout = window.setTimeout(() => {
+      url.searchParams.delete("kot");
+      window.history.replaceState(window.history.state, "", url);
+      setPrint({ order, what: { kot: autoPrintKot } });
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [autoPrintKot, canPrintGuestKot, order]);
+
   if (!menu)
     return (
       <ScreenState layout="order" captain={mode === "captain"}
@@ -407,7 +434,7 @@ export function OrderScreen({
       : previous.filter((line) => line.key !== key));
   }
 
-  const editable = live && can("order:take");
+  const editable = live && canEditOrderDetails;
   const info: Details = order ? { name: order.customerName ?? "", phone: order.customerPhone ?? "", persons: order.persons ? String(order.persons) : "", note: order.note ?? "" } : details;
   const tableName = order ? order.tableName : draftTable?.name;
   const toggle = (p: Panel) => { setError(""); setPanel(panel === p ? null : p); };
@@ -425,7 +452,8 @@ export function OrderScreen({
 
   // "Not Paid" never settles, whatever the tick says.
   const settleNow = paid && payChoice !== "unpaid" && can("bill:settle");
-  const showMore = more && live && mode === "pos" && can("bill:settle");
+  const printedInBilling = mode === "pos" && order?.status === "BILLED";
+  const showMore = more && live && mode === "pos" && !printedInBilling && can("bill:settle");
 
   const cartPanel = (
     <div className="relative flex h-full min-h-0 flex-col">
@@ -440,8 +468,8 @@ export function OrderScreen({
       )}
       {/* New order at the counter: choose the order type first, like tabs on a POS. */}
       {!order && mode === "pos" && (
-        <div className="grid shrink-0 grid-cols-3">
-          {(["DINE_IN", "TAKEAWAY", "DELIVERY"] as const).map((t) => {
+        <div className="flex shrink-0">
+          {(["DINE_IN", "TAKEAWAY", "DELIVERY"] as const).filter(canStartOrder).map((t) => {
             const Icon = typeIcon[t];
             return (
               <button
@@ -450,7 +478,7 @@ export function OrderScreen({
                 onClick={() => setDraftType(t)}
                 aria-pressed={type === t}
                 className={cn(
-                  "flex items-center justify-center gap-2 border-b py-3 text-sm font-semibold transition-colors",
+                  "flex flex-1 items-center justify-center gap-2 border-b py-3 text-sm font-semibold transition-colors",
                   type === t
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border text-muted-foreground hover:bg-muted",
@@ -466,7 +494,7 @@ export function OrderScreen({
       {/* Order details as buttons: each opens its editor right below. */}
       <div className="shrink-0 border-b">
         <div className="flex items-stretch">
-          {type === "DINE_IN" && <Chip icon={TableIcon} active={panel === "table"} filled={!!tableName} value={tableName ?? undefined} disabled={!editable} onClick={() => toggle("table")}>{tableName ? `Table ${tableName}${order ? " · shift table" : ""}` : "Choose table"}</Chip>}
+          {type === "DINE_IN" && <Chip icon={DiningTableIcon} active={panel === "table"} filled={!!tableName} value={tableName ?? undefined} disabled={!editable} onClick={() => toggle("table")}>{tableName ? `Table ${tableName}${order ? " · shift table" : ""}` : "Choose table"}</Chip>}
           <Chip icon={User} active={panel === "customer"} filled={!!(info.name || info.phone)} disabled={!editable} onClick={() => toggle("customer")}>{info.name || info.phone ? `Customer details: ${[info.name, info.phone].filter(Boolean).join(" · ")}` : "Customer details"}</Chip>
           {type === "DINE_IN" && <Chip icon={Users} active={panel === "persons"} filled={!!info.persons} value={info.persons || undefined} disabled={!editable} onClick={() => toggle("persons")}>{info.persons ? `No. of persons: ${info.persons}` : "No. of persons"}</Chip>}
           <Chip icon={NotepadText} active={panel === "note"} filled={!!info.note} disabled={!editable} onClick={() => toggle("note")}>{info.note ? `Order notes: ${info.note}` : "Order notes"}</Chip>
@@ -564,40 +592,6 @@ export function OrderScreen({
           </div>
         )}
 
-        {cart.length > 0 && (
-          <div>
-            <ul className={captain ? "space-y-2" : "-mx-4 divide-y border-b"}>
-              {cart.map((c) => (
-                <li
-                  key={c.key}
-                  className={captain ? "rounded-xl border bg-card px-3 py-3 sm:px-4" : "px-4 py-2"}
-                >
-                  <div className={cn("flex items-center gap-2", captain && "flex-wrap sm:flex-nowrap")}>
-                  <Button variant="destructive" size="icon-xs" type="button" aria-label={`Clear ${c.name}`} disabled={busy} onClick={() => { setError(""); setCart((prev) => prev.filter((x) => x.key !== c.key)); }} className="shrink-0 bg-red-600 hover:bg-red-700"><X className="size-3" strokeWidth={3} /></Button>
-                  <span className={cn("min-w-0 flex-1", captain && "max-sm:basis-[70%]")}>
-                    {captain ? (
-                      <>
-                        <span className="block text-sm font-medium">{c.name}</span>
-                        <button type="button" className="mt-1 block text-xs font-medium text-primary hover:underline" onClick={() => setNoteFor(noteFor === c.key ? null : c.key)}>{c.note ? "Edit note" : "Add note"}</button>
-                      </>
-                    ) : (
-                      <button type="button" title="Add a note for this item" onClick={() => setNoteFor(noteFor === c.key ? null : c.key)} className="block max-w-full truncate text-left text-sm font-medium underline decoration-muted-foreground/60 underline-offset-2 hover:decoration-foreground">{c.name}</button>
-                    )}
-                    {c.note && noteFor !== c.key && <span className="block truncate text-[11px] leading-tight text-muted-foreground">[{c.note}]</span>}
-                  </span>
-                  <QtyField live label={`Quantity of ${c.name}`} qty={c.qty} onRemove={() => setCartQuantity(c.key, 0)} onCommit={(qty) => setCartQuantity(c.key, qty)} />
-                  <span className="w-20 shrink-0 text-right tabular-nums">
-                    <span className="block text-sm font-medium">{money(round2(c.price * c.qty))}</span>
-                    <span className="block text-[11px] leading-tight text-muted-foreground/80">{money(c.price)}</span>
-                  </span>
-                  </div>
-                  {noteFor === c.key && <ItemNote name={c.name} initial={c.note ?? ""} onCancel={() => setNoteFor(null)} onSave={(note) => { setCart((prev) => prev.map((x) => (x.key === c.key ? { ...x, note: note || undefined } : x))); setNoteFor(null); }} />}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
         {order &&
           [...new Set(order.items.map((l) => l.kotNo))].map((kotNo) => (
             <div key={kotNo}>
@@ -648,6 +642,43 @@ export function OrderScreen({
             </div>
           ))}
 
+        {cart.length > 0 && (
+          <div>
+            {!!order?.items.length && (
+              <p className="mb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">New items</p>
+            )}
+            <ul className={captain ? "space-y-2" : "-mx-4 divide-y border-b"}>
+              {cart.map((c) => (
+                <li
+                  key={c.key}
+                  className={captain ? "rounded-xl border bg-card px-3 py-3 sm:px-4" : "px-4 py-2"}
+                >
+                  <div className={cn("flex items-center gap-2", captain && "flex-wrap sm:flex-nowrap")}>
+                  <Button variant="destructive" size="icon-xs" type="button" aria-label={`Clear ${c.name}`} disabled={busy} onClick={() => { setError(""); setCart((prev) => prev.filter((x) => x.key !== c.key)); }} className="shrink-0 bg-red-600 hover:bg-red-700"><X className="size-3" strokeWidth={3} /></Button>
+                  <span className={cn("min-w-0 flex-1", captain && "max-sm:basis-[70%]")}>
+                    {captain ? (
+                      <>
+                        <span className="block text-sm font-medium">{c.name}</span>
+                        <button type="button" className="mt-1 block text-xs font-medium text-primary hover:underline" onClick={() => setNoteFor(noteFor === c.key ? null : c.key)}>{c.note ? "Edit note" : "Add note"}</button>
+                      </>
+                    ) : (
+                      <button type="button" title="Add a note for this item" onClick={() => setNoteFor(noteFor === c.key ? null : c.key)} className="block max-w-full truncate text-left text-sm font-medium underline decoration-muted-foreground/60 underline-offset-2 hover:decoration-foreground">{c.name}</button>
+                    )}
+                    {c.note && noteFor !== c.key && <span className="block truncate text-[11px] leading-tight text-muted-foreground">[{c.note}]</span>}
+                  </span>
+                  <QtyField live label={`Quantity of ${c.name}`} qty={c.qty} onRemove={() => setCartQuantity(c.key, 0)} onCommit={(qty) => setCartQuantity(c.key, qty)} />
+                  <span className="w-20 shrink-0 text-right tabular-nums">
+                    <span className="block text-sm font-medium">{money(round2(c.price * c.qty))}</span>
+                    <span className="block text-[11px] leading-tight text-muted-foreground/80">{money(c.price)}</span>
+                  </span>
+                  </div>
+                  {noteFor === c.key && <ItemNote name={c.name} initial={c.note ?? ""} onCancel={() => setNoteFor(null)} onSave={(note) => { setCart((prev) => prev.map((x) => (x.key === c.key ? { ...x, note: note || undefined } : x))); setNoteFor(null); }} />}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {count === 0 && (
           <div className="py-10 text-center">
             <UtensilsCrossed className="mx-auto size-8 text-muted-foreground/50" />
@@ -671,61 +702,63 @@ export function OrderScreen({
           <>
         {/* Small handle on the border: discount and tip live behind it. */}
         {live && (
-          <button type="button" onClick={() => { setError(""); setExtras(!extras); }} aria-expanded={extras} aria-label={extras ? "Hide discount and tip" : "Add discount or tip"} className="absolute left-1/2 top-0 flex h-5 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={() => { setError(""); setExtras(!extras); }} aria-expanded={extras} aria-label={extras ? "Hide discount and tip" : "Add discount or tip"} className="absolute left-1/2 top-0 z-[1] flex h-5 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900">
             <Triangle className={cn("size-2.5 fill-current transition-transform", extras && "rotate-180")} />
           </button>
         )}
         {extras && live && (
-          <div className="max-h-[45vh] space-y-2 overflow-y-auto border-b pb-3 text-sm">
-            <Row label={`Subtotal (${count} item${count === 1 ? "" : "s"})`}><span className="tabular-nums">{money(subtotal)}</span></Row>
-            <Row label="Discount">
-              <Button size="sm" variant="outline" className="min-w-28 justify-end tabular-nums" disabled={!order || !can("bill:discount")} title={!order ? "Send the first KOT, then add a discount" : undefined} onClick={() => { setError(""); setOverlay("discount"); }}>
-                {discount > 0 ? `− ${money(discount)}` : "Add"}
-              </Button>
-            </Row>
-            <Row label="Packing charge (₹)">
-              {canAdd ? <AmountField key={`p${packing}`} label="Packing charge" initial={packing > 0 ? String(packing) : ""} disabled={busy} onCommit={(v) => {
-                if (!order) return setPackingDraft(v);
-                void run(async () => { await packingMutation.mutateAsync({ orderId: order.id, packingCharge: v || "0" }); });
-              }} /> : <span className="tabular-nums">{money(packing)}</span>}
-            </Row>
-            <Row label="Tax"><span className="tabular-nums">{money(tax)}</span></Row>
-            <Row label="Round off"><span className="tabular-nums">{roundOff === 0 ? money(0) : `${roundOff > 0 ? "+" : "−"} ${money(Math.abs(roundOff))}`}</span></Row>
-            {can("bill:settle") && (
-              <>
-                <Row label="Tip (₹)">
-                  <AmountField key={`t${tip}`} label="Tip" initial={tip > 0 ? String(tip) : ""} disabled={busy} onCommit={(v) => {
-                    if (!order) return setTipDraft(v);
-                    void run(async () => { await tipMutation.mutateAsync({ orderId: order.id, tip: v || "0" }); });
-                  }} />
-                </Row>
-                {mode === "pos" && payChoice === "cash" && (
-                  <>
-                    <Row label="Customer paid (₹)"><Input value={customerPaid} onChange={(e) => setCustomerPaid(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0" aria-label="Customer paid" className="h-8 w-28 text-right" /></Row>
-                    <Row label={Number(customerPaid) > 0 && Number(customerPaid) < payable ? "Still to collect" : "Return to customer"}>
-                      <span className={cn("font-semibold tabular-nums", Number(customerPaid) > 0 && Number(customerPaid) < payable ? "text-amber-700" : "text-emerald-700")}>{Number(customerPaid) > 0 ? money(Math.abs(round2(Number(customerPaid) - payable))) : "—"}</span>
-                    </Row>
-                  </>
-                )}
-              </>
-            )}
+          <div className="-mx-4 -mt-3 border-b">
+            <div className="bill-details-gray max-h-[45vh] space-y-2 overflow-y-auto bg-background px-4 py-3 text-sm text-foreground">
+              <Row label={`Subtotal (${count} item${count === 1 ? "" : "s"})`}><span className="tabular-nums">{money(subtotal)}</span></Row>
+              <Row label="Discount">
+                <Button size="sm" variant="outline" className="min-w-28 justify-end text-sm tabular-nums" disabled={!order || !can("bill:discount")} title={!order ? "Send the first KOT, then add a discount" : undefined} onClick={() => { setError(""); setOverlay("discount"); }}>
+                  {discount > 0 ? money(discount) : "Add"}
+                </Button>
+              </Row>
+              <Row label="Packing charge (₹)">
+                {canAdd ? <AmountField key={`p${packing}`} label="Packing charge" initial={packing > 0 ? String(packing) : ""} disabled={busy} onCommit={(v) => {
+                  if (!order) return setPackingDraft(v);
+                  void run(async () => { await packingMutation.mutateAsync({ orderId: order.id, packingCharge: v || "0" }); });
+                }} /> : <span className="tabular-nums">{money(packing)}</span>}
+              </Row>
+              <Row label="Tax"><span className="tabular-nums">{money(tax)}</span></Row>
+              <Row label="Round off"><span className="tabular-nums">{roundOff === 0 ? money(0) : `${roundOff > 0 ? "+" : "−"} ${money(Math.abs(roundOff))}`}</span></Row>
+              {can("bill:settle") && (
+                <>
+                  <Row label="Tip (₹)">
+                    <AmountField key={`t${tip}`} label="Tip" initial={tip > 0 ? String(tip) : ""} disabled={busy} onCommit={(v) => {
+                      if (!order) return setTipDraft(v);
+                      void run(async () => { await tipMutation.mutateAsync({ orderId: order.id, tip: v || "0" }); });
+                    }} />
+                  </Row>
+                  {mode === "pos" && !printedInBilling && payChoice === "cash" && (
+                    <>
+                      <Row label="Customer paid (₹)"><Input value={customerPaid} onChange={(e) => setCustomerPaid(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0" aria-label="Customer paid" className="h-8 w-28 text-right tabular-nums" /></Row>
+                      <Row label={Number(customerPaid) > 0 && Number(customerPaid) < payable ? "Still to collect" : "Return to customer"}>
+                        <span className={cn("font-semibold tabular-nums", Number(customerPaid) > 0 && Number(customerPaid) < payable ? "text-amber-300" : "text-emerald-300")}>{Number(customerPaid) > 0 ? money(Math.abs(round2(Number(customerPaid) - payable))) : "—"}</span>
+                      </Row>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         )}
         <dl className="space-y-1 text-sm">
           {tip > 0 && (
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <dt>Tip + {money(tip)}</dt>
+            <div className="flex justify-between text-muted-foreground">
+              <dt>Tip + <span className="tabular-nums">{money(tip)}</span></dt>
               <dd className="tabular-nums">Bill {money(total)}</dd>
             </div>
           )}
-          <div className="flex justify-between text-lg font-semibold">
+          <div className="flex justify-between font-semibold">
             <dt>Total</dt>
             <dd className="tabular-nums">{money(payable)}</dd>
           </div>
           {order?.status === "SETTLED" && (
-            <div className="flex justify-between text-xs text-muted-foreground">
+            <div className="flex justify-between text-muted-foreground">
               <dt>Paid</dt>
-              <dd>
+              <dd className="tabular-nums">
                 {MODES.filter(([k]) => Number(order[k]) > 0)
                   .map(([k, label]) => `${label} ${money(order[k])}`)
                   .join(" · ")}
@@ -735,9 +768,18 @@ export function OrderScreen({
         </dl>
         {error && !dialog && !showMore && !overlay && <ErrorNote>{error}</ErrorNote>}
 
+        {printedInBilling && can("bill:settle") && (
+          <Button size="lg" className="w-full" disabled={busy || cart.length > 0} onClick={() => {
+            setError("");
+            setDialog("settle");
+          }}>
+            <Wallet />
+            Settle Bill
+          </Button>
+        )}
         {live && mode === "pos" && (
           <>
-            {can("bill:settle") && (
+            {!printedInBilling && can("bill:settle") && (
               <div className="space-y-2">
                 <div className="-mx-4 grid grid-cols-3 divide-x border-y">
                   <PayButton segment active={payChoice === "cash"} onClick={() => setPayChoice("cash")}>Cash</PayButton>
@@ -750,51 +792,53 @@ export function OrderScreen({
                 </label>
               </div>
             )}
-            <div className="grid grid-cols-3 gap-2">
-              {can("bill:generate") && (
-                <Button
-                  className="col-span-3 sm:col-span-1"
-                  disabled={busy || !canBillNow || !hasLines}
-                  onClick={() => printBill(settleNow)}
-                >
-                  {bill.isPending || settle.isPending ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
+            {(!printedInBilling || extras || cart.length > 0) && (
+              <div className="grid grid-cols-3 gap-2">
+                {can("bill:generate") && (
+                  <Button
+                    className="col-span-3 sm:col-span-1"
+                    disabled={busy || !canBillNow || !hasLines}
+                    onClick={() => printBill(!printedInBilling && settleNow)}
+                  >
+                    {bill.isPending || settle.isPending ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Printer />
+                    )}
+                    {!printedInBilling && settleNow
+                      ? "Print & Settle"
+                      : order?.status === "BILLED" && !cart.length
+                        ? "Reprint Bill"
+                        : "Print Bill"}
+                  </Button>
+                )}
+                {canAdd && (
+                  <Button
+                    variant="outline"
+                    disabled={busy || cart.length === 0}
+                    onClick={kotAndPrint}
+                  >
                     <Printer />
-                  )}
-                  {settleNow
-                    ? "Print & Settle"
-                    : order?.status === "BILLED" && !cart.length
-                      ? "Reprint Bill"
-                      : "Print Bill"}
-                </Button>
-              )}
-              {canAdd && (
-                <Button
-                  variant="outline"
-                  disabled={busy || cart.length === 0}
-                  onClick={kotAndPrint}
-                >
-                  <Printer />
-                  KOT &amp; Print
-                </Button>
-              )}
-              {canAdd && (
-                <Button
-                  variant="outline"
-                  disabled={busy || cart.length === 0}
-                  onClick={kotOnly}
-                >
-                  {kot.isPending ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <Send />
-                  )}
-                  KOT{newCount > 0 && ` (${newCount})`}
-                </Button>
-              )}
-            </div>
-            {order && can("bill:cancel") && (
+                    KOT &amp; Print
+                  </Button>
+                )}
+                {canAdd && (
+                  <Button
+                    variant="outline"
+                    disabled={busy || cart.length === 0}
+                    onClick={kotOnly}
+                  >
+                    {kot.isPending ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Send />
+                    )}
+                    KOT{newCount > 0 && ` (${newCount})`}
+                  </Button>
+                )}
+              </div>
+            )}
+            {order && (!printedInBilling || extras) && can("bill:cancel") && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -817,7 +861,7 @@ export function OrderScreen({
             {canAdd && cart.length > 0 && (
               <label className="col-span-2 flex min-h-9 cursor-pointer items-center gap-2 text-sm">
                 <FormInput type="checkbox" checked={printKot} disabled={busy} onChange={(event) => setPrintKot(event.target.checked)} className="size-4 accent-primary" />
-                Print kitchen ticket
+                Print KOT in kitchen
               </label>
             )}
             {canAdd && (
@@ -1132,18 +1176,24 @@ export function OrderScreen({
       )}
 
       {dialog === "settle" && order && (
-        <SettleDialog
-          total={Number(order.total) + Number(order.tip)}
-          pending={settle.isPending}
-          error={error}
-          onClose={() => setDialog(null)}
-          onSettle={(pay) =>
-            run(async () => {
-              await settle.mutateAsync({ orderId: order.id, pay });
-              router.push(base);
-            })
-          }
-        />
+        mode === "pos" ? (
+          <PrintedBillSettlement
+            total={Number(order.total)}
+            initialTip={order.tip}
+            pending={settle.isPending}
+            error={error}
+            onClose={() => setDialog(null)}
+            onSettle={settlePayment}
+          />
+        ) : (
+          <SettleDialog
+            total={Number(order.total) + Number(order.tip)}
+            pending={settle.isPending}
+            error={error}
+            onClose={() => setDialog(null)}
+            onSettle={settlePayment}
+          />
+        )
       )}
       {dialog === "cancel" && order && (
         <TextDialog
@@ -1256,17 +1306,6 @@ function PaidBillEdit({ order, onDone }: { order: OrderDetail; onDone: () => voi
   );
 }
 
-/** A single standing table: a top on one centre leg with a foot. Drawn to sit with the lucide icons. */
-function TableIcon({ className }: { className?: string }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <rect x="3" y="6" width="18" height="3" rx="1" />
-      <path d="M12 9v10" />
-      <path d="M8 19h8" />
-    </svg>
-  );
-}
-
 /** Icon-only square cell, flush in the strip and divided from the next by a border; the value it holds is in its tooltip and it is tinted once filled in. */
 function Chip({ icon: Icon, active, filled, disabled, value, onClick, children }: { icon: React.ComponentType<{ className?: string }>; active: boolean; filled: boolean; disabled?: boolean; /** Shown small under the icon once saved, e.g. the table number. */ value?: string; onClick: () => void; children: string }) {
   return (
@@ -1338,7 +1377,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function AmountField({ label, initial, disabled, onCommit }: { label: string; initial: string; disabled?: boolean; onCommit: (value: string) => void }) {
   const [value, setValue] = useState(initial);
   const commit = () => { if (Number(value || 0) !== Number(initial || 0)) onCommit(value); };
-  return <Input value={value} disabled={disabled} onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ""))} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} inputMode="decimal" placeholder="0" aria-label={label} className="h-8 w-28 text-right" />;
+  return <Input value={value} disabled={disabled} onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ""))} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} inputMode="decimal" placeholder="0" aria-label={label} className="h-8 w-28 text-right tabular-nums" />;
 }
 
 /** Covers the whole bill panel. A discount is a percent of the bill or a fixed amount, never more than the bill. */
@@ -1352,15 +1391,15 @@ function DiscountPanel({ subtotal, current, pending, error, onCancel, onSave }: 
     <Form className="absolute inset-0 z-10 flex flex-col gap-3 overflow-y-auto bg-background px-4 py-3" onSubmit={() => { if (!tooMuch) onSave(amount.toFixed(2)); }}>
       <p className="font-semibold">Discount</p>
       <div className="flex items-start gap-4">
-        <fieldset className="space-y-2 text-sm">
-          <legend className="sr-only">Discount type</legend>
+        <RadioGroup aria-label="Discount type" value={kind} className="space-y-2 text-sm"
+          onValueChange={(next) => { setKind(next === "percent" ? "percent" : "fixed"); setValue(""); }}>
           {([["percent", "Percentage"], ["fixed", "Fixed"]] as const).map(([k, label]) => (
             <label key={k} className="flex cursor-pointer items-center gap-2">
-              <FormInput type="radio" name="discount-kind" checked={kind === k} onChange={() => { setKind(k); setValue(""); }} className="size-4 accent-[var(--primary)]" />
+              <RadioGroupItem value={k} />
               {label}
             </label>
           ))}
-        </fieldset>
+        </RadioGroup>
         <label className="flex-1 text-xs font-medium text-muted-foreground">
           {kind === "percent" ? "Discount (%)" : "Discount amount (₹)"}
           <Input autoFocus className="mt-1" value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0" aria-invalid={tooMuch} />
@@ -1368,7 +1407,7 @@ function DiscountPanel({ subtotal, current, pending, error, onCancel, onSave }: 
       </div>
       <dl className="space-y-1 rounded-lg border bg-muted/40 p-3 text-sm">
         <div className="flex justify-between text-muted-foreground"><dt>Bill amount</dt><dd className="tabular-nums">{formatINR(subtotal, true)}</dd></div>
-        <div className="flex justify-between text-muted-foreground"><dt>Discount</dt><dd className="tabular-nums">− {formatINR(Math.min(amount, subtotal), true)}</dd></div>
+        <div className="flex justify-between text-muted-foreground"><dt>Discount</dt><dd className="tabular-nums">{formatINR(Math.min(amount, subtotal), true)}</dd></div>
         <div className="flex justify-between font-semibold"><dt>After discount</dt><dd className="tabular-nums">{formatINR(Math.max(0, subtotal - amount), true)}</dd></div>
       </dl>
       {tooMuch && <ErrorNote>The discount cannot be more than the bill amount ({formatINR(subtotal, true)}).</ErrorNote>}

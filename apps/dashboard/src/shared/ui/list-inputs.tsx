@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSelect } from "@ui/form-field";
 import { ArrowUpDown, ChevronDown, ListFilter, Search, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "@outlett/api-client/router";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -61,9 +62,9 @@ export function PageSizeSelect({ value, defaultSize = 25 }: { value: number; def
   return (
     <label className="flex items-center gap-2 text-muted-foreground">
       Rows
-      <select value={value} onChange={(e) => update({ size: Number(e.target.value) === defaultSize ? "" : e.target.value })} className="h-8 rounded-md border bg-background px-2 text-sm text-foreground">
+      <FormSelect value={value} onChange={(e) => update({ size: Number(e.target.value) === defaultSize ? "" : e.target.value })} className="h-8 rounded-md border bg-background px-2 text-sm text-foreground">
         {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
-      </select>
+      </FormSelect>
     </label>
   );
 }

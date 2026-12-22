@@ -1,0 +1,302 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "401e5b4e-234e-4504-a1f0-e4a9a05f4d54",
+  "prevIds": [
+    "8628ddf9-b125-412d-a2b7-30b691fd0a94"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_variants"
+      ],
+      "writes": [
+        "s|tbl|public.menu_variants",
+        "n|tbl|public.menu_variants",
+        "e|tbl|public.menu_variants",
+        "n|rel|public.menu_variants",
+        "n|type|public.menu_variants",
+        "n|rel|public.menu_variants_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "menu_variants",
+        "menu_variants_sub_outlet_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.menu_variants_sub_outlet_name_unique",
+        "n|idx|public.menu_variants_sub_outlet_name_unique",
+        "e|idx|public.menu_variants_sub_outlet_name_unique",
+        "n|rel|public.menu_variants_sub_outlet_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.menu_variants",
+        "n|sch|public",
+        "n|col|public.menu_variants.sub_outlet_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_variants"
+      ],
+      "writes": [
+        "s|fk|public.menu_variants.menu_variants_outlet_id_outlets_id_fkey",
+        "n|fk|public.menu_variants.menu_variants_outlet_id_outlets_id_fkey",
+        "e|fk|public.menu_variants.menu_variants_outlet_id_outlets_id_fkey",
+        "n|con|public.menu_variants.menu_variants_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.menu_variants",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.menu_variants.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_variants"
+      ],
+      "writes": [
+        "s|fk|public.menu_variants.menu_variants_sub_outlet_id_sub_outlets_id_fkey",
+        "n|fk|public.menu_variants.menu_variants_sub_outlet_id_sub_outlets_id_fkey",
+        "e|fk|public.menu_variants.menu_variants_sub_outlet_id_sub_outlets_id_fkey",
+        "n|con|public.menu_variants.menu_variants_sub_outlet_id_sub_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.menu_variants",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.menu_variants.sub_outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "menu_variants",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "name",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "menu_variants_sub_outlet_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sub_outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "menu_variants_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "menu_variants_sub_outlet_id_sub_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_variants",
+        "name": "menu_variants_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

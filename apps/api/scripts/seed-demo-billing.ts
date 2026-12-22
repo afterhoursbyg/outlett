@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { BILLING_PERMISSIONS, type BillingPermission, type BillingRole } from "@outlett/auth/billing-permissions";
+import { BILLING_PERMISSIONS, effectiveBillingPermissions, type BillingPermission, type BillingRole } from "@outlett/auth/billing-permissions";
 import type { RequestContext } from "@outlett/auth/context";
 import { hashSecret } from "@outlett/auth/pin";
 import { diningTables, memberships, menuCategories, menuItems, subOutlets, users } from "@outlett/database/schema";
@@ -39,18 +39,18 @@ export async function seedDemoBilling(outlet: { id: string; code: string; create
 
       const base = { outletId: outlet.id, subOutletId: subOutlet.id, createdBy: outlet.createdBy };
       const [biller, captain] = location.staff;
-      const roles: { username: string; role: BillingRole; permissions: BillingPermission[] }[] = [
+      const assignments: { username: string; role: BillingRole; permissions: BillingPermission[] }[] = [
         { username: biller, role: "BILLER", permissions: BILLING_PERMISSIONS.map(({ key }) => key) },
         { username: captain, role: "WAITER", permissions: ["order:take", "bill:generate"] },
       ];
       const staff = new Map<string, string>();
-      for (const { username, role, permissions } of roles) {
+      for (const { username, role, permissions } of assignments) {
         const email = `${username}@billing-demo.outlett.local`;
         const [existing] = await tx.select({ id: users.id }).from(memberships)
           .innerJoin(users, eq(users.id, memberships.userId))
           .where(and(eq(memberships.outletId, outlet.id), eq(users.email, email)));
         if (existing) {
-          staff.set(role, existing.id);
+          staff.set(username, existing.id);
           continue;
         }
         await assertOutletUsernameAvailable(tx, outlet.id, username);
@@ -59,7 +59,7 @@ export async function seedDemoBilling(outlet: { id: string; code: string; create
         });
         await tx.update(users).set({ mustChangePassword: false }).where(eq(users.id, userId));
         await tx.insert(memberships).values({ ...base, userId, role, billingPermissions: permissions });
-        staff.set(role, userId);
+        staff.set(username, userId);
       }
 
       await tx.insert(menuCategories).values(location.menu.map(({ category }, position) => ({
@@ -69,6 +69,7 @@ export async function seedDemoBilling(outlet: { id: string; code: string; create
         .where(eq(menuCategories.subOutletId, subOutlet.id));
       const items = await tx.insert(menuItems).values(location.menu.flatMap(({ category, items }) => {
         const categoryId = categories.find(({ name }) => name.toLowerCase() === category.toLowerCase())?.id;
+        if (!categoryId) throw new Error(`Demo menu category "${category}" is missing.`);
         return items.map(([name, price], position) => ({ ...base, categoryId, name, price, position }));
       })).onConflictDoNothing().returning({ id: menuItems.id, price: menuItems.price });
       const tables = await tx.insert(diningTables).values([
@@ -80,11 +81,11 @@ export async function seedDemoBilling(outlet: { id: string; code: string; create
 
       const item = items[0];
       const table = tables.find(({ name }) => name === "T1");
-      const userId = staff.get("BILLER");
+      const userId = staff.get(biller);
       if (item?.price && table && userId) {
         const ctx: RequestContext = {
           ...scope, subOutletId: subOutlet.id, userId, role: "BILLER",
-          isPlatformAdmin: false, billingPermissions: BILLING_PERMISSIONS.map(({ key }) => key),
+          isPlatformAdmin: false, billingPermissions: effectiveBillingPermissions("BILLER", BILLING_PERMISSIONS.map(({ key }) => key)),
         };
         samples.push({ ctx, item: { id: item.id, price: item.price }, tableId: table.id });
       }

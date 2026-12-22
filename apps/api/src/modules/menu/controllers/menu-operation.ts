@@ -17,6 +17,10 @@ export const POST = operationHandler({
     const { args, form } = parseOperationInput(menuOperationSchemas.updateMenuItemAction, rawArgs, rawForm);
     return operations.updateMenuItemAction(...([args[0] ?? null, args[1] ?? null, args[2] ?? null, form] as Parameters<typeof operations.updateMenuItemAction>));
   },
+  changeMenuVariantAction: async (rawArgs) => {
+    const { args: [slug, change] } = parseOperationInput(menuOperationSchemas.changeMenuVariantAction, rawArgs);
+    return operations.changeMenuVariantAction(slug, change);
+  },
   toggleMenuItemAction: async (rawArgs) => {
     const { args } = parseOperationInput(menuOperationSchemas.toggleMenuItemAction, rawArgs);
     return operations.toggleMenuItemAction(...([args[0] ?? null, args[1] ?? null, args[2] ?? null] as Parameters<typeof operations.toggleMenuItemAction>));

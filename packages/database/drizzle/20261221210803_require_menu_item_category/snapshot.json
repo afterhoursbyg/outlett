@@ -1,0 +1,69 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8628ddf9-b125-412d-a2b7-30b691fd0a94",
+  "prevIds": [
+    "5bb42d11-6e81-4d37-9746-14a277ea973a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "menu_items",
+        "category_id"
+      ],
+      "writes": [
+        "s|colprop|public.menu_items.category_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|col|public.menu_items.category_id"
+      ],
+      "sqlHash": "54de945bf6d55172"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_items"
+      ],
+      "writes": [
+        "s|fk|public.menu_items.menu_items_category_id_menu_categories_id_fkey",
+        "n|fk|public.menu_items.menu_items_category_id_menu_categories_id_fkey",
+        "e|fk|public.menu_items.menu_items_category_id_menu_categories_id_fkey",
+        "n|con|public.menu_items.menu_items_category_id_menu_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|tbl|public.menu_categories",
+        "n|sch|public",
+        "n|col|public.menu_items.category_id",
+        "n|col|public.menu_categories.id",
+        "e|uniqueness|public.menu_categories.id"
+      ],
+      "sqlHash": "249fbb38a1e897e0"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"menu_items\",\"category_id\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"menu_items\",\"menu_items_category_id_menu_categories_id_fkey\"]",
+      "set": {
+        "onDelete": "RESTRICT"
+      }
+    }
+  ]
+}

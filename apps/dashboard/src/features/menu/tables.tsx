@@ -50,7 +50,16 @@ function TableSwitch({ outletSlug, table, canWrite }: { outletSlug: string; tabl
       aria-checked={table.active}
       aria-label={table.active ? `Turn table ${table.name} off` : `Turn table ${table.name} on`}
       disabled={!canWrite || pending}
-      onClick={() => start(async () => { const r = await toggleTableAction(outletSlug, table.id, !table.active); notify(r.message); })}
+      onClick={() => start(async () => {
+        const active = !table.active;
+        try {
+          const result = await toggleTableAction(outletSlug, table.id, active);
+          if (result.ok) notify(`Table ${table.name} marked ${active ? "active" : "inactive"}.`);
+          else notify(result.message, "error");
+        } catch {
+          notify("Could not change table status.", "error");
+        }
+      })}
       className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60", table.active ? "bg-primary" : "bg-muted-foreground/30")}
     >
       <span className={cn("inline-block size-5 rounded-full bg-white shadow transition-transform", table.active ? "translate-x-[22px]" : "translate-x-0.5")} />
@@ -59,14 +68,13 @@ function TableSwitch({ outletSlug, table, canWrite }: { outletSlug: string; tabl
 }
 
 /** Areas and tables of the current sub-outlet, as the billing app shows them. */
-export function TablesManager({ outletSlug, subOutletId, subOutletName, tables, canWrite }: { outletSlug: string; subOutletId: string; subOutletName: string; tables: TableRow[]; canWrite: boolean }) {
+export function TablesManager({ outletSlug, tables, canWrite }: { outletSlug: string; tables: TableRow[]; canWrite: boolean }) {
   const [editing, setEditing] = useState<string | null>(null);
   const areas = [...new Set(tables.map((t) => t.area))];
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         {canWrite && <FormPanel title="New table" description="Tables appear in the billing app grouped by area." buttonLabel="Add table"><TableForm outletSlug={outletSlug} areas={areas} /></FormPanel>}
-        <RecordLogsButton outletSlug={outletSlug} kind="table_changes" id={subOutletId} name={subOutletName} />
       </div>
       <DataTable>
         <thead>

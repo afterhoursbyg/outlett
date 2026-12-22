@@ -38,7 +38,6 @@ function BillsTableSkeleton() {
 function FloorSkeleton({ captain, canTake }: { captain: boolean; canTake: boolean }) {
   if (captain) return (
     <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:px-5">
-      {canTake && <div className="flex justify-end gap-2"><Skeleton className="h-9 w-24" /><Skeleton className="h-9 w-24" /></div>}
       <div className="flex gap-2 border-y py-2"><Skeleton className="h-9 w-16" /><Skeleton className="h-9 w-20" /></div>
       <Skeleton className="h-4 w-24" />
       <div className="grid grid-cols-3 gap-2 min-[520px]:grid-cols-4 lg:grid-cols-6">

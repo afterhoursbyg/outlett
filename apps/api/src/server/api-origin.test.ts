@@ -60,3 +60,16 @@ test("session and preference cookie namespaces differ by frontend origin", async
   }
   assert.equal(requestAuthOrigin(new Headers({ origin: "https://unknown.outlett.in" })), authUrl);
 });
+
+test("dine-in origin has uncredentialed CORS only on guest routes", async () => {
+  const { apiOriginPolicy, isDineInOrigin } = await policy;
+  const origin = "https://dinein.outlett.in";
+  const headers = new Headers({ origin, "access-control-request-method": "POST", "access-control-request-headers": "content-type" });
+  const guest = apiOriginPolicy("OPTIONS", headers, true);
+  assert.equal(guest.status, 204);
+  assert.equal(guest.headers.get("access-control-allow-origin"), origin);
+  assert.equal(guest.headers.has("access-control-allow-credentials"), false);
+  assert.equal(apiOriginPolicy("POST", headers).status, 403);
+  assert.equal(apiOriginPolicy("POST", new Headers({ origin: `${origin}.example.com` }), true).status, 403);
+  assert.equal(isDineInOrigin("https://captain.outlett.in"), false);
+});

@@ -1,4 +1,4 @@
-import { notifyBillingChange } from "../changes";
+import { notifyBillingChange, type BillingChange } from "../changes";
 
 import { and, eq, sql } from "drizzle-orm";
 
@@ -12,10 +12,10 @@ import { tableSchema } from "@outlett/validators/billing";
 
 import type { ActionState } from "../../../server/action-state";
 
-async function run(fn: () => Promise<string>, outletId?: string): Promise<ActionState> {
+async function run(fn: () => Promise<string>, outletId?: string, change: BillingChange = "orders"): Promise<ActionState> {
   try {
     const message = await fn();
-    if (outletId) notifyBillingChange(outletId, "orders");
+    if (outletId) notifyBillingChange(outletId, change);
     return { ok: true, message, at: Date.now() };
   } catch (error) {
     if (error instanceof ServiceError) return { ok: false, message: error.message, at: Date.now() };
@@ -45,7 +45,7 @@ export async function deleteTableAction(outletSlug: string, tableId: string): Pr
   return run(async () => `Table ${await deleteTable(ctx, tableId)} deleted.`, ctx.outletId);
 }
 
-/** Owner sets what one biller or waiter may do in the billing app. Applies from their next screen. */
+/** Owner sets what one biller or waiter may do in the billing app. */
 export async function saveBillingPermissionsAction(outletSlug: string, userId: string, role: BillingRole, permissions: string[]): Promise<ActionState> {
   const { access, session } = await requireOutletContext(outletSlug);
   if (access.role !== "OWNER") return { ok: false, message: "Only an owner can change billing permissions.", at: Date.now() };
@@ -61,7 +61,7 @@ export async function saveBillingPermissionsAction(outletSlug: string, userId: s
       return res.rows[0]?.name ?? "This person";
     });
     return `${name}'s billing permissions saved.`;
-  });
+  }, access.outletId, "session");
 }
 
 /** Add a Staff member with their selected permissions, or return them to Staff. */
@@ -71,7 +71,7 @@ export async function setBillingRoleAction(outletSlug: string, userId: string, r
   const next = permissions === null ? null : parseBillingPermissions(permissions);
   return run(async () => {
     if (next?.length === 0) throw new ServiceError("Select at least one permission.");
-    const roleLabel = role === "WAITER" ? "Waiter / Captain" : "Biller";
+    const roleLabel = role === "WAITER" ? "Captain" : "Biller";
     return db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.outlet_ids', ${access.outletId}, true)`);
       const member = and(eq(memberships.outletId, access.outletId), eq(memberships.userId, userId), eq(memberships.status, "ACTIVE"));
@@ -99,5 +99,5 @@ export async function setBillingRoleAction(outletSlug: string, userId: string, r
       });
       return next ? `${before.name} added as ${roleLabel}.` : `${before.name} moved to Staff.`;
     });
-  });
+  }, access.outletId, "session");
 }

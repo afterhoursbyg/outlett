@@ -9,6 +9,21 @@
 :root { --radius: 0.5rem; }
 @theme { --radius-2xl: 0.875rem; }
 
+.bill-details-gray {
+  color-scheme: dark;
+  --background: #30353d;
+  --foreground: #f8fafc;
+  --primary: var(--brand-300);
+  --primary-foreground: #0b1924;
+  --muted: #3d444e;
+  --muted-foreground: #e2e7ed;
+  --accent: #454e5b;
+  --accent-foreground: #f8fafc;
+  --border: #626c7a;
+  --input: #a0aab8;
+  --ring: var(--brand-300);
+}
+
 /* Printing a bill or KOT: only the receipt goes to the printer, sized for an 80 mm roll, in Courier New. */
 .receipt { display: none; }
 @media print {

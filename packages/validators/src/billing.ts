@@ -50,7 +50,7 @@ export const discountSchema = z.object({ discount: amount });
 export const tipSchema = z.object({ tip: amount });
 export const packingSchema = z.object({ packingCharge: amount });
 
-export const settleSchema = z.object({ cash: amount, upi: amount, card: amount, other: amount });
+export const settleSchema = z.object({ cash: amount, upi: amount, card: amount, other: amount, tip: amount.optional() });
 export type SettleInput = z.infer<typeof settleSchema>;
 
 export const cancelSchema = z.object({ reason: z.string().trim().min(3, "Say why the order is cancelled").max(300) });

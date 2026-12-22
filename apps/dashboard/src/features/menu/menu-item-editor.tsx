@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { updateMenuItemAction } from "@/features/menu/api";
 import { initialActionState } from "@/shared/api/action-state";
 import { Status, labelClass, selectClass } from "@/shared/ui/form-parts";
-import { type MenuCategoryRow, type MenuDetails, type MenuItemRow, type MenuVariant } from "@outlett/types/menu";
+import { type MenuCategoryRow, type MenuDetails, type MenuItemRow, type MenuVariantOption, type MenuVariant } from "@outlett/types/menu";
 import { formatINR } from "@core/lib/format";
 import { Button } from "@ui/button";
 import { Input } from "@ui/input";
@@ -21,25 +21,38 @@ function flip(list: string[] = [], value: string) {
   return list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
 }
 
-export function MenuItemEditor({ outletSlug, item, areas, categories, onClose }: {
-  outletSlug: string; item: MenuItemRow | undefined; areas: MenuArea[]; categories: MenuCategoryRow[]; onClose: () => void;
+export function MenuItemEditor({ outletSlug, item, areas, categories, options, onClose }: {
+  outletSlug: string; item: MenuItemRow | undefined; areas: MenuArea[]; categories: MenuCategoryRow[]; options: MenuVariantOption[]; onClose: () => void;
 }) {
   return createPortal(
     <SidePanel open={!!item} title={item?.name ?? "Edit item"} onClose={onClose} panelClassName="sm:w-[42rem]">
-      {item && <Editor key={item.id} {...{ outletSlug, item, areas, categories, onClose }} />}
+      {item && <Editor key={item.id} {...{ outletSlug, item, areas, categories, options, onClose }} />}
     </SidePanel>, document.body,
   );
 }
 
-function Editor({ outletSlug, item, areas, categories, onClose }: {
-  outletSlug: string; item: MenuItemRow; areas: MenuArea[]; categories: MenuCategoryRow[]; onClose: () => void;
+function Editor({ outletSlug, item, areas, categories, options, onClose }: {
+  outletSlug: string; item: MenuItemRow; areas: MenuArea[]; categories: MenuCategoryRow[]; options: MenuVariantOption[]; onClose: () => void;
 }) {
   const [section, setSection] = useState<(typeof sections)[number]>("Info");
+  const [expectedUpdate] = useState(item.updatedAt ?? "");
   const [details, setDetails] = useState<MenuDetails>(item.details);
   const [price, setPrice] = useState(item.price ?? "");
   const [selection, setSelection] = useState("");
+  const [attemptedSave, setAttemptedSave] = useState(false);
   const variants = details.variants ?? [];
-  const variant = variants.find((row) => row.id === selection);
+  const availableOptions = options.filter((option) => option.active && !variants.some((entry) => entry.catalogId === option.id));
+  const attachedVariants = variants.filter((entry) => entry.name);
+  const hasAttachedVariants = attachedVariants.length > 0;
+  const variantPrices = attachedVariants
+    .map((entry) => entry.price.trim())
+    .filter((value) => /^\d{1,8}(\.\d{1,2})?$/.test(value))
+    .map(Number);
+  const displayedPrice = hasAttachedVariants
+    ? (variantPrices.length ? String(Math.min(...variantPrices)) : "")
+    : price;
+  const hasUnselectedVariant = attachedVariants.length !== variants.length;
+  const variant = attachedVariants.find((row) => row.id === selection);
   const { state, pending, onSubmit } = useFormAction(updateMenuItemAction.bind(null, outletSlug, item.id), initialActionState);
   useEffect(() => {
     if (state.ok) onClose();
@@ -54,8 +67,17 @@ function Editor({ outletSlug, item, areas, categories, onClose }: {
   }
 
   return (
-    <Form onSubmit={onSubmit} className="flex min-h-full flex-col gap-5">
+    <Form onSubmit={(formData) => {
+      if (hasUnselectedVariant) {
+        setAttemptedSave(true);
+        setSection("Variants");
+        return;
+      }
+      onSubmit(formData);
+    }} className="flex min-h-full flex-col gap-5">
+      <FormInput type="hidden" name="expectedUpdate" value={expectedUpdate} />
       <FormInput type="hidden" name="details" value={JSON.stringify(details)} />
+      {hasAttachedVariants && <FormInput type="hidden" name="price" value={price} />}
       <div className="flex gap-2 overflow-x-auto border-b pb-2" aria-label="Item settings">
         {sections.map((name) => (
           <Button key={name} type="button" size="sm" variant={section === name ? "default" : "ghost"} aria-pressed={section === name} onClick={() => setSection(name)}>{name}</Button>
@@ -63,10 +85,14 @@ function Editor({ outletSlug, item, areas, categories, onClose }: {
       </div>
       <div hidden={section !== "Info"} className={cn("gap-4 sm:grid-cols-2", section === "Info" && "grid")}>
         <label className={labelClass}>Item name<Input className="mt-1" name="name" defaultValue={item.name} aria-required="true" /></label>
-        <label className={labelClass}>Category<FormSelect className={cn(selectClass, "mt-1")} name="categoryId" defaultValue={item.categoryId ?? ""}>
-          <option value="">Uncategorised</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+        <label className={labelClass}>Category<FormSelect className={cn(selectClass, "mt-1")} name="categoryId" required defaultValue={item.categoryId ?? ""}>
+          <option value="" disabled>Choose a category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
         </FormSelect></label>
-        <label className={labelClass}>Price (₹)<Input className="mt-1" name="price" inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} /></label>
+        <label className={labelClass}>
+          Price (₹)
+          <Input className="mt-1" name={hasAttachedVariants ? undefined : "price"} inputMode="decimal"
+            value={displayedPrice} readOnly={hasAttachedVariants} onChange={(event) => setPrice(event.target.value)} />
+        </label>
         <label className={labelClass}>Tax (%)<Input className="mt-1" name="taxPercent" inputMode="decimal" defaultValue={item.taxPercent} /></label>
         <label className={labelClass}>Short code<Input className="mt-1" name="shortCode" maxLength={20} defaultValue={item.shortCode ?? ""} /></label>
         <label className={labelClass}>Guest display name<Input className="mt-1" maxLength={160} value={details.displayName ?? ""} onChange={(event) => apply({ displayName: event.target.value })} /></label>
@@ -81,10 +107,10 @@ function Editor({ outletSlug, item, areas, categories, onClose }: {
       </div>
       {section === "Areas" && (
         <div className="space-y-3">
-          {variants.length > 0 && <div className="flex flex-wrap items-center gap-2">
+          {attachedVariants.length > 0 && <div className="flex flex-wrap items-center gap-2">
             <span className="mr-2 text-sm font-medium">Variation</span>
             <Button type="button" size="sm" variant={!variant ? "secondary" : "outline"} aria-pressed={!variant} onClick={() => setSelection("")}>Base item</Button>
-            {variants.map((entry) => <Button key={entry.id} type="button" size="sm" variant={entry.id === selection ? "secondary" : "outline"} aria-pressed={entry.id === selection} onClick={() => setSelection(entry.id)}>{entry.name || "Unnamed"} {entry.price && formatINR(entry.price, true)}</Button>)}
+            {attachedVariants.map((entry) => <Button key={entry.id} type="button" size="sm" variant={entry.id === selection ? "secondary" : "outline"} aria-pressed={entry.id === selection} onClick={() => setSelection(entry.id)}>{entry.name || "Unnamed"} {entry.price && formatINR(entry.price, true)}</Button>)}
           </div>}
           <div className="flex justify-between rounded-lg bg-muted p-3 text-sm font-semibold"><span>{variant ? variant.name || "Variant price" : "Base item price"}</span><span>{(variant?.price ?? price) ? formatINR(variant?.price ?? price, true) : "—"}</span></div>
           <div className="divide-y">{areas.map((area) => {
@@ -97,16 +123,61 @@ function Editor({ outletSlug, item, areas, categories, onClose }: {
         </div>
       )}
       {section === "Variants" && (
-        <div className="space-y-3">
-          <Button type="button" variant="outline" size="sm" disabled={variants.length >= 30} onClick={() => apply({ variants: [...variants, { id: crypto.randomUUID(), name: "", price: "", active: true, unavailableAreas: [] }] })}><Plus />Add variant</Button>
-          {variants.length === 0 && <p className="text-sm text-muted-foreground">This item has no variants.</p>}
-          {variants.map((entry) => <div key={entry.id} className="flex flex-wrap items-end gap-2 rounded-lg border p-3">
-            <label className="min-w-32 flex-1 text-sm">Name<Input className="mt-1" maxLength={80} value={entry.name} onChange={(event) => updateVariant(entry.id, { name: event.target.value })} /></label>
-            <label className="w-24 text-sm">Price (₹)<Input className="mt-1" inputMode="decimal" value={entry.price} onChange={(event) => updateVariant(entry.id, { price: event.target.value })} /></label>
-            <Button type="button" size="sm" role="switch" aria-label={`Enable ${entry.name || "variant"}`} aria-checked={entry.active} variant={entry.active ? "secondary" : "outline"} onClick={() => updateVariant(entry.id, { active: !entry.active })}>{entry.active ? "On" : "Off"}</Button>
-            <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove ${entry.name || "variant"}`} onClick={() => apply({ variants: variants.filter((row) => row.id !== entry.id) })}><Trash2 /></Button>
-          </div>)}
-        </div>
+        <section aria-labelledby="item-variants-heading" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="item-variants-heading" className="text-sm font-semibold">Variants</h2>
+            <Button type="button" variant="outline" size="sm"
+              disabled={availableOptions.length <= variants.length - attachedVariants.length || variants.length >= 30}
+              onClick={() => apply({ variants: [...variants, { id: crypto.randomUUID(), name: "", price: "0", active: true, unavailableAreas: [] }] })}>
+              <Plus />Add variant
+            </Button>
+          </div>
+          {variants.length === 0 && <p className="text-sm text-muted-foreground">
+            {availableOptions.length ? "This item has no variants." : "Create or activate variants in Menu → Variants first."}
+          </p>}
+          {variants.map((entry, index) => (
+            <div key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-3 rounded-xl border bg-card p-3 shadow-sm sm:grid-cols-[minmax(0,1fr)_7rem_auto_auto]">
+              <label className={cn(labelClass, "col-span-3 min-w-0 sm:col-span-1")}>Variant
+                <FormSelect
+                  aria-label={`Variant in row ${index + 1}`}
+                  aria-invalid={attemptedSave && !entry.name}
+                  className={selectClass}
+                  value={entry.catalogId ?? (entry.name ? entry.id : "")}
+                  onChange={(event) => {
+                    const option = availableOptions.find(({ id }) => id === event.target.value);
+                    if (!option) return;
+                    updateVariant(entry.id, {
+                      id: entry.name ? crypto.randomUUID() : entry.id,
+                      catalogId: option.id,
+                      catalogActive: option.active,
+                      name: option.name,
+                    });
+                  }}
+                >
+                  {entry.name ? (
+                    <option value={entry.catalogId ?? entry.id}>{entry.name}{entry.catalogActive === false ? " (inactive in catalog)" : ""}</option>
+                  ) : <option value="" disabled>Select a variant</option>}
+                  {availableOptions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </FormSelect>
+              </label>
+              <label className={labelClass}>Price (₹)
+                <Input className="mt-1.5" inputMode="decimal" maxLength={11} aria-label={`Price for ${entry.name || `variant ${index + 1}`}`}
+                  value={entry.price} onChange={(event) => updateVariant(entry.id, { price: event.target.value })} />
+              </label>
+              <button type="button" role="switch" aria-checked={entry.active} aria-label={`Enable ${entry.name || `variant ${index + 1}`}`}
+                className={cn("mb-1.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40", entry.active ? "bg-primary" : "bg-muted-foreground/30")}
+                onClick={() => updateVariant(entry.id, { active: !entry.active })}>
+                <span className={cn("inline-block size-5 rounded-full bg-white shadow transition-transform", entry.active ? "translate-x-[22px]" : "translate-x-0.5")} />
+              </button>
+              <Button type="button" size="icon" variant="ghost" className="text-destructive hover:text-destructive"
+                aria-label={entry.name ? `Detach ${entry.name}` : `Remove variant row ${index + 1}`}
+                onClick={() => apply({ variants: variants.filter((row) => row.id !== entry.id) })}>
+                <Trash2 />
+              </Button>
+            </div>
+          ))}
+          {attemptedSave && hasUnselectedVariant && <p role="alert" className="text-sm text-destructive">Select a variant in each row or remove the empty row.</p>}
+        </section>
       )}
       <div className="sticky bottom-0 mt-auto border-t bg-background pt-3">
         <Status state={state} />

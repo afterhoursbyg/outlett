@@ -1,5 +1,5 @@
 import { Form } from "@ui/form";
-import { ArrowLeft, CalendarDays, Check } from "lucide-react";
+import { ArrowLeft, CalendarDays } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -7,6 +7,7 @@ import { todayIST } from "@core/lib/format";
 import type { SalesDateRange } from "@outlett/types/billing";
 import { Button } from "@ui/button";
 import { Input } from "@ui/input";
+import { RadioGroup, RadioGroupItem } from "@ui/radio-group";
 import { cn } from "@ui/utils";
 
 import { salesPeriodLabel, salesPresets } from "./sales-period";
@@ -96,22 +97,25 @@ export function SalesDatePicker({ selected }: { selected: SalesDateRange }) {
               <Button type="submit" size="sm" className="w-full" disabled={!canApply}>Apply range</Button>
             </Form>
           ) : (
-            <ul className="relative divide-y" aria-label="Sales period options">
+            <RadioGroup aria-label="Sales period options" value={activePreset?.label ?? "custom"} className="relative divide-y"
+              onValueChange={(value) => {
+                const preset = presets.find(({ label }) => label === value);
+                if (preset) select(preset);
+                else { setDraft(selected); setCustom(true); }
+              }}>
               {presets.map((preset, index) => (
-                <li key={preset.label}>
-                  <button ref={index === 0 ? firstOption : undefined} type="button" onClick={() => select(preset)} aria-pressed={activePreset === preset} className={cn(option, activePreset === preset && "bg-muted font-medium text-primary")}>
-                    {preset.label}
-                    {activePreset === preset && <Check className="size-4" aria-hidden="true" />}
-                  </button>
-                </li>
+                <RadioGroupItem key={preset.label} ref={index === 0 ? firstOption : undefined} appearance="menu" value={preset.label}
+                  onClick={() => { if (activePreset === preset) select(preset); }}
+                  className={cn(option, "data-[state=checked]:bg-muted data-[state=checked]:font-medium data-[state=checked]:text-primary")}>
+                  {preset.label}
+                </RadioGroupItem>
               ))}
-              <li>
-                <button type="button" aria-pressed={!activePreset} className={cn(option, !activePreset && "bg-muted font-medium text-primary")} onClick={() => { setDraft(selected); setCustom(true); }}>
-                  Custom Range
-                  {!activePreset && <Check className="size-4" aria-hidden="true" />}
-                </button>
-              </li>
-            </ul>
+              <RadioGroupItem appearance="menu" value="custom"
+                onClick={() => { if (!activePreset) { setDraft(selected); setCustom(true); } }}
+                className={cn(option, "data-[state=checked]:bg-muted data-[state=checked]:font-medium data-[state=checked]:text-primary")}>
+                Custom Range
+              </RadioGroupItem>
+            </RadioGroup>
           )}
         </div>
       )}

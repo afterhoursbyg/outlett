@@ -77,6 +77,17 @@ test("Socket.IO authenticates each connection and sends committed changes only t
     await Promise.all([firstDelivery, secondDelivery]);
     assert.deepEqual(receivedFirst, ["orders"]);
     assert.deepEqual(receivedSecond, ["menu"]);
+
+    const sessionDelivery = nextEvent(first, "billing:changed");
+    after.length = 0;
+    runRequest({ headers: new Headers(), after }, () => {
+      notifyBillingChange("first", "session");
+    });
+    assert.deepEqual(receivedFirst, ["orders"]);
+    for (const task of after) await task();
+    assert.equal(await sessionDelivery, "session");
+    assert.deepEqual(receivedFirst, ["orders", "session"]);
+    assert.deepEqual(receivedSecond, ["menu"]);
   } finally {
     for (const client of clients) client.disconnect();
     await sockets.close();

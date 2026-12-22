@@ -5,7 +5,7 @@ import { billingKeys, getOutletJson } from "../../shared/outlet-api";
 
 export function useFloor() {
   const s = useBilling();
-  return useQuery({ queryKey: billingKeys.floor(s), queryFn: ({ signal }) => getOutletJson<{ tables: FloorTable[]; others: RunningOrder[] }>(s.outletSlug, "floor", signal), staleTime: 5_000 });
+  return useQuery({ queryKey: billingKeys.floor(s), queryFn: ({ signal }) => getOutletJson<{ tables: FloorTable[]; others: RunningOrder[] }>(s.outletSlug, "floor", signal), staleTime: 5_000, refetchInterval: s.can("order:take") ? 30_000 : false });
 }
 
 export function useLiveOrders() {

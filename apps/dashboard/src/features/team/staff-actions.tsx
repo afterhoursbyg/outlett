@@ -124,8 +124,8 @@ export function TeamRow({ outletSlug, member, canManage, locations, cols, showAc
                   Role
                   <FormSelect name="role" className={selectClass} value={role} onChange={(e) => setRole(e.target.value)}>
                     <option value="STAFF">Staff</option>
-                    {member.role === "WAITER" && <option value="WAITER">Waiter / Captain</option>}
-                    {member.role === "BILLER" && <option value="BILLER">Biller</option>}
+                    {member.role === "WAITER" && <option value="WAITER" hidden>Captain</option>}
+                    {member.role === "BILLER" && <option value="BILLER" hidden>Biller</option>}
                     <option value="INVENTORY_MANAGER">Inventory Manager</option>
                     <option value="MANAGER">Manager</option>
                     <option value="ACCOUNTANT">Accountant</option>

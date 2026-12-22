@@ -22,12 +22,13 @@ export function LiveScreen() {
   const live = useLiveOrders();
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>(mode === "captain" ? "BILLED" : "all");
   if (!live.data) return <ScreenState layout="live" loading={live.isPending} error={live.error} onRetry={() => live.refetch()} />;
-  const orders = live.data.filter((o) => filter === "all" || o.status === filter);
-  const waiting = live.data.filter((o) => o.status === "BILLED").length;
+  const visible = mode === "captain" ? live.data.filter((o) => o.type === "DINE_IN") : live.data;
+  const orders = visible.filter((o) => filter === "all" || o.status === filter);
+  const waiting = visible.filter((o) => o.status === "BILLED").length;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <ScreenHeader title={mode === "captain" ? "Pending bills" : "Live view"} hint={`${live.data.length} running · ${waiting} waiting for payment`} />
+      <ScreenHeader title={mode === "captain" ? "Pending bills" : "Live view"} hint={`${visible.length} running · ${waiting} waiting for payment`} />
       <Tabs value={filter} onChange={setFilter} options={FILTERS} />
       <div className="flex-1 p-3 sm:p-5">
         {orders.length === 0 && <p className="rounded-xl border border-dashed bg-card px-4 py-12 text-center text-sm text-muted-foreground">Nothing here right now.</p>}

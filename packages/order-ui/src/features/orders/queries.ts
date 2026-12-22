@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { BillingMenu, OrderDetail, OrderLog } from "@outlett/types/billing";
-import type { KotInput } from "@outlett/validators/billing";
+import type { KotInput, SettleInput } from "@outlett/validators/billing";
 import { notify } from "@ui/toast";
 import { useBilling } from "../../shared/outlet-session";
 import { billingKeys, getOutletJson, type Scope } from "../../shared/outlet-api";
@@ -60,6 +60,6 @@ export const useDiscount = () => useBillingMutation("discount", (slug, v: { orde
 export const usePacking = () => useBillingMutation("packing", (slug, v: { orderId: string; packingCharge: string }) => packingAction(slug, v.orderId, v.packingCharge), billingKeys.orders, { quiet: true });
 export const useTip = () => useBillingMutation("tip", (slug, v: { orderId: string; tip: string }) => tipAction(slug, v.orderId, v.tip), billingKeys.orders, { quiet: true });
 export const useGenerateBill = () => useBillingMutation("bill", (slug, v: { orderId: string }) => billAction(slug, v.orderId), billingKeys.orders, { quiet: true });
-export const useSettle = () => useBillingMutation("settle", (slug, v: { orderId: string; pay: Record<"cash" | "upi" | "card" | "other", string> }) => settleAction(slug, v.orderId, v.pay), billingKeys.orders);
+export const useSettle = () => useBillingMutation("settle", (slug, v: { orderId: string; pay: SettleInput }) => settleAction(slug, v.orderId, v.pay), billingKeys.orders);
 export const useEditBill = () => useBillingMutation("edit-bill", (slug, v: { orderId: string; discount: string; pay: Record<"cash" | "upi" | "card" | "other", string> }) => editBillAction(slug, v.orderId, { discount: v.discount, ...v.pay }), billingKeys.orders);
 export const useCancelOrder = () => useBillingMutation("cancel", (slug, v: { orderId: string; reason: string }) => cancelAction(slug, v.orderId, v.reason), billingKeys.orders);

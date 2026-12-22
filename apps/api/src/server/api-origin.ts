@@ -1,9 +1,15 @@
-import { trustedOrigins } from "@outlett/auth/origins";
+import { DINE_IN_ORIGIN } from "@outlett/types/menu";
+import { authUrl, trustedOrigins } from "@outlett/auth/origins";
 
 const allowedMethods = ["GET", "HEAD", "POST"];
 const preflightHeaders = new Set(["content-type"]);
 
-export function apiOriginPolicy(method: string, requestHeaders: Headers) {
+export function isDineInOrigin(origin: string | null) {
+  return origin === DINE_IN_ORIGIN || (authUrl.startsWith("http://localhost:") &&
+    (origin === "http://localhost:3000" || origin === "http://127.0.0.1:3000"));
+}
+
+export function apiOriginPolicy(method: string, requestHeaders: Headers, dineIn = false) {
   const origin = requestHeaders.get("origin");
   const headers = new Headers({
     "Cache-Control": "private, no-store",
@@ -12,10 +18,11 @@ export function apiOriginPolicy(method: string, requestHeaders: Headers) {
     "Referrer-Policy": "no-referrer",
     Vary: "Origin",
   });
-  const trusted = origin !== null && trustedOrigins.has(origin);
+  const guestOrigin = dineIn && isDineInOrigin(origin);
+  const trusted = origin !== null && (guestOrigin || (origin !== DINE_IN_ORIGIN && trustedOrigins.has(origin)));
   if (trusted) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Credentials", "true");
+    if (!guestOrigin) headers.set("Access-Control-Allow-Credentials", "true");
   }
 
   if (method === "OPTIONS") {

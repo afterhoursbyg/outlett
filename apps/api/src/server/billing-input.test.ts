@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { kotSchema, orderSearchSchema } from "@outlett/validators/billing";
+import { canUseBillingApp, effectiveBillingPermissions, parseBillingPermissions } from "@outlett/auth/billing-permissions";
+import { kotSchema, orderSearchSchema, settleSchema } from "@outlett/validators/billing";
 import { isCalendarDate } from "@outlett/validators/dates";
 import { monthSchema } from "@outlett/validators/salaries";
 
@@ -21,4 +22,28 @@ test("new orders accept initial charges while later KOTs leave existing charges 
   assert.equal(kotSchema.safeParse({ ...input, tip: "-1" }).success, false);
   assert.equal(kotSchema.safeParse({ ...input, orderId }).success, true);
   assert.equal(kotSchema.safeParse({ ...input, orderId, packingCharge: "12.50" }).success, false);
+});
+
+test("pickup and delivery are automatic in Billing and excluded from Captain", () => {
+  const pickupAndDelivery = ["order:pickup", "order:delivery"];
+  const stored = ["bill:reports"];
+  assert.deepEqual(effectiveBillingPermissions("BILLER", stored), [...stored, ...pickupAndDelivery]);
+  assert.deepEqual(effectiveBillingPermissions("BILLER", ["order:delivery"]), pickupAndDelivery);
+  assert.deepEqual(effectiveBillingPermissions("BILLER", []), []);
+  assert.deepEqual(effectiveBillingPermissions("WAITER", [...stored, ...pickupAndDelivery]), stored);
+  assert.deepEqual(effectiveBillingPermissions("WAITER", pickupAndDelivery), []);
+  assert.deepEqual(parseBillingPermissions([...stored, ...pickupAndDelivery]), stored);
+
+  const legacyStaff = effectiveBillingPermissions("STAFF", ["order:pickup"]);
+  assert.equal(canUseBillingApp("STAFF", legacyStaff, "pos"), true);
+  assert.equal(canUseBillingApp("STAFF", legacyStaff, "captain"), false);
+});
+
+test("settlement accepts a tip while preserving payments that omit it", () => {
+  const amounts = { cash: "112.50", upi: "", card: "", other: "" };
+  assert.equal(settleSchema.parse(amounts).tip, undefined);
+  assert.equal(settleSchema.parse({ ...amounts, tip: "12.50" }).tip, "12.50");
+  assert.equal(settleSchema.parse({ ...amounts, tip: "" }).tip, "0");
+  assert.equal(settleSchema.safeParse({ ...amounts, tip: "-1" }).success, false);
+  assert.equal(settleSchema.safeParse({ ...amounts, tip: "1.234" }).success, false);
 });

@@ -1,0 +1,1 @@
+ALTER TABLE "dining_tables" ADD COLUMN "dine_in_ordering" jsonb;

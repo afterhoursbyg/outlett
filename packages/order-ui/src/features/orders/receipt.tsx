@@ -123,7 +123,7 @@ export function Receipt({
           {Number(order.discount) > 0 && (
             <p style={row}>
               <span>Discount</span>
-              <span>− {Number(order.discount).toFixed(2)}</span>
+              <span>{Number(order.discount).toFixed(2)}</span>
             </p>
           )}
           {Number(order.packingCharge) > 0 && <p style={row}><span>Packing charge</span><span>{Number(order.packingCharge).toFixed(2)}</span></p>}

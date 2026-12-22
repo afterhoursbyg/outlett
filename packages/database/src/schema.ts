@@ -1,4 +1,5 @@
-import type { MenuDetails } from "@outlett/types/menu";
+import type { DineInOrdering, MenuDetails } from "@outlett/types/menu";
+export type { DineInOrdering } from "@outlett/types/menu";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -147,8 +148,8 @@ export const subOutlets = pgTable("sub_outlets", {
   active: boolean("active").default(true).notNull(),
   /** Internal stock location for outlet purchases and issues. It holds raw materials only. */
   outletStock: boolean("outlet_stock").default(false).notNull(),
-  /** When on, this sub-outlet keeps a separate stock of products next to its raw materials. Never on for Outlet Store. */
   dineInQrEnabled: boolean("dine_in_qr_enabled").default(false).notNull(),
+  /** When on, this sub-outlet keeps a separate stock of products next to its raw materials. Never on for Outlet Store. */
   productStockEnabled: boolean("product_stock_enabled").default(false).notNull(),
   /** Days on or before this date are closed: no entries can be dated into them. */
   closingLockDate: date("closing_lock_date"),
@@ -329,6 +330,17 @@ export const menuCategories = pgTable("menu_categories", {
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("menu_categories_sub_outlet_name_unique").on(t.subOutletId, sql`lower(${t.name})`)]);
 
+/** Reusable variant names for a sub-outlet menu. Prices are set on each item. */
+export const menuVariants = pgTable("menu_variants", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  outletId: uuid("outlet_id").notNull().references(() => outlets.id),
+  subOutletId: uuid("sub_outlet_id").notNull().references(() => subOutlets.id),
+  name: varchar("name", { length: 80 }).notNull(),
+  active: boolean("active").default(true).notNull(),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("menu_variants_sub_outlet_name_unique").on(t.subOutletId, sql`lower(${t.name})`)]);
+
 /** Dishes a sub-outlet sells. Each sub-outlet keeps its own menu; Outlet Store has none. */
 export const menuItems = pgTable("menu_items", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -339,8 +351,7 @@ export const menuItems = pgTable("menu_items", {
   price: money("price"),
   /** Tax added on top of the price when the item is billed, in percent; 0 = no tax. */
   taxPercent: numeric("tax_percent", { precision: 5, scale: 2 }).default("0").notNull(),
-  /** Null = uncategorised. */
-  categoryId: uuid("category_id").references(() => menuCategories.id, { onDelete: "set null" }),
+  categoryId: uuid("category_id").notNull().references(() => menuCategories.id, { onDelete: "restrict" }),
   /** Quick code for the counter, e.g. vsm; unique per sub-outlet when set. */
   shortCode: varchar("short_code", { length: 20 }),
   /** Place in the list, set by drag and drop; the billing app shows items in this order. */
@@ -653,6 +664,7 @@ export const diningTables = pgTable("dining_tables", {
   outletId: uuid("outlet_id").notNull().references(() => outlets.id),
   subOutletId: uuid("sub_outlet_id").notNull().references(() => subOutlets.id),
   area: varchar("area", { length: 60 }).default("Main").notNull(),
+  dineInOrdering: jsonb("dine_in_ordering").$type<DineInOrdering>(),
   name: varchar("name", { length: 40 }).notNull(),
   active: boolean("active").default(true).notNull(),
   createdBy: uuid("created_by").notNull().references(() => users.id),

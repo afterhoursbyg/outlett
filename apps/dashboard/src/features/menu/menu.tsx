@@ -14,14 +14,14 @@ import { RecordLogsButton } from "@/shared/ui/record-logs";
 import { MenuItemEditor, type MenuArea } from "./menu-item-editor";
 import { DineInQrSettings } from "./dine-in-qr";
 import type { TableRow } from "@outlett/types/billing";
-import { menuAreaKey } from "@outlett/types/menu";
+import { type MenuVariantOption, menuAreaKey } from "@outlett/types/menu";
 import { Badge } from "@ui/badge";
 import { Button } from "@ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ui/card";
 import { IconAction } from "@ui/icon-action";
 import { Input } from "@ui/input";
 import { notify } from "@ui/toast";
-import { formatDate, formatDateTime, formatINR, formatQty } from "@core/lib/format";
+import { formatINR, formatQty } from "@core/lib/format";
 import { useFormAction } from "@ui/use-form-action";
 import { cn } from "@ui/utils";
 import type { MenuCategoryRow, MenuItemRow } from "@outlett/types/menu";
@@ -58,8 +58,8 @@ export function MenuItemForm({ outletSlug, item, categories, defaultCategoryId, 
         </label>
         <label className={labelClass}>
           Category
-          <FormSelect name="categoryId" className={cn(selectClass, "mt-1.5")} defaultValue={item?.categoryId ?? defaultCategoryId ?? ""}>
-            <option value="">Uncategorised</option>
+          <FormSelect name="categoryId" required className={cn(selectClass, "mt-1.5")} defaultValue={item?.categoryId ?? defaultCategoryId ?? ""}>
+            <option value="" disabled>Choose a category</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </FormSelect>
         </label>
@@ -82,7 +82,16 @@ function StatusSwitch({ outletSlug, item, canWrite }: { outletSlug: string; item
       aria-label={on ? `Take ${item.name} off the menu` : `Put ${item.name} back on the menu`}
       title={on ? "On menu" : "Off menu"}
       disabled={!canWrite || pending}
-      onClick={() => start(async () => { const r = await toggleMenuItemAction(outletSlug, item.id, !on); notify(r.message); })}
+      onClick={() => start(async () => {
+        const active = !on;
+        try {
+          const result = await toggleMenuItemAction(outletSlug, item.id, active);
+          if (result.ok) notify(`${item.name} marked ${active ? "active" : "inactive"}.`);
+          else notify(result.message, "error");
+        } catch {
+          notify("Could not change menu item status.", "error");
+        }
+      })}
       className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60", on ? "bg-primary" : "bg-muted-foreground/30")}
     >
       <span className={cn("inline-block size-5 rounded-full bg-white shadow transition-transform", on ? "translate-x-[22px]" : "translate-x-0.5")} />
@@ -203,19 +212,9 @@ function NameTh({ sort, onSort }: { sort: MenuSort; onSort: (s: MenuSort) => voi
 }
 const th = "px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-function ago(iso: string) {
-  const days = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000);
-  if (days === 0) {
-    const hours = Math.round((new Date(iso).getTime() - Date.now()) / 3_600_000);
-    return hours === 0 ? "just now" : relative.format(hours, "hour");
-  }
-  return Math.abs(days) < 30 ? relative.format(days, "day") : formatDate(iso);
-}
-
-export function MenuTable({ outletSlug, rows, categories, canWrite, showCost, sort, onSort, drag, showCategory, empty, areas }: { outletSlug: string; rows: MenuItemRow[]; categories: MenuCategoryRow[]; canWrite: boolean; showCost: boolean; sort: MenuSort; onSort: (s: MenuSort) => void; /** Null when rows cannot be dragged (no permission, or sorted by name). */ drag: DragApi | null; showCategory: boolean; /** Shown in the body when there are no rows; the header always stays. */ empty: string; areas: MenuArea[] }) {
+export function MenuTable({ outletSlug, rows, categories, variants, canWrite, showCost, sort, onSort, drag, empty, areas }: { outletSlug: string; rows: MenuItemRow[]; categories: MenuCategoryRow[]; variants: MenuVariantOption[]; canWrite: boolean; showCost: boolean; sort: MenuSort; onSort: (s: MenuSort) => void; /** Null when rows cannot be dragged (no permission, or sorted by name). */ drag: DragApi | null; /** Shown in the body when there are no rows; the header always stays. */ empty: string; areas: MenuArea[] }) {
   const [editing, setEditing] = useState<string | null>(null);
-  const cols = 7;
+  const cols = 6;
   return (
     <>
     <DataTable className="mx-0 min-h-0 flex-1 overflow-auto px-0" tableClassName="min-w-[46rem]">
@@ -226,7 +225,6 @@ export function MenuTable({ outletSlug, rows, categories, canWrite, showCost, so
           <th scope="col" className={th}>Short code</th>
           <th scope="col" className={cn(th, "text-right")}>Price</th>
           <th scope="col" className={th}>Status</th>
-          <th scope="col" className={th}>Last updated</th>
           <th scope="col" className="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">Actions</th>
         </tr>
       </thead>
@@ -240,25 +238,30 @@ export function MenuTable({ outletSlug, rows, categories, canWrite, showCost, so
           </tr>
         )}
         {rows.map((m) => {
-          const category = categories.find((c) => c.id === m.categoryId)?.name;
+          const prices = m.details.variants?.map((variant) => Number(variant.price)) ?? [];
+          const low = Math.min(...prices);
+          const high = Math.max(...prices);
+          const displayPrice = prices.length
+            ? formatINR(low, !Number.isInteger(low)) + (low === high ? "" : `–${formatINR(high, !Number.isInteger(high))}`)
+            : m.price && formatINR(m.price, true);
           return (
             <Fragment key={m.id}>
               <tr {...(drag ? drag.target(m.id) : {})} className={cn("group transition-colors hover:bg-muted/40", editing === m.id && "bg-muted/40", drag?.overId === m.id && "bg-primary/10 outline outline-2 -outline-offset-2 outline-primary")}>
                 <td className="py-3 pl-3">{drag ? <Grip drag={drag} id={m.id} name={m.name} /> : <span title={canWrite ? "Switch back to your own order (click Name) to drag" : undefined} className="flex p-1 text-muted-foreground/25"><GripVertical className="size-4" /></span>}</td>
                 <td className="px-3 py-3">
                   <p className={cn("font-medium", !m.active && "text-muted-foreground")}>{m.name}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {showCategory && <>{category ?? "Uncategorised"} · </>}
-                    <Link href={`/outlet/${outletSlug}/inventory/recipes#${m.id}`} className="text-primary hover:underline">
-                      {m.lines.length ? `${m.lines.length} ingredient${m.lines.length === 1 ? "" : "s"}` : "Add recipe"}
-                    </Link>
-                    {showCost && m.recipeCost && <> · cost {formatINR(m.recipeCost, true)}</>}
-                  </p>
+                  {m.lines.length > 0 && (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      <Link href={`/outlet/${outletSlug}/inventory/recipes#${m.id}`} className="text-primary hover:underline">
+                        {m.lines.length} ingredient{m.lines.length === 1 ? "" : "s"}
+                      </Link>
+                      {showCost && m.recipeCost && <> · cost {formatINR(m.recipeCost, true)}</>}
+                    </p>
+                  )}
                 </td>
                 <td className="px-3 py-3 font-mono text-xs italic text-muted-foreground">{m.shortCode || "—"}</td>
-                <td className="px-3 py-3 text-right font-medium tabular-nums">{m.price ? formatINR(m.price, true) : <span className="font-normal text-muted-foreground">—</span>}</td>
+                <td className="px-3 py-3 text-right font-medium tabular-nums">{displayPrice || <span className="font-normal text-muted-foreground">—</span>}</td>
                 <td className="px-3 py-3"><StatusSwitch outletSlug={outletSlug} item={m} canWrite={canWrite} /></td>
-                <td className="px-3 py-3 text-muted-foreground" title={formatDateTime(m.updatedAt ?? m.createdAt)}>{ago(m.updatedAt ?? m.createdAt)}</td>
                 <td className="px-3 py-3">
                   <div className="flex items-center justify-end gap-1.5">
                     {canWrite && <IconAction label="Edit menu item" icon={Pencil} onClick={() => setEditing(m.id)} />}
@@ -272,7 +275,7 @@ export function MenuTable({ outletSlug, rows, categories, canWrite, showCost, so
         })}
       </tbody>
     </DataTable>
-    <MenuItemEditor outletSlug={outletSlug} item={rows.find((row) => row.id === editing)} areas={areas} categories={categories} onClose={() => setEditing(null)} />
+    <MenuItemEditor outletSlug={outletSlug} item={rows.find((row) => row.id === editing)} areas={areas} categories={categories} options={variants} onClose={() => setEditing(null)} />
     </>
   );
 }
@@ -427,16 +430,14 @@ export function RecipeBoard({ outletSlug, rows, ingredients, canWrite, showCost 
 /* Items with a categories panel on the left ------------------------------------ */
 
 const ALL = "all";
-const NONE = "none";
 type StatusFilter = "all" | "on" | "off";
-type RecipeFilter = "all" | "with" | "without";
 const toolbarSelect = cn(selectClass, "h-9 w-auto pr-8 text-sm");
 
 /**
  * Petpooja-style menu screen: edge to edge under the app header, a categories rail on the left
  * and the items on the right with a title bar, a search/filter bar, the table and a pager.
  */
-export function MenuItemsView({ outletSlug, subOutletId, subOutletName, rows, categories, canWrite, showCost, tables, qrEnabled, canManageQr }: { outletSlug: string; subOutletId: string; subOutletName: string; rows: MenuItemRow[]; categories: MenuCategoryRow[]; canWrite: boolean; showCost: boolean; tables: TableRow[]; qrEnabled: boolean; canManageQr: boolean }) {
+export function MenuItemsView({ outletSlug, rows, categories, variants, canWrite, showCost, tables, qrEnabled, canManageQr }: { outletSlug: string; rows: MenuItemRow[]; categories: MenuCategoryRow[]; variants: MenuVariantOption[]; canWrite: boolean; showCost: boolean; tables: TableRow[]; qrEnabled: boolean; canManageQr: boolean }) {
   const areas = [
     ...new Map(tables.filter((table) => table.active).map(({ area }) => [menuAreaKey(area), { key: menuAreaKey(area), name: area.toLowerCase() === "dining" ? "Dine In" : area }])).values(),
     { key: "takeaway", name: "Pick Up" }, { key: "delivery", name: "Delivery" },
@@ -445,7 +446,6 @@ export function MenuItemsView({ outletSlug, subOutletId, subOutletName, rows, ca
   const [catQ, setCatQ] = useState("");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [recipe, setRecipe] = useState<RecipeFilter>("all");
   const [sort, setSort] = useState<MenuSort>("manual");
   const [perPage, setPerPage] = useState(25);
   const [page, setPage] = useState(0);
@@ -455,28 +455,24 @@ export function MenuItemsView({ outletSlug, subOutletId, subOutletName, rows, ca
   const itemOrder = useReorder(rows.map((r) => r.id), (ids) => reorderMenuAction(outletSlug, "items", ids));
   const ordered = itemOrder.order.map((id) => rows.find((r) => r.id === id)).filter((r) => r !== undefined);
 
-  const uncategorised = rows.filter((r) => !r.categoryId).length;
-  // "All items" on top, then the categories; items without a category get their own entry at the bottom.
   const entries = [
     { id: ALL, name: "All items", count: rows.length },
     ...categories,
-    ...(uncategorised && categories.length ? [{ id: NONE, name: "Uncategorised", count: uncategorised }] : []),
   ];
   const current = entries.find((e) => e.id === selected) ?? entries[0];
   const shownEntries = entries.filter((e) => e.id === ALL || e.name.toLowerCase().includes(catQ.trim().toLowerCase()));
 
   const needle = q.trim().toLowerCase();
   const matching = ordered
-    .filter((r) => current.id === ALL || (current.id === NONE ? !r.categoryId : r.categoryId === current.id))
+    .filter((r) => current.id === ALL || r.categoryId === current.id)
     .filter((r) => !needle || r.name.toLowerCase().includes(needle) || !!r.shortCode?.toLowerCase().includes(needle))
-    .filter((r) => status === "all" || (status === "on" ? r.active : !r.active))
-    .filter((r) => recipe === "all" || (recipe === "with" ? r.lines.length > 0 : r.lines.length === 0));
+    .filter((r) => status === "all" || (status === "on" ? r.active : !r.active));
   const filtered = sort === "manual" ? matching : [...matching].sort((a, b) => a.name.localeCompare(b.name) * (sort === "asc" ? 1 : -1));
   const pages = Math.max(1, Math.ceil(filtered.length / perPage));
   const pageNo = Math.min(page, pages - 1);
   const visibleRows = filtered.slice(pageNo * perPage, pageNo * perPage + perPage);
   const itemDrag = canWrite && sort === "manual" ? itemOrder.bind(visibleRows.map((r) => r.id)) : null;
-  const filtersOn = !!needle || status !== "all" || recipe !== "all";
+  const filtersOn = !!needle || status !== "all";
   // Any filter change goes back to the first page.
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(0); };
 
@@ -487,7 +483,6 @@ export function MenuItemsView({ outletSlug, subOutletId, subOutletName, rows, ca
         <div className="shrink-0 space-y-3 border-b px-4 py-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold">Categories</h2>
-            <Link href={`/outlet/${outletSlug}/menu/categories`} className="text-xs font-medium text-primary hover:underline">Manage</Link>
           </div>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -514,13 +509,17 @@ export function MenuItemsView({ outletSlug, subOutletId, subOutletName, rows, ca
         {/* Title bar */}
         <div className="flex min-h-16 shrink-0 flex-wrap items-center gap-2 border-b px-5 py-2">
           <h1 className="mr-auto text-lg font-semibold">Menu items</h1>
-          <RecordLogsButton outletSlug={outletSlug} kind="menu_settings" id={subOutletId} name={subOutletName} />
           {canManageQr && <DineInQrSettings outletSlug={outletSlug} tables={tables.filter((table) => table.active)} enabled={qrEnabled} />}
           <Button asChild variant="outline" size="sm"><Link href={`/outlet/${outletSlug}/inventory/recipes`}><BookOpen />Item recipes</Link></Button>
           {canWrite && <Button size="sm" onClick={() => setAdding((v) => !v)}>{adding ? <X /> : <Plus />}{adding ? "Close" : "Add item"}</Button>}
         </div>
 
-        {canWrite && adding && (
+        {canWrite && adding && categories.length === 0 && (
+          <div className="flex items-center gap-3 border-b bg-muted/30 px-5 py-4 text-sm">
+            <p>Create a category from Menu → Categories before adding a menu item.</p>
+          </div>
+        )}
+        {canWrite && adding && categories.length > 0 && (
           <div className="shrink-0 border-b bg-muted/30 px-5 py-4">
             <p className="mb-3 text-sm font-medium">New menu item</p>
             <MenuItemForm outletSlug={outletSlug} categories={categories} defaultCategoryId={categories.some((c) => c.id === current.id) ? current.id : undefined} />
@@ -534,20 +533,15 @@ export function MenuItemsView({ outletSlug, subOutletId, subOutletName, rows, ca
             <Input value={q} onChange={(e) => reset(setQ)(e.target.value)} placeholder="Search name or short code" className="h-9 w-64 pl-9" />
           </div>
           <FormSelect aria-label="Status" value={status} onChange={(e) => reset(setStatus)(e.target.value as StatusFilter)} className={toolbarSelect}>
-            <option value="all">All statuses</option>
-            <option value="on">On menu</option>
-            <option value="off">Off menu</option>
+            <option value="all">All items</option>
+            <option value="on">Active</option>
+            <option value="off">Inactive</option>
           </FormSelect>
-          <FormSelect aria-label="Recipe" value={recipe} onChange={(e) => reset(setRecipe)(e.target.value as RecipeFilter)} className={toolbarSelect}>
-            <option value="all">Any recipe</option>
-            <option value="with">With recipe</option>
-            <option value="without">Without recipe</option>
-          </FormSelect>
-          {filtersOn && <Button variant="ghost" size="sm" onClick={() => { setQ(""); setStatus("all"); setRecipe("all"); setPage(0); }}><X />Clear</Button>}
+          {filtersOn && <Button variant="ghost" size="sm" onClick={() => { setQ(""); setStatus("all"); setPage(0); }}><X />Clear</Button>}
         </div>
 
         {/* Table */}
-        <MenuTable areas={areas} outletSlug={outletSlug} rows={visibleRows} categories={categories} canWrite={canWrite} showCost={showCost} sort={sort} onSort={(v) => { setSort(v); setPage(0); }} drag={itemDrag} showCategory={current.id === ALL}
+        <MenuTable areas={areas} outletSlug={outletSlug} rows={visibleRows} categories={categories} variants={variants} canWrite={canWrite} showCost={showCost} sort={sort} onSort={(v) => { setSort(v); setPage(0); }} drag={itemDrag}
             empty={rows.length === 0 ? (canWrite ? "No menu items yet. Use Add item to create the first one." : "No menu items yet.") : current.id !== ALL && current.count === 0 ? `No menu items in ${current.name} yet.` : "No menu items match these filters."} />
 
         {/* Pager */}
@@ -592,22 +586,29 @@ function CategoryForm({ outletSlug, category, onSaved }: { outletSlug: string; c
   );
 }
 
-export function MenuCategoriesView({ outletSlug, subOutletId, subOutletName, categories, canWrite }: { outletSlug: string; subOutletId: string; subOutletName: string; categories: MenuCategoryRow[]; canWrite: boolean }) {
+export function MenuCategoriesView({ outletSlug, categories, canWrite }: { outletSlug: string; categories: MenuCategoryRow[]; canWrite: boolean }) {
+  const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const reorder = useReorder(categories.map((c) => c.id), (ids) => reorderMenuAction(outletSlug, "categories", ids));
   const ordered = reorder.order.map((id) => categories.find((c) => c.id === id)).filter((c) => c !== undefined);
-  const drag = canWrite ? reorder.bind(ordered.map((c) => c.id)) : null;
+  const needle = search.trim().toLowerCase();
+  const visible = ordered.filter(({ name }) => name.toLowerCase().includes(needle));
+  const drag = canWrite && !needle ? reorder.bind(ordered.map((c) => c.id)) : null;
   return (
     <div className="space-y-4">
-      <RecordLogsButton outletSlug={outletSlug} kind="menu_settings" id={subOutletId} name={subOutletName} />
       {canWrite && <FormPanel title="New category" description="Group menu items, e.g. Momos or Rolls." buttonLabel="New category"><CategoryForm outletSlug={outletSlug} /></FormPanel>}
       <Card>
-        <CardContent className="p-5">
+        <CardContent className="space-y-4 p-5">
+          <div className="relative max-w-xs">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input aria-label="Search categories" placeholder="Search categories" value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9" />
+          </div>
           {categories.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No categories yet.</p> : (
             <DataTable>
               <thead><tr>{drag && <Th className="w-8"><span className="sr-only">Move</span></Th>}<Th>Category</Th><Th className="text-right">Menu items</Th>{canWrite && <Th className="text-right">Actions</Th>}</tr></thead>
               <tbody>
-                {ordered.map((c) => (
+                {visible.length === 0 && <tr><Td colSpan={canWrite ? 3 : 2} className="py-10 text-center text-muted-foreground">No categories match your search.</Td></tr>}
+                {visible.map((c) => (
                   <Fragment key={c.id}>
                     <tr {...(drag ? drag.target(c.id) : {})} className={cn(drag?.overId === c.id && "bg-primary/10 outline outline-2 -outline-offset-2 outline-primary")}>
                       {drag && <Td><Grip drag={drag} id={c.id} name={c.name} /></Td>}
@@ -618,12 +619,12 @@ export function MenuCategoriesView({ outletSlug, subOutletId, subOutletName, cat
                           <div className="flex justify-end gap-2">
                             <IconAction label={editing === c.id ? "Cancel" : "Rename category"} icon={editing === c.id ? X : Pencil} onClick={() => setEditing(editing === c.id ? null : c.id)} />
                             <RecordLogsButton outletSlug={outletSlug} kind="menu_category" id={c.id} name={c.name} />
-                            <DeleteButton label="Delete category" action={() => deleteMenuCategoryAction(outletSlug, c.id)} confirmTitle={`Delete "${c.name}"?`} confirmText="Its menu items stay on the menu and become uncategorised." />
+                            {c.count === 0 && <DeleteButton label="Delete category" action={() => deleteMenuCategoryAction(outletSlug, c.id)} confirmTitle={`Delete "${c.name}"?`} confirmText="This category has no menu items." />}
                           </div>
                         </Td>
                       )}
                     </tr>
-                    {editing === c.id && <tr className="bg-muted/40"><Td colSpan={4}><CategoryForm outletSlug={outletSlug} category={c} onSaved={() => setEditing(null)} /></Td></tr>}
+                    {editing === c.id && <tr className="bg-muted/40"><Td colSpan={drag ? 4 : 3}><CategoryForm outletSlug={outletSlug} category={c} onSaved={() => setEditing(null)} /></Td></tr>}
                   </Fragment>
                 ))}
               </tbody>

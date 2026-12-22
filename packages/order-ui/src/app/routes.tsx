@@ -15,6 +15,7 @@ import { OperationsScreen } from "../features/operations/operations-screen";
 import { OrderRoute } from "../features/orders/order-route";
 import { BillingRealtime } from "../features/orders/billing-realtime";
 import { BillingShell } from "./shell";
+import { billingKeys } from "../shared/outlet-api";
 import { BillingSessionProvider, useBilling, type BillingSession } from "../shared/outlet-session";
 
 type Mode = BillingSession["mode"];
@@ -40,7 +41,7 @@ function Home({ mode }: { mode: Mode }) {
 function OutletLayout({ mode }: { mode: Mode }) {
   const { outletSlug } = useParams<{ outletSlug: string }>();
   const { data, error } = useQuery({
-    queryKey: ["session", outletSlug, mode],
+    queryKey: billingKeys.session(outletSlug!, mode),
     staleTime: 0,
     gcTime: 0,
     queryFn: ({ signal }) => apiJson<Omit<BillingSession, "mode">>(`/api/outlet/${encodeURIComponent(outletSlug!)}/session?mode=${mode}`, { signal }),

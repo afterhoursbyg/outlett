@@ -75,7 +75,7 @@ export const roleLabels: Record<Exclude<AppRole, "PLATFORM_ADMIN">, string> = {
   INVENTORY_MANAGER: "Inventory Manager",
   ACCOUNTANT: "Accountant",
   BILLER: "Biller",
-  WAITER: "Waiter / Captain",
+  WAITER: "Captain",
   STAFF: "Staff",
 };
 

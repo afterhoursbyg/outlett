@@ -4,7 +4,6 @@ import { FormInput, FormSelect } from "@ui/form-field";
 import { Form } from "@ui/form";
 import {
   ClipboardList,
-  LayoutGrid,
   Loader2,
   Menu,
   Radio,
@@ -17,6 +16,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { DiningTableIcon } from "@ui/dining-table-icon";
 import Link from "@outlett/api-client/router";
 import { usePathname, useRouter } from "@outlett/api-client/router";
 import { useEffect, useState, useTransition } from "react";
@@ -45,7 +45,7 @@ function useNav() {
     {
       href: base,
       label: mode === "captain" ? "All tables" : "Billing",
-      icon: LayoutGrid,
+      icon: DiningTableIcon,
       show: true,
       match: (p) => p === base || p.startsWith(`${base}/order`),
     },
@@ -153,7 +153,7 @@ export function BillingShell({ children }: { children: React.ReactNode }) {
             <span className="mr-1 hidden size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground md:flex">
               <ReceiptText className="size-4" />
             </span>
-            {can("order:take") && (
+            {session.defaultOrderType && (
               <Button asChild>
                 <Link href={base}>New Order</Link>
               </Button>
@@ -258,7 +258,6 @@ function Drawer({
     userName,
     roleLabel,
     mode,
-    can,
   } = session;
   const [pending, start] = useTransition();
   return (
@@ -330,9 +329,9 @@ function Drawer({
           </Button>
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
-          {mode === "captain" && can("order:take") && (
+          {mode === "captain" && session.defaultOrderType && (
             <Link
-              href={`${base}/order?type=TAKEAWAY`}
+              href={base}
               onClick={onClose}
               className={drawerItem(false)}
             >

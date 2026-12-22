@@ -3,7 +3,7 @@ import { subOutlets } from "@outlett/database/schema";
 import { withOutlet } from "@outlett/database/with-outlet";
 import { listTables } from "../../billing/services/billing";
 import { requireOutletContext, requirePermission } from "../../auth/session";
-import { listMenu, listMenuCategories } from "../services/menu";
+import { listMenu, listMenuCategories, listMenuVariants } from "../services/menu";
 
 export async function loadMenuItemsData(routeParams: { outletSlug: string }) {
   const params = routeParams;
@@ -15,11 +15,11 @@ export async function loadMenuItemsData(routeParams: { outletSlug: string }) {
     return { view: "restricted" as const, subOutlet };
   }
 
-  const [rows, categories, tables, qr] = await Promise.all([
-    listMenu(ctx), listMenuCategories(ctx), listTables(ctx),
+  const [rows, categories, variants, tables, qr] = await Promise.all([
+    listMenu(ctx), listMenuCategories(ctx), listMenuVariants(ctx), listTables(ctx),
     withOutlet(ctx, async (tx) => (await tx.select({ enabled: subOutlets.dineInQrEnabled }).from(subOutlets).where(eq(subOutlets.id, ctx.subOutletId)))[0]?.enabled ?? false),
   ]);
-  return { view: "main" as const, ctx: { role: ctx.role, isPlatformAdmin: ctx.isPlatformAdmin, userId: ctx.userId }, access, outletSlug, subOutlet, rows, categories, tables, qr };
+  return { view: "main" as const, ctx: { role: ctx.role, isPlatformAdmin: ctx.isPlatformAdmin, userId: ctx.userId }, access, outletSlug, subOutlet, rows, categories, variants, tables, qr };
 }
 
 export type MenuItemsData = Awaited<ReturnType<typeof loadMenuItemsData>>;

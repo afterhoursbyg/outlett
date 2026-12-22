@@ -1,19 +1,23 @@
+import { randomUUID } from "node:crypto";
 import { todayIST } from "@core/lib/format";
 import { postOrderStockUsage } from "./stock-usage";
 import { loadOrder } from "../repositories/orders";
-import { menuAreaKey, menuOptions, type MenuDetails } from "@outlett/types/menu";
-import type { OrderType, OrderStatus, BillingMenu, RunningOrder, FloorTable, TableRow, OrderRow, OrderLog, BillRow, SalesDateRange, SalesSummary, LiveOrder, ReportRow, DayReports, AvailabilityItem } from "@outlett/types/billing";
+import { isGuestOrderingUnlocked, resolveGuestOrdering, menuAreaKey, menuOptions, type DineInRequestLine, type MenuDetails } from "@outlett/types/menu";
+import type { OrderType, OrderStatus, BillingMenu, RunningOrder, FloorTable, TableRow, OrderRow, OrderLog, BillRow, DashboardOrderRow, SalesDateRange, SalesSummary, LiveOrder, ReportRow, DayReports, AvailabilityItem } from "@outlett/types/billing";
 export type { OrderType, OrderStatus, BillingMenu, RunningOrder, FloorTable, TableRow, OrderLine, OrderDetail, OrderRow, OrderLog, BillRow, SalesSummary, LiveOrder, ReportRow, DayReports, AvailabilityItem } from "@outlett/types/billing";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
-import { auditLog, diningTables, orderItems, orders } from "@outlett/database/schema";
+import { auditLog, diningTables, orderItems, orders, type DineInOrdering } from "@outlett/database/schema";
 import { withOutlet, type Tx } from "@outlett/database/with-outlet";
 import { pageOf, type Page } from "@core/lib/list-params";
+import { ORDER_TYPE_PERMISSION } from "@outlett/auth/billing-permissions";
 import { authorize, authorizeBilling, authorizeRead, canBill, ServiceError, type RequestContext } from "@outlett/auth/context";
 import type { BillEditInput, KotInput, OrderDetailsInput, OrderSearchInput, SettleInput, TableInput } from "@outlett/validators/billing";
 
 /** Bills use the Indian business day, like sales and closing. */
 const today = sql`(now() at time zone 'Asia/Kolkata')::date`;
+
+const dineInOnly = (ctx: RequestContext) => !canBill(ctx, "order:pickup") && !canBill(ctx, "order:delivery");
 
 function assertCanBill(ctx: RequestContext) {
   if (!canBill(ctx)) throw new ServiceError("Ask the owner to grant app access in Dashboard → Billing.");
@@ -63,13 +67,25 @@ export async function getFloor(ctx: RequestContext): Promise<{ tables: FloorTabl
         (select coalesce(sum(qty), 0)::int from order_items oi where oi.order_id = o.id and not oi.cancelled) as items
       from orders o
       where o.outlet_id = ${ctx.outletId} and o.sub_outlet_id = ${ctx.subOutletId} and o.status in ('OPEN', 'BILLED')
+      ${dineInOnly(ctx) ? sql`and o.type = 'DINE_IN'` : sql``}
       order by o.created_at`)).rows;
-    const tables = (await tx.execute<{ id: string; area: string; name: string }>(sql`
-      select id, area, name from dining_tables
-      where outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId} and active
-      order by lower(area), length(name), lower(name)`)).rows;
+    const canManageGuests = (ctx.role === "STAFF" || ctx.role === "WAITER" || ctx.role === "BILLER") && ctx.billingPermissions?.includes("order:take");
+    const tables = (await tx.execute<{ id: string; area: string; name: string; enabled: boolean; ordering: DineInOrdering | null }>(sql`
+      select t.id, t.area, t.name, s.dine_in_qr_enabled as enabled,
+        ${canManageGuests ? sql`t.dine_in_ordering` : sql`null`} as ordering
+      from dining_tables t join sub_outlets s on s.id = t.sub_outlet_id
+      where t.outlet_id = ${ctx.outletId} and t.sub_outlet_id = ${ctx.subOutletId} and t.active
+      order by lower(t.area), length(t.name), lower(t.name)`)).rows;
     const byTable = new Map(running.filter((o) => o.tableId).map((o) => [o.tableId!, o]));
-    return { tables: tables.map((t) => ({ ...t, order: byTable.get(t.id) ?? null })), others: running.filter((o) => !o.tableId) };
+    return { tables: tables.map(({ id, area, name, enabled, ordering }) => {
+      const order = byTable.get(id) ?? null;
+      const session = resolveGuestOrdering(ordering, order?.status === "OPEN" ? order.id : undefined);
+      const expiresAt = session && isGuestOrderingUnlocked(session) ? session.expiresAt : null;
+      return {
+        id, area, name, order,
+        ...(canManageGuests && enabled && { dineIn: { expiresAt, pending: ordering?.pending ?? null } }),
+      };
+    }), others: running.filter((o) => !o.tableId) };
   });
 }
 
@@ -122,7 +138,7 @@ export async function updateTable(ctx: RequestContext, id: string, input: TableI
     const table = await lockTable(tx, ctx, id);
     if (table.name === input.name && table.area === input.area) return;
     await assertTableNameFree(tx, ctx, input, id);
-    await tx.update(diningTables).set({ area: input.area, name: input.name }).where(eq(diningTables.id, id));
+    await tx.update(diningTables).set({ area: input.area, name: input.name, dineInOrdering: null }).where(eq(diningTables.id, id));
     await auditTable(tx, ctx, id, "dining_table.updated", table, { ...table, name: input.name, area: input.area });
   });
 }
@@ -136,7 +152,7 @@ export async function setTableActive(ctx: RequestContext, id: string, active: bo
       const busy = await tx.execute<Record<string, unknown>>(sql`select 1 from orders where table_id = ${id} and status in ('OPEN', 'BILLED') limit 1`);
       if (busy.rows[0]) throw new ServiceError("This table has a running order. Settle or cancel it first.");
     }
-    await tx.update(diningTables).set({ active }).where(eq(diningTables.id, id));
+    await tx.update(diningTables).set({ active, dineInOrdering: null }).where(eq(diningTables.id, id));
     await auditTable(tx, ctx, id, active ? "dining_table.activated" : "dining_table.deactivated", table, { ...table, active });
     return table.name;
   });
@@ -159,15 +175,19 @@ export async function deleteTable(ctx: RequestContext, id: string) {
 
 export async function getOrder(ctx: RequestContext, orderId: string) {
   assertCanBill(ctx);
-  return withOutlet(ctx, (tx) => loadOrder(tx, ctx, orderId));
+  return withOutlet(ctx, async (tx) => {
+    const order = await loadOrder(tx, ctx, orderId);
+    return dineInOnly(ctx) && order?.type !== "DINE_IN" ? null : order;
+  });
 }
 
-type Locked = { id: string; status: OrderStatus; orderNo: number; kotCount: number; subtotal: string; discount: string; packingCharge: string; tip: string; total: string };
+type Locked = { id: string; type: OrderType; tableId?: string | null; status: OrderStatus; orderNo: number; kotCount: number; subtotal: string; discount: string; packingCharge: string; tip: string; total: string };
 
 async function lockOrder(tx: Tx, ctx: RequestContext, orderId: string): Promise<Locked> {
   const res = await tx.execute<Locked>(sql`
-    select id, status::text as status, order_no as "orderNo", kot_count as "kotCount", subtotal::text, discount::text, packing_charge::text as "packingCharge", tip::text, total::text
-    from orders where id = ${orderId} and outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId} for update`);
+    select id, type, table_id as "tableId", status::text as status, order_no as "orderNo", kot_count as "kotCount", subtotal::text, discount::text, packing_charge::text as "packingCharge", tip::text, total::text
+    from orders where id = ${orderId} and outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId}
+      ${dineInOnly(ctx) ? sql`and type = 'DINE_IN'` : sql``} for update`);
   const row = res.rows[0];
   if (!row) throw new ServiceError("Order not found in this sub-outlet.");
   return row;
@@ -204,76 +224,91 @@ async function reopenIfBilled(tx: Tx, ctx: RequestContext, order: Locked) {
   await audit(tx, ctx, "order.reopened", order.id, { before: { status: "BILLED" }, after: { status: "OPEN" } });
 }
 
+/** Existing orders keep their general order-taking access and also accept their own type grant. */
+function authorizeExistingOrder(ctx: RequestContext, order: Locked) {
+  authorizeBilling(ctx, canBill(ctx, "order:take") ? "order:take" : ORDER_TYPE_PERMISSION[order.type]);
+}
+
 /**
  * Sends new items to the kitchen as one KOT. Without `orderId` it opens the order first:
  * dine-in on a free table, or a takeaway/delivery order.
  */
 export async function sendKot(ctx: RequestContext, input: KotInput) {
-  authorizeBilling(ctx, "order:take");
-  return withOutlet(ctx, async (tx) => {
-    await assertBillingLocation(tx, ctx);
-    const ids = [...new Set(input.items.map((i) => i.menuItemId))];
-    const menu = (await tx.execute<{ id: string; name: string; price: string | null; taxPercent: string; details: MenuDetails }>(sql`
-      select id, name, price::text, tax_percent::text as "taxPercent", details from menu_items
-      where outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId} and active and id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`)).rows;
-    const byId = new Map(menu.map((m) => [m.id, m]));
-    let order: Locked;
-    if (input.orderId) {
-      order = await lockOrder(tx, ctx, input.orderId);
-      assertRunning(order);
-      await reopenIfBilled(tx, ctx, order);
-    } else {
-      const packingCharge = input.packingCharge ?? "0";
-      const tip = input.tip ?? "0";
-      if (Number(tip) > 0) authorizeBilling(ctx, "bill:settle");
-      let tableId: string | null = null;
-      if (input.type === "DINE_IN") {
-        if (!input.tableId) throw new ServiceError("Choose a table for a dine-in order.");
-        const table = (await tx.execute<{ id: string; name: string }>(sql`select id, name from dining_tables where id = ${input.tableId} and sub_outlet_id = ${ctx.subOutletId} and active for update`)).rows[0];
-        if (!table) throw new ServiceError("That table is not available here.");
-        const busy = await tx.execute<Record<string, unknown>>(sql`select 1 from orders where table_id = ${table.id} and status in ('OPEN', 'BILLED') limit 1`);
-        if (busy.rows[0]) throw new ServiceError(`Table ${table.name} already has a running order. Open it from the tables screen.`);
-        tableId = table.id;
-      }
-      // One at a time per sub-outlet and day, so two phones never get the same order number.
-      await tx.execute<Record<string, unknown>>(sql`select pg_advisory_xact_lock(hashtext(${`order-no:${ctx.subOutletId}`}))`);
-      const created = await tx.execute<{ id: string; orderNo: number }>(sql`
-        insert into orders (outlet_id, sub_outlet_id, business_date, order_no, type, table_id, customer_name, customer_phone, persons, note, packing_charge, tip, created_by)
-        select ${ctx.outletId}, ${ctx.subOutletId}, ${today}, coalesce(max(order_no), 0) + 1, ${input.type}::order_type, ${tableId}, ${input.customerName ?? null}, ${input.customerPhone ?? null}, ${input.persons ?? null}, ${input.orderNote ?? null}, ${packingCharge}, ${tip}, ${ctx.userId}
-        from orders where sub_outlet_id = ${ctx.subOutletId} and business_date = ${today}
-        returning id, order_no as "orderNo"`);
-      order = { id: created.rows[0].id, orderNo: created.rows[0].orderNo, status: "OPEN", kotCount: 0, subtotal: "0", discount: "0", packingCharge, tip, total: "0" };
-      if (Number(packingCharge) > 0) await audit(tx, ctx, "order.packing_charge", order.id, { before: { packingCharge: "0" }, after: { packingCharge } });
-      if (Number(tip) > 0) await audit(tx, ctx, "order.tip", order.id, { before: { tip: "0" }, after: { tip } });
-    }
+  assertCanBill(ctx);
+  return withOutlet(ctx, (tx) => sendKotInTransaction(tx, ctx, input));
+}
 
-    const { rows: [location] } = await tx.execute<{ type: OrderType; area: string | null }>(sql`
-      select o.type::text as type, t.area
-      from orders o left join dining_tables t on t.id = o.table_id where o.id = ${order.id}`);
-    const area = location.type === "DINE_IN" ? (location.area ? menuAreaKey(location.area) : undefined) : location.type.toLowerCase();
-    const kotNo = order.kotCount + 1;
-    const added = await tx.insert(orderItems).values(input.items.map((line) => {
-      const item = byId.get(line.menuItemId);
-      if (!item) throw new ServiceError("An item is no longer on the menu. Refresh and try again.");
-      const option = menuOptions(item, area).find((choice) => choice.id === line.variantId);
-      if (!option) throw new ServiceError(`${item.name} is unavailable for this order. Refresh the menu and choose an available option.`);
-      return { outletId: ctx.outletId, orderId: order.id, menuItemId: item.id, name: option.name, price: option.price, taxPercent: item.taxPercent, qty: line.qty, note: line.note ?? null, kotNo, createdBy: ctx.userId };
-    })).returning({ name: orderItems.name, qty: orderItems.qty });
-    await tx.update(orders).set({ kotCount: kotNo }).where(eq(orders.id, order.id));
-    await recompute(tx, order.id);
-    await audit(tx, ctx, "order.kot_sent", order.id, {
-      after: { kotNo, items: added.map((item) => `${item.qty} × ${item.name}`).join(", ") },
-    });
-    return { orderId: order.id, orderNo: order.orderNo, kotNo };
+/** Shares the approval transaction so a guest request can create at most one KOT. */
+export async function sendKotInTransaction(tx: Tx, ctx: RequestContext, input: KotInput, reviewedItems?: readonly DineInRequestLine[]) {
+  if (!input.orderId) authorizeBilling(ctx, ORDER_TYPE_PERMISSION[input.type]);
+  await assertBillingLocation(tx, ctx);
+  const ids = [...new Set(input.items.map((i) => i.menuItemId))];
+  const menu = (await tx.execute<{ id: string; name: string; price: string | null; taxPercent: string; details: MenuDetails }>(sql`
+    select id, name, price::text, tax_percent::text as "taxPercent", details from menu_items
+    where outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId} and active and id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`)).rows;
+  const byId = new Map(menu.map((m) => [m.id, m]));
+  let order: Locked;
+  if (input.orderId) {
+    order = await lockOrder(tx, ctx, input.orderId);
+    authorizeExistingOrder(ctx, order);
+    assertRunning(order);
+    await reopenIfBilled(tx, ctx, order);
+  } else {
+    const packingCharge = input.packingCharge ?? "0";
+    const tip = input.tip ?? "0";
+    if (Number(tip) > 0) authorizeBilling(ctx, "bill:settle");
+    let tableId: string | null = null;
+    if (input.type === "DINE_IN") {
+      if (!input.tableId) throw new ServiceError("Choose a table for a dine-in order.");
+      const table = (await tx.execute<{ id: string; name: string }>(sql`select id, name from dining_tables where id = ${input.tableId} and sub_outlet_id = ${ctx.subOutletId} and active for update`)).rows[0];
+      if (!table) throw new ServiceError("That table is not available here.");
+      const busy = await tx.execute<Record<string, unknown>>(sql`select 1 from orders where table_id = ${table.id} and status in ('OPEN', 'BILLED') limit 1`);
+      if (busy.rows[0]) throw new ServiceError(`Table ${table.name} already has a running order. Open it from the tables screen.`);
+      tableId = table.id;
+    }
+    // One at a time per sub-outlet and day, so two phones never get the same order number.
+    await tx.execute<Record<string, unknown>>(sql`select pg_advisory_xact_lock(hashtext(${`order-no:${ctx.subOutletId}`}))`);
+    const created = await tx.execute<{ id: string; orderNo: number }>(sql`
+      insert into orders (outlet_id, sub_outlet_id, business_date, order_no, type, table_id, customer_name, customer_phone, persons, note, packing_charge, tip, created_by)
+      select ${ctx.outletId}, ${ctx.subOutletId}, ${today}, coalesce(max(order_no), 0) + 1, ${input.type}::order_type, ${tableId}, ${input.customerName ?? null}, ${input.customerPhone ?? null}, ${input.persons ?? null}, ${input.orderNote ?? null}, ${packingCharge}, ${tip}, ${ctx.userId}
+      from orders where sub_outlet_id = ${ctx.subOutletId} and business_date = ${today}
+      returning id, order_no as "orderNo"`);
+    order = { id: created.rows[0].id, type: input.type, orderNo: created.rows[0].orderNo, status: "OPEN", kotCount: 0, subtotal: "0", discount: "0", packingCharge, tip, total: "0" };
+    if (Number(packingCharge) > 0) await audit(tx, ctx, "order.packing_charge", order.id, { before: { packingCharge: "0" }, after: { packingCharge } });
+    if (Number(tip) > 0) await audit(tx, ctx, "order.tip", order.id, { before: { tip: "0" }, after: { tip } });
+  }
+
+  const { rows: [location] } = await tx.execute<{ type: OrderType; area: string | null }>(sql`
+    select o.type::text as type, t.area
+    from orders o left join dining_tables t on t.id = o.table_id where o.id = ${order.id}`);
+  const area = location.type === "DINE_IN" ? (location.area ? menuAreaKey(location.area) : undefined) : location.type.toLowerCase();
+  const kotNo = order.kotCount + 1;
+  const added = await tx.insert(orderItems).values(input.items.map((line, index) => {
+    const item = byId.get(line.menuItemId);
+    if (!item) throw new ServiceError("An item is no longer on the menu. Refresh and try again.");
+    const option = menuOptions(item, area).find((choice) => choice.id === line.variantId);
+    if (!option) throw new ServiceError(`${item.name} is unavailable for this order. Refresh the menu and choose an available option.`);
+    const reviewed = reviewedItems?.[index];
+    if (reviewed && (reviewed.name !== option.name || Number(reviewed.price) !== Number(option.price))) {
+      throw new ServiceError(`${item.name} changed after the guest sent the request. Reject it and ask them to refresh the menu.`);
+    }
+    return { outletId: ctx.outletId, orderId: order.id, menuItemId: item.id, name: option.name, price: option.price, taxPercent: item.taxPercent, qty: line.qty, note: line.note ?? null, kotNo, createdBy: ctx.userId };
+  })).returning({ name: orderItems.name, qty: orderItems.qty });
+  await tx.update(orders).set({ kotCount: kotNo }).where(eq(orders.id, order.id));
+  await recompute(tx, order.id);
+  await audit(tx, ctx, "order.kot_sent", order.id, {
+    after: { kotNo, items: added.map((item) => `${item.qty} × ${item.name}`).join(", ") },
   });
+  return { orderId: order.id, orderNo: order.orderNo, kotNo };
 }
 
 /** Changes the quantity of a line already sent to the kitchen; 0 removes it from the bill (it stays on record). */
 /** Customer, number of persons and the order note can be filled in or corrected while the order is running. */
 export async function updateOrderDetails(ctx: RequestContext, orderId: string, input: OrderDetailsInput) {
-  authorizeBilling(ctx, "order:take");
+  assertCanBill(ctx);
   return withOutlet(ctx, async (tx) => {
     const order = await lockOrder(tx, ctx, orderId);
+    authorizeExistingOrder(ctx, order);
     assertRunning(order);
     const [before] = await tx.select({ customerName: orders.customerName, customerPhone: orders.customerPhone, persons: orders.persons, note: orders.note }).from(orders).where(eq(orders.id, order.id));
     const next = { customerName: input.customerName ?? null, customerPhone: input.customerPhone ?? null, persons: input.persons ?? null, note: input.note ?? null };
@@ -301,6 +336,12 @@ export async function shiftTable(ctx: RequestContext, orderId: string, tableId: 
     const busy = await tx.execute<Record<string, unknown>>(sql`select 1 from orders where table_id = ${table.id} and status in ('OPEN', 'BILLED') limit 1`);
     if (busy.rows[0]) throw new ServiceError(`Table ${table.name} already has a running order.`);
     await tx.update(orders).set({ tableId: table.id }).where(eq(orders.id, order.id));
+    const ordering: DineInOrdering = {
+      version: 2, orderId: order.id, nonce: randomUUID(), expiresAt: 0, pending: null, submittedIds: [],
+    };
+    await tx.update(diningTables)
+      .set({ dineInOrdering: sql`case when ${diningTables.id} = ${table.id} then ${JSON.stringify(ordering)}::jsonb else null end` })
+      .where(inArray(diningTables.id, [current.tableId, table.id]));
     await audit(tx, ctx, "order.table_shifted", order.id, { before: { table: current.name }, after: { table: table.name } });
     return { orderNo: order.orderNo, tableName: table.name };
   });
@@ -338,9 +379,10 @@ export async function setOrderDiscount(ctx: RequestContext, orderId: string, dis
 
 /** A flat charge for packing, added to the bill before tax rounding. */
 export async function setOrderPackingCharge(ctx: RequestContext, orderId: string, packingCharge: string) {
-  authorizeBilling(ctx, "order:take");
+  assertCanBill(ctx);
   return withOutlet(ctx, async (tx) => {
     const order = await lockOrder(tx, ctx, orderId);
+    authorizeExistingOrder(ctx, order);
     assertRunning(order);
     if (Number(packingCharge) !== Number(order.packingCharge)) await reopenIfBilled(tx, ctx, order);
     await tx.update(orders).set({ packingCharge }).where(eq(orders.id, orderId));
@@ -374,6 +416,13 @@ export async function generateBill(ctx: RequestContext, orderId: string) {
     } else {
       await audit(tx, ctx, "order.bill_print_requested", orderId, {});
     }
+    if (order.tableId) {
+      // Retain requests already awaiting review while closing the guest ordering window.
+      await tx.update(diningTables)
+        .set({ dineInOrdering: sql`coalesce(${diningTables.dineInOrdering}, '{"pending":null,"submittedIds":[]}'::jsonb)
+          || ${JSON.stringify({ version: 2, orderId: order.id, nonce: randomUUID(), expiresAt: 0 })}::jsonb` })
+        .where(eq(diningTables.id, order.tableId));
+    }
     return order.orderNo;
   });
 }
@@ -386,18 +435,20 @@ export async function settleOrder(ctx: RequestContext, orderId: string, pay: Set
     assertRunning(order);
     const lines = await tx.execute<Record<string, unknown>>(sql`select 1 from order_items where order_id = ${orderId} and not cancelled limit 1`);
     if (!lines.rows[0]) throw new ServiceError("There is nothing on this order to settle. Cancel it instead.");
+    const tip = pay.tip ?? order.tip;
     const paid = (await tx.execute<{ paid: string; ok: boolean }>(sql`
       select (${pay.cash}::numeric + ${pay.upi}::numeric + ${pay.card}::numeric + ${pay.other}::numeric)::text as paid,
-        (${pay.cash}::numeric + ${pay.upi}::numeric + ${pay.card}::numeric + ${pay.other}::numeric) = ${order.total}::numeric + ${order.tip}::numeric as ok`)).rows[0];
-    const due = Number(order.total) + Number(order.tip);
-    if (!paid.ok) throw new ServiceError(`Payments add up to ₹${Number(paid.paid).toFixed(2)} but the amount to settle is ₹${due.toFixed(2)}${Number(order.tip) > 0 ? ` (bill ₹${Number(order.total).toFixed(2)} + tip ₹${Number(order.tip).toFixed(2)})` : ""}.`);
+        (${pay.cash}::numeric + ${pay.upi}::numeric + ${pay.card}::numeric + ${pay.other}::numeric) = ${order.total}::numeric + ${tip}::numeric as ok`)).rows[0];
+    const due = Number(order.total) + Number(tip);
+    if (!paid.ok) throw new ServiceError(`Payments add up to ₹${Number(paid.paid).toFixed(2)} but the amount to settle is ₹${due.toFixed(2)}${Number(tip) > 0 ? ` (bill ₹${Number(order.total).toFixed(2)} + tip ₹${Number(tip).toFixed(2)})` : ""}.`);
     const now = new Date();
     await postOrderStockUsage(tx, ctx, orderId, todayIST());
     await tx.update(orders).set({
-      status: "SETTLED", cash: pay.cash, upi: pay.upi, card: pay.card, other: pay.other, settledBy: ctx.userId, settledAt: now,
+      status: "SETTLED", tip, cash: pay.cash, upi: pay.upi, card: pay.card, other: pay.other, settledBy: ctx.userId, settledAt: now,
       ...(order.status === "OPEN" ? { billedBy: ctx.userId, billedAt: now } : {}),
     }).where(eq(orders.id, orderId));
-    await audit(tx, ctx, "order.settled", orderId, { after: { total: order.total, tip: order.tip, ...pay } });
+    if (order.tableId) await tx.update(diningTables).set({ dineInOrdering: null }).where(eq(diningTables.id, order.tableId));
+    await audit(tx, ctx, "order.settled", orderId, { after: { total: order.total, ...pay, tip } });
     return order.orderNo;
   });
 }
@@ -408,6 +459,7 @@ export async function cancelOrder(ctx: RequestContext, orderId: string, reason: 
     const order = await lockOrder(tx, ctx, orderId);
     assertRunning(order);
     await tx.update(orders).set({ status: "CANCELLED", cancelReason: reason, cancelledBy: ctx.userId, cancelledAt: new Date() }).where(eq(orders.id, orderId));
+    if (order.tableId) await tx.update(diningTables).set({ dineInOrdering: null }).where(eq(diningTables.id, order.tableId));
     await audit(tx, ctx, "order.cancelled", orderId, { before: { status: order.status, total: order.total }, reason });
     return order.orderNo;
   });
@@ -452,6 +504,7 @@ export async function searchOrders(ctx: RequestContext, f: OrderSearchInput): Pr
   if (!canBill(ctx, "bill:reports")) throw new ServiceError("You do not have permission to view the orders list.");
   return withOutlet(ctx, async (tx) => {
     const where = [sql`o.outlet_id = ${ctx.outletId}`, sql`o.sub_outlet_id = ${ctx.subOutletId}`, sql`o.status <> 'OPEN'`];
+    if (dineInOnly(ctx)) where.push(sql`o.type = 'DINE_IN'`);
     if (f.from) where.push(sql`o.created_at >= (${f.from}::timestamp at time zone 'Asia/Kolkata')`);
     if (f.to) where.push(sql`o.created_at < (${f.to}::timestamp at time zone 'Asia/Kolkata') + interval '1 minute'`);
     if (!f.from && !f.to) where.push(sql`o.business_date >= ${today} - 2`);
@@ -535,7 +588,8 @@ export async function getOrderLogs(ctx: RequestContext, orderId: string): Promis
     const o = (await tx.execute<{ createdAt: string; createdBy: string; billedAt: string | null; billedBy: string | null; tableName: string | null }>(sql`
       select o.created_at::text as "createdAt", cu.name as "createdBy", o.billed_at::text as "billedAt", bu.name as "billedBy", t.name as "tableName"
       from orders o join users cu on cu.id = o.created_by left join users bu on bu.id = o.billed_by left join dining_tables t on t.id = o.table_id
-      where o.id = ${orderId} and o.outlet_id = ${ctx.outletId} and o.sub_outlet_id = ${ctx.subOutletId} limit 1`)).rows[0];
+      where o.id = ${orderId} and o.outlet_id = ${ctx.outletId} and o.sub_outlet_id = ${ctx.subOutletId}
+      ${dineInOnly(ctx) ? sql`and o.type = 'DINE_IN'` : sql``} limit 1`)).rows[0];
     if (!o) throw new ServiceError("Order not found in this sub-outlet.");
     const rows = (await tx.execute<{ id: string; at: string; actor: string; action: string; reason: string | null; before: unknown; after: unknown }>(sql`
       select a.id, a.created_at::text as at, u.name as actor, a.action, a.reason, a.before, a.after
@@ -557,10 +611,10 @@ export async function getOrderLogs(ctx: RequestContext, orderId: string): Promis
 
 /* Sales by business date --------------------------------------------------------- */
 
-export async function getSalesSummary(ctx: RequestContext, range: SalesDateRange): Promise<SalesSummary> {
-  authorizeRead(ctx, "sale:read");
-  return withOutlet(ctx, async (tx) => {
-    const bills = (await tx.execute<BillRow>(sql`
+function readSalesBills(tx: Tx, ctx: RequestContext, range: SalesDateRange, details: true): Promise<DashboardOrderRow[]>;
+function readSalesBills(tx: Tx, ctx: RequestContext, range: SalesDateRange, details?: false): Promise<BillRow[]>;
+async function readSalesBills(tx: Tx, ctx: RequestContext, range: SalesDateRange, details = false) {
+  return (await tx.execute<BillRow>(sql`
       select o.id, o.order_no as "orderNo", o.business_date::text as "businessDate",
         o.type::text as type, o.status::text as status, t.name as "tableName", o.customer_name as "customerName",
         (select coalesce(sum(qty), 0)::int from order_items oi where oi.order_id = o.id and not oi.cancelled) as items,
@@ -568,10 +622,25 @@ export async function getSalesSummary(ctx: RequestContext, range: SalesDateRange
         to_char(o.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "createdAt",
         to_char(o.settled_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "settledAt",
         u.name as "createdByName"
+        ${details ? sql`, o.tax::text, coalesce((
+          select jsonb_agg(jsonb_build_object('name', oi.name, 'qty', oi.qty::text) order by oi.kot_no, oi.created_at, oi.id)
+          from order_items oi where oi.order_id = o.id and not oi.cancelled
+        ), '[]'::jsonb) as lines` : sql``}
       from orders o join users u on u.id = o.created_by left join dining_tables t on t.id = o.table_id
       where o.outlet_id = ${ctx.outletId} and o.sub_outlet_id = ${ctx.subOutletId}
         and o.business_date between ${range.from}::date and ${range.to}::date
       order by o.business_date desc, o.order_no desc`)).rows;
+}
+
+export async function listDashboardOrders(ctx: RequestContext, range: SalesDateRange) {
+  authorizeRead(ctx, "sale:read");
+  return withOutlet(ctx, (tx) => readSalesBills(tx, ctx, range, true));
+}
+
+export async function getSalesSummary(ctx: RequestContext, range: SalesDateRange): Promise<SalesSummary> {
+  authorizeRead(ctx, "sale:read");
+  return withOutlet(ctx, async (tx) => {
+    const bills = await readSalesBills(tx, ctx, range);
     const settled = bills.filter((b) => b.status === "SETTLED");
     const sum = (key: "total" | "discount" | "cash" | "upi" | "card" | "other") => settled.reduce((s, b) => s + Math.round(Number(b[key]) * 100), 0) / 100;
     return {
@@ -594,6 +663,7 @@ export async function findOrderByNo(ctx: RequestContext, orderNo: number) {
   if (!Number.isInteger(orderNo) || orderNo < 1) return null;
   return withOutlet(ctx, async (tx) => (await tx.execute<{ id: string }>(sql`
     select id from orders where outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId} and order_no = ${orderNo}
+    ${dineInOnly(ctx) ? sql`and type = 'DINE_IN'` : sql``}
     order by business_date desc limit 1`)).rows[0]?.id ?? null);
 }
 
@@ -607,6 +677,7 @@ export async function getLiveOrders(ctx: RequestContext): Promise<LiveOrder[]> {
         from order_items oi where oi.order_id = o.id and not oi.cancelled), '[]'::json) as lines
     from orders o join users u on u.id = o.created_by left join dining_tables t on t.id = o.table_id
     where o.outlet_id = ${ctx.outletId} and o.sub_outlet_id = ${ctx.subOutletId} and o.status in ('OPEN', 'BILLED')
+    ${dineInOnly(ctx) ? sql`and o.type = 'DINE_IN'` : sql``}
     order by o.created_at`)).rows);
 }
 

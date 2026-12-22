@@ -1,4 +1,5 @@
 import { ApiError, apiJson } from "@outlett/api-client";
+import type { BillingAppMode } from "@outlett/auth/billing-permissions";
 import type { BillingSession } from "./outlet-session";
 
 /**
@@ -6,6 +7,7 @@ import type { BillingSession } from "./outlet-session";
  * "orders" keys change with every KOT, bill or payment; "menu" keys only when the menu changes.
  */
 export const billingKeys = {
+  session: (outletSlug: string, mode: BillingAppMode) => ["session", outletSlug, mode] as const,
   outlet: (outletSlug: string) => ["billing", outletSlug] as const,
   all: (s: Scope) => [...billingKeys.outlet(s.outletSlug), s.subOutlet.id] as const,
   orders: (s: Scope) => [...billingKeys.all(s), "orders"] as const,

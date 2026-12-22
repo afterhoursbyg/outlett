@@ -1,3 +1,4 @@
+import * as dineInStaff from "./controllers/dine-in-staff";
 import type { MountRoute } from "../../server/express-route";
 import * as billingHomeRoute from "./controllers/billing-home";
 import * as billingOrdersOperationRoute from "./controllers/billing-orders-operation";
@@ -13,6 +14,7 @@ import * as outletOrdersRoute from "./controllers/outlet-orders";
 import * as outletSessionRoute from "./controllers/outlet-session";
 
 export function registerBillingRoutes(mount: MountRoute) {
+  mount("/api/billing/dine-in/:operation", dineInStaff);
   mount("/api/billing/home", billingHomeRoute);
   mount("/api/billing/orders/:operation", billingOrdersOperationRoute);
   mount("/api/dashboard/biller-app/:operation", dashboardBillerAppOperationRoute);

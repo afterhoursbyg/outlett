@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSelect } from "@ui/form-field";
 import { LoadingRows } from "@ui/skeleton";
 
 import { History, Loader2, Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
@@ -115,10 +116,10 @@ function EditBody({ outletSlug, date, items, onSaved }: { outletSlug: string; da
             <div className="flex items-center justify-between text-xs text-muted-foreground"><span>Line {idx + 1}</span>
               <IconAction label="Remove line" icon={Trash2} tone="danger" className="size-7" disabled={lines.length === 1} disabledReason="A purchase day needs at least one line" onClick={() => setLines((ls) => ls && ls.filter((x) => x.key !== l.key))} />
             </div>
-            <select className={cn(selectClass, "mt-0")} value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value })}>
+            <FormSelect className={cn(selectClass, "mt-0")} value={l.itemId} onChange={(e) => update(l.key, { itemId: e.target.value })}>
               <option value="">Choose item</option>
               {options.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-            </select>
+            </FormSelect>
             <div className="grid grid-cols-2 gap-2">
               <label className="text-xs text-muted-foreground">Qty{item?.baseUnit ? ` (${item.baseUnit})` : ""}<Input className="mt-1" inputMode="decimal" value={l.qty} onChange={(e) => update(l.key, { qty: e.target.value })} /></label>
               <label className="text-xs text-muted-foreground">Total price (₹)<Input className="mt-1" inputMode="decimal" value={l.total} onChange={(e) => update(l.key, { total: e.target.value })} /></label>

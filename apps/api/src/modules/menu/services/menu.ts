@@ -1,32 +1,33 @@
-import type { RecipeLine, MenuItemRow, MenuCategoryRow } from "@outlett/types/menu";
+import { isDeepStrictEqual } from "node:util";
+import type { RecipeLine, MenuItemRow, MenuCategoryRow, MenuDetails, MenuVariant, MenuVariantOption } from "@outlett/types/menu";
 export type { RecipeLine, MenuItemRow, MenuCategoryRow } from "@outlett/types/menu";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { auditLog, items, menuCategories, menuItems, recipeLines, subOutlets } from "@outlett/database/schema";
+import { auditLog, items, menuCategories, menuItems, menuVariants, recipeLines, subOutlets } from "@outlett/database/schema";
 import { withOutlet, type Tx } from "@outlett/database/with-outlet";
 import { authorize, authorizeRead, ServiceError, type RequestContext } from "@outlett/auth/context";
-import type { MenuItemInput, RecipeInput } from "@outlett/validators/inventory";
+import type { MenuItemInput, MenuVariantChange, RecipeInput } from "@outlett/validators/inventory";
 
 /** Menus belong to sub-outlets: Outlet Store only holds and issues raw materials. */
-async function assertMenuLocation(tx: Tx, ctx: RequestContext) {
-  const [loc] = await tx.select({ name: subOutlets.name, store: subOutlets.outletStock }).from(subOutlets).where(and(eq(subOutlets.id, ctx.subOutletId), eq(subOutlets.outletId, ctx.outletId))).limit(1);
+async function assertMenuLocation(tx: Tx, ctx: RequestContext, lock = false) {
+  const query = tx.select({ name: subOutlets.name, store: subOutlets.outletStock }).from(subOutlets).where(and(eq(subOutlets.id, ctx.subOutletId), eq(subOutlets.outletId, ctx.outletId))).limit(1);
+  const [loc] = await (lock ? query.for("update") : query);
   if (!loc) throw new ServiceError("Sub-outlet not found.");
   if (loc.store) throw new ServiceError(`${loc.name} has no menu. Switch to a sub-outlet to manage its menu.`);
   return loc;
 }
 
 async function lockMenuItem(tx: Tx, ctx: RequestContext, menuItemId: string) {
-  const res = await tx.execute<{ id: string; name: string; price: string | null; shortCode: string | null; categoryId: string | null; active: boolean }>(sql`
-    select id, name, price::text, short_code as "shortCode", category_id as "categoryId", active from menu_items
+  const res = await tx.execute<{ id: string; name: string; price: string | null; shortCode: string | null; categoryId: string; active: boolean; details: MenuDetails; updatedAt: string | null }>(sql`
+    select id, name, price::text, short_code as "shortCode", category_id as "categoryId", active, details, updated_at::text as "updatedAt" from menu_items
     where id = ${menuItemId} and outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId} for update`);
   const row = res.rows[0];
   if (!row) throw new ServiceError("Menu item not found in this sub-outlet.");
   return row;
 }
 
-async function assertCategory(tx: Tx, ctx: RequestContext, categoryId?: string) {
-  if (!categoryId) return;
-  const [c] = await tx.select({ id: menuCategories.id }).from(menuCategories).where(and(eq(menuCategories.id, categoryId), eq(menuCategories.subOutletId, ctx.subOutletId))).limit(1);
+async function assertCategory(tx: Tx, ctx: RequestContext, categoryId: string) {
+  const [c] = await tx.select({ id: menuCategories.id }).from(menuCategories).where(and(eq(menuCategories.id, categoryId), eq(menuCategories.subOutletId, ctx.subOutletId), eq(menuCategories.outletId, ctx.outletId))).for("key share");
   if (!c) throw new ServiceError("That category is not on this menu.");
 }
 
@@ -49,7 +50,7 @@ async function assertNameFree(tx: Tx, ctx: RequestContext, name: string, exceptI
 export async function listMenu(ctx: RequestContext) {
   authorizeRead(ctx, "item:write");
   return withOutlet(ctx, async (tx) => {
-    const res = await tx.execute<{ id: string; name: string; price: string | null; tax_percent: string; short_code: string | null; category_id: string | null; active: boolean; created_at: string; updated_at: string | null; details: MenuItemRow["details"]; lines: RecipeLine[] }>(sql`
+    const res = await tx.execute<{ id: string; name: string; price: string | null; tax_percent: string; short_code: string | null; category_id: string; active: boolean; created_at: string; updated_at: string | null; details: MenuItemRow["details"]; lines: RecipeLine[] }>(sql`
       with store as (select id from sub_outlets where outlet_id = ${ctx.outletId} and outlet_stock limit 1)
       select mi.id, mi.name, mi.price::text, mi.tax_percent::text, mi.short_code, mi.category_id, mi.active, mi.created_at::text, mi.updated_at::text, mi.details,
         coalesce((
@@ -90,27 +91,127 @@ export async function listRecipeIngredients(ctx: RequestContext) {
 export async function createMenuItem(ctx: RequestContext, input: MenuItemInput) {
   authorize(ctx, "item:write");
   return withOutlet(ctx, async (tx) => {
-    await assertMenuLocation(tx, ctx);
+    await assertMenuLocation(tx, ctx, true);
+    const details = await resolveAttachments(tx, ctx, input.details);
     await assertNameFree(tx, ctx, input.name);
     await assertCategory(tx, ctx, input.categoryId);
     await assertShortCodeFree(tx, ctx, input.shortCode);
-    const [row] = await tx.insert(menuItems).values({ outletId: ctx.outletId, subOutletId: ctx.subOutletId, name: input.name, price: input.price ?? null, taxPercent: input.taxPercent, shortCode: input.shortCode ?? null, categoryId: input.categoryId ?? null, details: input.details, createdBy: ctx.userId }).returning({ id: menuItems.id });
+    const [row] = await tx.insert(menuItems).values({ outletId: ctx.outletId, subOutletId: ctx.subOutletId, name: input.name, price: input.price ?? null, taxPercent: input.taxPercent, shortCode: input.shortCode ?? null, categoryId: input.categoryId, details, createdBy: ctx.userId }).returning({ id: menuItems.id });
     // New items go to the end of the list.
     await tx.execute<Record<string, unknown>>(sql`update menu_items set position = (select coalesce(max(position), 0) + 1 from menu_items where sub_outlet_id = ${ctx.subOutletId}) where id = ${row.id}`);
     await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.created", entityType: "menu_item", entityId: row.id, after: input, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    await logVariantChanges(tx, ctx, [], details?.variants ?? []);
     return row;
   });
 }
 
-export async function updateMenuItem(ctx: RequestContext, menuItemId: string, input: MenuItemInput) {
+async function logVariantChanges(tx: Tx, ctx: RequestContext, previous: MenuVariant[], current: MenuVariant[]) {
+  const ids = new Set([...previous, ...current].map(({ id }) => id));
+  const changes = [...ids].flatMap((id) => {
+    const before = previous.find((variant) => variant.id === id);
+    const after = current.find((variant) => variant.id === id);
+    if (isDeepStrictEqual(before, after)) return [];
+    let action = "updated";
+    if (!before) action = "created";
+    else if (!after) action = "deleted";
+    else if (isDeepStrictEqual({ ...before, active: after.active }, after)) action = after.active ? "activated" : "deactivated";
+    return [{
+      outletId: ctx.outletId, actorId: ctx.userId, action: `menu_item_variant.${action}`,
+      entityType: "menu_item_variant", entityId: id, before, after, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    }];
+  });
+  if (changes.length) await tx.insert(auditLog).values(changes);
+}
+
+const variantScope = (ctx: RequestContext) => and(eq(menuVariants.outletId, ctx.outletId), eq(menuVariants.subOutletId, ctx.subOutletId));
+
+export function listMenuVariants(ctx: RequestContext) {
+  authorizeRead(ctx, "item:write");
+  return withOutlet(ctx, (tx) => tx.select({
+    id: menuVariants.id, name: menuVariants.name, active: menuVariants.active,
+    updatedAt: sql<string>`coalesce(${menuVariants.updatedAt}, ${menuVariants.createdAt})::text`,
+  }).from(menuVariants).where(variantScope(ctx)).orderBy(asc(sql`lower(${menuVariants.name})`)));
+}
+
+async function resolveAttachments(tx: Tx, ctx: RequestContext, details?: MenuDetails, previous: MenuVariant[] = []) {
+  if (!details?.variants?.length) return details;
+  const ids = [...new Set(details.variants.flatMap((entry) => entry.catalogId ? [entry.catalogId] : []))];
+  const options = ids.length ? await tx.select().from(menuVariants).where(and(variantScope(ctx), inArray(menuVariants.id, ids))) : [];
+  const byId = new Map<string, MenuVariantOption>(options.map((entry) => [entry.id, entry]));
+  const variants = details.variants.map((entry) => {
+    const before = previous.find(({ id }) => id === entry.id);
+    const catalogId = entry.catalogId ?? before?.catalogId;
+    if (!catalogId && before) return entry;
+    const option = catalogId && byId.get(catalogId);
+    if (!option) throw new ServiceError("Choose a variant from this menu’s catalog.");
+    if (!option.active && before?.catalogId !== option.id) throw new ServiceError(`${option.name} is inactive.`);
+    return { ...entry, catalogId: option.id, catalogActive: option.active, name: option.name };
+  });
+  return { ...details, variants };
+}
+
+export async function changeMenuVariant(ctx: RequestContext, change: MenuVariantChange) {
   authorize(ctx, "item:write");
   return withOutlet(ctx, async (tx) => {
+    await assertMenuLocation(tx, ctx, true);
+    const [before] = change.id ? await tx.select().from(menuVariants).where(and(variantScope(ctx), eq(menuVariants.id, change.id))) : [];
+    if (change.id && !before) throw new ServiceError("This variant no longer exists.");
+    const attached = before && and(
+      eq(menuItems.outletId, ctx.outletId), eq(menuItems.subOutletId, ctx.subOutletId),
+      sql`${menuItems.details}->'variants' @> ${JSON.stringify([{ catalogId: before.id }])}::jsonb`,
+    );
+
+    if (change.kind === "save") {
+      const [duplicate] = await tx.select({ id: menuVariants.id }).from(menuVariants)
+        .where(and(variantScope(ctx), sql`lower(${menuVariants.name}) = lower(${change.name})`));
+      if (duplicate && duplicate.id !== before?.id) throw new ServiceError("A variant with this name already exists.");
+    }
+
+    let after;
+    if (change.kind === "delete" && before && attached) {
+      const [used] = await tx.select({ id: menuItems.id }).from(menuItems).where(attached).limit(1);
+      if (used) throw new ServiceError("Detach this variant from its menu items before deleting it.");
+      await tx.delete(menuVariants).where(eq(menuVariants.id, before.id));
+    } else if (before && attached) {
+      const patch = change.kind === "save" ? { name: change.name } : change.kind === "status" ? { active: change.active } : {};
+      const now = new Date();
+      [after] = await tx.update(menuVariants).set({ ...patch, updatedAt: now }).where(eq(menuVariants.id, before.id)).returning();
+      await tx.update(menuItems).set({
+        updatedAt: now,
+        details: sql`jsonb_set(${menuItems.details}, '{variants}', (
+          select jsonb_agg(case when entry->>'catalogId' = ${after.id} then entry || ${JSON.stringify({ name: after.name, catalogActive: after.active })}::jsonb else entry end order by position)
+          from jsonb_array_elements(${menuItems.details}->'variants') with ordinality as v(entry, position)
+        ))`,
+      }).where(attached);
+    } else if (change.kind === "save") {
+      [after] = await tx.insert(menuVariants).values({ outletId: ctx.outletId, subOutletId: ctx.subOutletId, name: change.name }).returning();
+    }
+
+    const id = after?.id ?? before?.id;
+    const action = !before ? "created" : !after ? "deleted" : change.kind === "status" ? (change.active ? "activated" : "deactivated") : "updated";
+    await tx.insert(auditLog).values({
+      outletId: ctx.outletId, actorId: ctx.userId, action: `menu_variant.${action}`, entityType: "menu_variant", entityId: id,
+      before: before && { name: before.name, active: before.active }, after: after && { name: after.name, active: after.active },
+      reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    });
+  });
+}
+
+export async function updateMenuItem(ctx: RequestContext, menuItemId: string, input: MenuItemInput, expectedUpdate?: string) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    await assertMenuLocation(tx, ctx, true);
     const before = await lockMenuItem(tx, ctx, menuItemId);
+    const details = await resolveAttachments(tx, ctx, input.details, before.details.variants);
+    if (expectedUpdate !== undefined && expectedUpdate !== (before.updatedAt ?? "")) {
+      throw new ServiceError("This item changed while you were editing it. Refresh the page before editing again.");
+    }
     await assertNameFree(tx, ctx, input.name, menuItemId);
     await assertCategory(tx, ctx, input.categoryId);
     await assertShortCodeFree(tx, ctx, input.shortCode, menuItemId);
-    await tx.update(menuItems).set({ name: input.name, price: input.price ?? null, taxPercent: input.taxPercent, shortCode: input.shortCode ?? null, categoryId: input.categoryId ?? null, details: input.details, updatedAt: new Date() }).where(eq(menuItems.id, menuItemId));
-    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.updated", entityType: "menu_item", entityId: menuItemId, before: { name: before.name, shortCode: before.shortCode, price: before.price, categoryId: before.categoryId }, after: { shortCode: null, categoryId: null, ...input }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    await tx.update(menuItems).set({ name: input.name, price: input.price ?? null, taxPercent: input.taxPercent, shortCode: input.shortCode ?? null, categoryId: input.categoryId, details, updatedAt: new Date() }).where(eq(menuItems.id, menuItemId));
+    if (details) await logVariantChanges(tx, ctx, before.details.variants ?? [], details.variants ?? []);
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.updated", entityType: "menu_item", entityId: menuItemId, before: { name: before.name, shortCode: before.shortCode, price: before.price, categoryId: before.categoryId }, after: { shortCode: null, ...input }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
   });
 }
 
@@ -130,6 +231,7 @@ export async function deleteMenuItem(ctx: RequestContext, menuItemId: string) {
   return withOutlet(ctx, async (tx) => {
     const before = await lockMenuItem(tx, ctx, menuItemId);
     await tx.delete(menuItems).where(eq(menuItems.id, menuItemId));
+    await logVariantChanges(tx, ctx, before.details.variants ?? [], []);
     await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.deleted", entityType: "menu_item", entityId: menuItemId, before: { name: before.name, shortCode: before.shortCode, price: before.price, categoryId: before.categoryId }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
     return before.name;
   });
@@ -198,12 +300,14 @@ export async function renameMenuCategory(ctx: RequestContext, id: string, name: 
   });
 }
 
-/** Deleting a category keeps its menu items; they become uncategorised. */
+/** Items must be moved before their category can be deleted. */
 export async function deleteMenuCategory(ctx: RequestContext, id: string) {
   authorize(ctx, "item:write");
   return withOutlet(ctx, async (tx) => {
-    const [before] = await tx.select({ name: menuCategories.name }).from(menuCategories).where(and(eq(menuCategories.id, id), eq(menuCategories.subOutletId, ctx.subOutletId))).limit(1);
+    const [before] = await tx.select({ name: menuCategories.name }).from(menuCategories).where(and(eq(menuCategories.id, id), eq(menuCategories.subOutletId, ctx.subOutletId))).for("update");
     if (!before) throw new ServiceError("Category not found on this menu.");
+    const [used] = await tx.select({ id: menuItems.id }).from(menuItems).where(eq(menuItems.categoryId, id)).limit(1);
+    if (used) throw new ServiceError("Move all menu items to another category before deleting this one.");
     await tx.delete(menuCategories).where(eq(menuCategories.id, id));
     await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_category.deleted", entityType: "menu_category", entityId: id, before, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
     return before.name;

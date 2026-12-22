@@ -5,6 +5,7 @@ export const menuOperationSchemas = {
   setDineInQrAction: operationInput(z.tuple([z.string(), z.boolean()], z.unknown())),
   createMenuItemAction: multipartOperationInput(z.tuple([z.string(), z.unknown(), z.unknown()])),
   updateMenuItemAction: multipartOperationInput(z.tuple([z.string(), z.string(), z.unknown(), z.unknown()])),
+  changeMenuVariantAction: operationInput(z.tuple([z.string(), z.unknown()])),
   toggleMenuItemAction: operationInput(z.tuple([z.string(), z.string(), z.boolean()])),
   deleteMenuItemAction: operationInput(z.tuple([z.string(), z.string()])),
   saveRecipeAction: operationInput(z.tuple([z.string(), z.string(), z.array(z.unknown())])),
