@@ -1,12 +1,12 @@
 import { FormInput, FormSelect, FormTextarea } from "@ui/form-field";
 import { Form } from "@ui/form";
-import { Loader2, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, ListPlus, Loader2, Plus, Trash2, UtensilsCrossed, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { updateMenuItemAction } from "@/features/menu/api";
+import { createMenuItemAction, updateMenuItemAction } from "@/features/menu/api";
 import { initialActionState } from "@/shared/api/action-state";
 import { Status, labelClass, selectClass } from "@/shared/ui/form-parts";
-import { type MenuCategoryRow, type MenuDetails, type MenuItemRow, type MenuVariantOption, type MenuVariant } from "@outlett/types/menu";
+import { type MenuCategoryRow, type MenuDetails, type MenuItemRow, type MenuTax, type MenuVariantOption, type MenuVariant } from "@outlett/types/menu";
 import { formatINR } from "@core/lib/format";
 import { Button } from "@ui/button";
 import { Input } from "@ui/input";
@@ -21,23 +21,72 @@ function flip(list: string[] = [], value: string) {
   return list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
 }
 
-export function MenuItemEditor({ outletSlug, item, areas, categories, options, onClose }: {
-  outletSlug: string; item: MenuItemRow | undefined; areas: MenuArea[]; categories: MenuCategoryRow[]; options: MenuVariantOption[]; onClose: () => void;
+type ItemFormProps = {
+  outletSlug: string; areas: MenuArea[]; categories: MenuCategoryRow[]; options: MenuVariantOption[]; taxes: MenuTax[];
+  onClose: () => void;
+};
+
+export function MenuCreationChooser({ onChoose, onClose }: {
+  onChoose: (mode: "single" | "multiple") => void; onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  return <dialog ref={dialog} aria-labelledby="menu-add-title" onCancel={(event) => { event.preventDefault(); onClose(); }}
+    className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-auto rounded-2xl border bg-card p-5 text-card-foreground shadow-xl backdrop:bg-foreground/40 sm:p-7">
+    <div className="mb-5 flex items-center justify-between gap-3">
+      <h2 id="menu-add-title" className="text-lg font-semibold">Add menu items</h2>
+      <Button type="button" variant="ghost" size="icon" aria-label="Close" onClick={onClose}><X /></Button>
+    </div>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {([
+        { mode: "single", icon: UtensilsCrossed, label: "Single item", description: "Create one dish or product with pricing and variants." },
+        { mode: "multiple", icon: ListPlus, label: "Several items", description: "Save each item and open a fresh form for the next one." },
+      ] as const).map(({ mode, icon: Icon, label, description }) => (
+        <button key={mode} type="button" onClick={() => onChoose(mode)}
+          className="group rounded-xl border bg-background p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="mb-3 flex items-center justify-between"><Icon className="size-5 text-primary" /><ArrowRight className="size-4 text-muted-foreground group-hover:text-primary" /></span>
+          <span className="block font-semibold">{label}</span>
+          <span className="mt-1 block text-sm text-muted-foreground">{description}</span>
+        </button>
+      ))}
+    </div>
+  </dialog>;
+}
+
+export function NewMenuItemEditor({ onClose, ...props }: ItemFormProps & {
+  defaultCategoryId?: string; multiple: boolean; onSaved: () => void;
+}) {
+  return <div className="mx-auto max-w-5xl space-y-5">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+      <h1 className="text-xl font-semibold">Add menu item</h1>
+      <Button type="button" variant="outline" onClick={onClose}><ArrowLeft />Back to menu</Button>
+    </header>
+    <Editor {...props} onClose={onClose} />
+  </div>;
+}
+
+export function MenuItemEditor({ outletSlug, item, areas, categories, options, taxes, onClose }: {
+  outletSlug: string; item: MenuItemRow | undefined; areas: MenuArea[]; categories: MenuCategoryRow[]; options: MenuVariantOption[]; taxes: MenuTax[]; onClose: () => void;
 }) {
   return createPortal(
     <SidePanel open={!!item} title={item?.name ?? "Edit item"} onClose={onClose} panelClassName="sm:w-[42rem]">
-      {item && <Editor key={item.id} {...{ outletSlug, item, areas, categories, options, onClose }} />}
+      {item && <Editor key={item.id} {...{ outletSlug, item, areas, categories, options, taxes, onClose }} />}
     </SidePanel>, document.body,
   );
 }
 
-function Editor({ outletSlug, item, areas, categories, options, onClose }: {
-  outletSlug: string; item: MenuItemRow; areas: MenuArea[]; categories: MenuCategoryRow[]; options: MenuVariantOption[]; onClose: () => void;
+function Editor({ outletSlug, item, areas, categories, options, taxes, onClose, onSaved = onClose, defaultCategoryId, multiple }: ItemFormProps & {
+  item?: MenuItemRow; defaultCategoryId?: string; multiple?: boolean; onSaved?: () => void;
 }) {
+  const creating = !item;
   const [section, setSection] = useState<(typeof sections)[number]>("Info");
-  const [expectedUpdate] = useState(item.updatedAt ?? "");
-  const [details, setDetails] = useState<MenuDetails>(item.details);
-  const [price, setPrice] = useState(item.price ?? "");
+  const [expectedUpdate] = useState(item?.updatedAt ?? "");
+  const [details, setDetails] = useState<MenuDetails>(item?.details ?? {});
+  const [taxSelection, setTaxSelection] = useState(item?.taxId ?? (Number(item?.taxPercent) > 0 ? "legacy" : ""));
+  const [price, setPrice] = useState(item?.price ?? "");
   const [selection, setSelection] = useState("");
   const [attemptedSave, setAttemptedSave] = useState(false);
   const variants = details.variants ?? [];
@@ -53,10 +102,10 @@ function Editor({ outletSlug, item, areas, categories, options, onClose }: {
     : price;
   const hasUnselectedVariant = attachedVariants.length !== variants.length;
   const variant = attachedVariants.find((row) => row.id === selection);
-  const { state, pending, onSubmit } = useFormAction(updateMenuItemAction.bind(null, outletSlug, item.id), initialActionState);
+  const { state, pending, onSubmit } = useFormAction(item ? updateMenuItemAction.bind(null, outletSlug, item.id) : createMenuItemAction.bind(null, outletSlug), initialActionState);
   useEffect(() => {
-    if (state.ok) onClose();
-  }, [state.ok, onClose]);
+    if (state.ok) onSaved();
+  }, [state.ok, onSaved]);
 
   function apply(patch: Partial<MenuDetails>) {
     setDetails((old) => ({ ...old, ...patch }));
@@ -74,18 +123,19 @@ function Editor({ outletSlug, item, areas, categories, options, onClose }: {
         return;
       }
       onSubmit(formData);
-    }} className="flex min-h-full flex-col gap-5">
+    }} className={cn("flex min-h-full flex-col gap-5", creating && "gap-7 rounded-xl border bg-card p-4 sm:p-6")}>
       <FormInput type="hidden" name="expectedUpdate" value={expectedUpdate} />
       <FormInput type="hidden" name="details" value={JSON.stringify(details)} />
       {hasAttachedVariants && <FormInput type="hidden" name="price" value={price} />}
-      <div className="flex gap-2 overflow-x-auto border-b pb-2" aria-label="Item settings">
+      {!creating && <div className="flex gap-2 overflow-x-auto border-b pb-2" aria-label="Item settings">
         {sections.map((name) => (
           <Button key={name} type="button" size="sm" variant={section === name ? "default" : "ghost"} aria-pressed={section === name} onClick={() => setSection(name)}>{name}</Button>
         ))}
-      </div>
-      <div hidden={section !== "Info"} className={cn("gap-4 sm:grid-cols-2", section === "Info" && "grid")}>
-        <label className={labelClass}>Item name<Input className="mt-1" name="name" defaultValue={item.name} aria-required="true" /></label>
-        <label className={labelClass}>Category<FormSelect className={cn(selectClass, "mt-1")} name="categoryId" required defaultValue={item.categoryId ?? ""}>
+      </div>}
+      {creating && <h2 className="text-base font-semibold">Item details</h2>}
+      <div hidden={!creating && section !== "Info"} className={cn("gap-4 sm:grid-cols-2", (creating || section === "Info") && "grid", creating && "lg:grid-cols-3")}>
+        <label className={labelClass}>Item name<Input className="mt-1" name="name" defaultValue={item?.name} required={creating} aria-required="true" /></label>
+        <label className={labelClass}>Category<FormSelect className={cn(selectClass, "mt-1")} name="categoryId" required defaultValue={item?.categoryId ?? defaultCategoryId ?? ""}>
           <option value="" disabled>Choose a category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
         </FormSelect></label>
         <label className={labelClass}>
@@ -93,20 +143,27 @@ function Editor({ outletSlug, item, areas, categories, options, onClose }: {
           <Input className="mt-1" name={hasAttachedVariants ? undefined : "price"} inputMode="decimal"
             value={displayedPrice} readOnly={hasAttachedVariants} onChange={(event) => setPrice(event.target.value)} />
         </label>
-        <label className={labelClass}>Tax (%)<Input className="mt-1" name="taxPercent" inputMode="decimal" defaultValue={item.taxPercent} /></label>
-        <label className={labelClass}>Short code<Input className="mt-1" name="shortCode" maxLength={20} defaultValue={item.shortCode ?? ""} /></label>
-        <label className={labelClass}>Guest display name<Input className="mt-1" maxLength={160} value={details.displayName ?? ""} onChange={(event) => apply({ displayName: event.target.value })} /></label>
-        <label className={cn(labelClass, "sm:col-span-2")}>Description<FormTextarea className="mt-1 w-full rounded-md border bg-background p-2" maxLength={600} rows={3} value={details.description ?? ""} onChange={(event) => apply({ description: event.target.value })} /></label>
-        <fieldset className="sm:col-span-2"><legend className="mb-2 text-sm font-semibold">Spice level</legend><div className="flex flex-wrap items-center gap-2">
-          {[1, 2, 3, 4, 5].map((level) => (
-            <Button key={level} type="button" size="icon" variant="ghost" aria-label={`${level} out of 5 spicy`} aria-pressed={details.spice === level} onClick={() => apply({ spice: details.spice === level ? 0 : level })}>
-              <span aria-hidden="true" className={cn("text-base leading-none", level > (details.spice ?? 0) && "opacity-40 grayscale")}>🌶️</span>
-            </Button>
-          ))}
-        </div></fieldset>
+        <label className={labelClass}>Tax
+          <FormSelect className={cn(selectClass, "mt-1")} value={taxSelection} onChange={(event) => setTaxSelection(event.target.value)}>
+            <option value="">No tax</option>
+            {item && !item.taxId && Number(item.taxPercent) > 0 && <option value="legacy">Existing rate ({Number(item.taxPercent)}%)</option>}
+            {taxes.map((tax) => <option key={tax.id} value={tax.id}>{tax.name} ({Number(tax.percent)}%)</option>)}
+          </FormSelect>
+          <FormInput type="hidden" name="taxId" value={taxSelection === "legacy" ? "" : taxSelection} />
+          <FormInput type="hidden" name="taxPercent" value={taxSelection === "legacy" ? item?.taxPercent ?? "0" : "0"} />
+        </label>
+        <label className={labelClass}>Short code<Input className="mt-1" name="shortCode" maxLength={20} defaultValue={item?.shortCode ?? ""} /></label>
+        {!creating && <label className={labelClass}>
+          Dine-in QR display name
+          <Input className="mt-1" maxLength={160} value={details.displayName ?? ""}
+            placeholder={item.name} onChange={(event) => apply({ displayName: event.target.value })} />
+          <span className="mt-1 block text-xs text-muted-foreground">Leave blank to use the menu item name.</span>
+        </label>}
+        <label className={cn(labelClass, "sm:col-span-2", creating && "lg:col-span-3")}>Description<FormTextarea className="mt-1 w-full rounded-md border bg-background p-2" maxLength={600} rows={3} value={details.description ?? ""} onChange={(event) => apply({ description: event.target.value })} /></label>
       </div>
-      {section === "Areas" && (
-        <div className="space-y-3">
+      {(creating || section === "Areas") && (
+        <div className={cn("space-y-3", creating && "border-t pt-5")}>
+          {creating && <h2 className="text-base font-semibold">Area availability</h2>}
           {attachedVariants.length > 0 && <div className="flex flex-wrap items-center gap-2">
             <span className="mr-2 text-sm font-medium">Variation</span>
             <Button type="button" size="sm" variant={!variant ? "secondary" : "outline"} aria-pressed={!variant} onClick={() => setSelection("")}>Base item</Button>
@@ -122,8 +179,8 @@ function Editor({ outletSlug, item, areas, categories, options, onClose }: {
           })}</div>
         </div>
       )}
-      {section === "Variants" && (
-        <section aria-labelledby="item-variants-heading" className="space-y-3">
+      {(creating || section === "Variants") && (
+        <section aria-labelledby="item-variants-heading" className={cn("space-y-3", creating && "border-t pt-5")}>
           <div className="flex items-center justify-between gap-2">
             <h2 id="item-variants-heading" className="text-sm font-semibold">Variants</h2>
             <Button type="button" variant="outline" size="sm"
@@ -179,9 +236,9 @@ function Editor({ outletSlug, item, areas, categories, options, onClose }: {
           {attemptedSave && hasUnselectedVariant && <p role="alert" className="text-sm text-destructive">Select a variant in each row or remove the empty row.</p>}
         </section>
       )}
-      <div className="sticky bottom-0 mt-auto border-t bg-background pt-3">
+      <div className={cn("sticky bottom-0 mt-auto border-t bg-background pt-3", creating && "rounded-b-xl bg-card pb-3")}>
         <Status state={state} />
-        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={pending}>{pending && <Loader2 className="animate-spin" />}Save changes</Button></div>
+        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={pending}>{pending && <Loader2 className="animate-spin" />}{creating ? (multiple ? "Save and add another" : "Save item") : "Save changes"}</Button></div>
       </div>
     </Form>
   );

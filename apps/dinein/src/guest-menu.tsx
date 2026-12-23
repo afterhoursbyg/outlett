@@ -150,9 +150,6 @@ function GuestTableMenu({ tableId }: { tableId: string }) {
                       {formatINR(displayPrice, true)}
                     </p>
                   )}
-                  {(details.dietary || details.spice !== undefined) && (
-                    <p className="text-xs text-muted-foreground">{[details.dietary, details.spice !== undefined && `Spice ${details.spice}/5`].filter(Boolean).join(" · ")}</p>
-                  )}
                   {details.description && <p className="text-sm text-muted-foreground">{details.description}</p>}
                   {!options.length && <p className="text-xs text-muted-foreground">Unavailable at this table</p>}
                 </div>

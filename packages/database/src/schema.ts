@@ -341,6 +341,16 @@ export const menuVariants = pgTable("menu_variants", {
   updatedAt: timestamp("updated_at", { withTimezone: true }),
 }, (t) => [uniqueIndex("menu_variants_sub_outlet_name_unique").on(t.subOutletId, sql`lower(${t.name})`)]);
 
+export const menuTaxes = pgTable("menu_taxes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  outletId: uuid("outlet_id").notNull().references(() => outlets.id),
+  name: varchar("name", { length: 80 }).notNull(),
+  percent: numeric("percent", { precision: 4, scale: 2 }).notNull(),
+}, (t) => [
+  uniqueIndex("menu_taxes_outlet_name_unique").on(t.outletId, sql`lower(${t.name})`),
+  check("menu_taxes_percent_nonnegative", sql`${t.percent} >= 0`),
+]);
+
 /** Dishes a sub-outlet sells. Each sub-outlet keeps its own menu; Outlet Store has none. */
 export const menuItems = pgTable("menu_items", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -350,6 +360,7 @@ export const menuItems = pgTable("menu_items", {
   /** Selling price; empty until someone sets it. */
   price: money("price"),
   /** Tax added on top of the price when the item is billed, in percent; 0 = no tax. */
+  taxId: uuid("tax_id").references(() => menuTaxes.id),
   taxPercent: numeric("tax_percent", { precision: 5, scale: 2 }).default("0").notNull(),
   categoryId: uuid("category_id").notNull().references(() => menuCategories.id, { onDelete: "restrict" }),
   /** Quick code for the counter, e.g. vsm; unique per sub-outlet when set. */

@@ -1,0 +1,298 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c613bd2f-49f2-4f2b-ad9e-28a3847caccb",
+  "prevIds": [
+    "401e5b4e-234e-4504-a1f0-e4a9a05f4d54"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_taxes"
+      ],
+      "writes": [
+        "s|tbl|public.menu_taxes",
+        "n|tbl|public.menu_taxes",
+        "e|tbl|public.menu_taxes",
+        "n|rel|public.menu_taxes",
+        "n|type|public.menu_taxes",
+        "n|rel|public.menu_taxes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "menu_items",
+        "tax_id"
+      ],
+      "writes": [
+        "s|col|public.menu_items.tax_id",
+        "n|col|public.menu_items.tax_id",
+        "e|col|public.menu_items.tax_id"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "menu_taxes",
+        "menu_taxes_outlet_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.menu_taxes_outlet_name_unique",
+        "n|idx|public.menu_taxes_outlet_name_unique",
+        "e|idx|public.menu_taxes_outlet_name_unique",
+        "n|rel|public.menu_taxes_outlet_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.menu_taxes",
+        "n|sch|public",
+        "n|col|public.menu_taxes.outlet_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_items"
+      ],
+      "writes": [
+        "s|fk|public.menu_items.menu_items_tax_id_menu_taxes_id_fkey",
+        "n|fk|public.menu_items.menu_items_tax_id_menu_taxes_id_fkey",
+        "e|fk|public.menu_items.menu_items_tax_id_menu_taxes_id_fkey",
+        "n|con|public.menu_items.menu_items_tax_id_menu_taxes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.menu_items",
+        "n|sch|public",
+        "n|tbl|public.menu_taxes",
+        "n|sch|public",
+        "n|col|public.menu_items.tax_id",
+        "n|col|public.menu_taxes.id",
+        "e|uniqueness|public.menu_taxes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "menu_taxes"
+      ],
+      "writes": [
+        "s|fk|public.menu_taxes.menu_taxes_outlet_id_outlets_id_fkey",
+        "n|fk|public.menu_taxes.menu_taxes_outlet_id_outlets_id_fkey",
+        "e|fk|public.menu_taxes.menu_taxes_outlet_id_outlets_id_fkey",
+        "n|con|public.menu_taxes.menu_taxes_outlet_id_outlets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.menu_taxes",
+        "n|sch|public",
+        "n|tbl|public.outlets",
+        "n|sch|public",
+        "n|col|public.menu_taxes.outlet_id",
+        "n|col|public.outlets.id",
+        "e|uniqueness|public.outlets.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "menu_taxes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "tax_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_taxes",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_taxes",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_taxes",
+        "name": "name",
+        "type": "varchar(80)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_taxes",
+        "name": "percent",
+        "type": "numeric(4,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_taxes",
+        "name": "menu_taxes_outlet_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "outlet_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_items",
+        "name": "menu_items_tax_id_menu_taxes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "menu_taxes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_taxes",
+        "name": "menu_taxes_outlet_id_outlets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "outlets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_taxes",
+        "name": "menu_taxes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "menu_taxes",
+        "name": "menu_taxes_percent_nonnegative",
+        "value": "\"percent\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

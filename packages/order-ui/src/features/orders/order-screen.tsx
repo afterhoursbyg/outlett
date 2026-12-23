@@ -625,6 +625,7 @@ export function OrderScreen({
                         <span className="block truncate text-sm font-medium">
                           {l.name}
                         </span>
+                        {!l.cancelled && Number(l.taxPercent) > 0 && <span className="block text-xs text-muted-foreground">Tax {Number(l.taxPercent)}%</span>}
                         {l.note && <span className="block truncate text-[11px] leading-tight text-muted-foreground">[{l.note}]</span>}
                       </span>
                       {live && !editBill && can("bill:edit") && !l.cancelled ? (
@@ -664,6 +665,7 @@ export function OrderScreen({
                     ) : (
                       <button type="button" title="Add a note for this item" onClick={() => setNoteFor(noteFor === c.key ? null : c.key)} className="block max-w-full truncate text-left text-sm font-medium underline decoration-muted-foreground/60 underline-offset-2 hover:decoration-foreground">{c.name}</button>
                     )}
+                    {c.taxPercent > 0 && <span className="block text-xs text-muted-foreground">Tax {c.taxPercent}%</span>}
                     {c.note && noteFor !== c.key && <span className="block truncate text-[11px] leading-tight text-muted-foreground">[{c.note}]</span>}
                   </span>
                   <QtyField live label={`Quantity of ${c.name}`} qty={c.qty} onRemove={() => setCartQuantity(c.key, 0)} onCommit={(qty) => setCartQuantity(c.key, qty)} />
@@ -984,14 +986,6 @@ export function OrderScreen({
                     <div key={item.id} className={cn("flex min-h-28 flex-col rounded-xl border bg-card p-2.5 sm:p-3", qty > 0 && "border-primary bg-primary/10")}>
                       <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
                         <span>{price === null ? "Unavailable" : `${choices.length > 1 ? "From " : ""}${money(price)}`}</span>
-                        {item.details.dietary && (
-                          <span aria-label={item.details.dietary} title={item.details.dietary} role="img" className={cn(
-                            "grid size-4 shrink-0 place-items-center rounded-sm border",
-                            item.details.dietary === "Veg" ? "text-emerald-700 dark:text-emerald-300" : item.details.dietary === "Egg" ? "text-amber-700 dark:text-amber-300" : "text-red-700 dark:text-red-300",
-                          )}>
-                            <span className="size-1.5 rounded-full bg-current" />
-                          </span>
-                        )}
                       </div>
                       <p className="mt-1 mb-2 wrap-break-word text-sm font-semibold leading-snug">{item.name}</p>
                       <div className={cn("mt-auto flex self-end items-center gap-1 rounded-lg", qty > 0 && "bg-primary/10")}>
@@ -1345,7 +1339,7 @@ function NoteForm({ initial, pending, onSave }: { initial: string; pending: bool
   const [value, setValue] = useState(initial);
   return (
     <Form className="space-y-2" onSubmit={() => { onSave(value); }}>
-      <FormTextarea autoFocus value={value} onChange={(e) => setValue(e.target.value)} maxLength={300} rows={2} placeholder="Order note: less spicy, birthday, allergy…" aria-label="Order note" className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30" />
+      <FormTextarea autoFocus value={value} onChange={(e) => setValue(e.target.value)} maxLength={300} rows={2} placeholder="Order note: birthday, allergy, serving instructions…" aria-label="Order note" className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30" />
       <div className="flex justify-end"><Button type="submit" disabled={pending}>Save</Button></div>
     </Form>
   );
@@ -1362,7 +1356,7 @@ function ItemNote({ name, initial, onCancel, onSave }: { name: string; initial: 
   const [value, setValue] = useState(initial);
   return (
     <Form className="mt-2 flex items-center gap-2" onSubmit={() => { onSave(value.trim()); }}>
-      <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }} maxLength={200} placeholder="Note: less spicy, no onion…" aria-label={`Note for ${name}`} className="h-8 min-w-0 flex-1 text-sm" />
+      <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }} maxLength={200} placeholder="Note: no onion, sauce on the side…" aria-label={`Note for ${name}`} className="h-8 min-w-0 flex-1 text-sm" />
       <Button type="submit" size="sm">Save</Button>
     </Form>
   );

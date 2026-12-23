@@ -4,6 +4,7 @@ import type { RouteObject } from "react-router";
 import { LegacyDineInRedirect } from "./legacy-dine-in-redirect";
 const RecipesPage = lazy(() => import("./recipes-page"));
 const MenuCategoriesPage = lazy(() => import("./categories-page"));
+const MenuTaxesPage = lazy(() => import("./taxes-page"));
 const MenuTablesPage = lazy(() => import("./tables-page"));
 const MenuVariantsPage = lazy(() => import("./variants-page"));
 const MenuItemsPage = lazy(() => import("./items-page"));
@@ -17,6 +18,7 @@ export const menuOutletRoutes: RouteObject[] = [
   { path: "inventory/recipes", element: <RecipesPage /> },
   { path: "menu/categories", element: <MenuCategoriesPage /> },
   { path: "menu/variants", element: <MenuVariantsPage /> },
+  { path: "menu/taxes", element: <MenuTaxesPage /> },
   { path: "menu/tables", element: <MenuTablesPage /> },
   { path: "menu/items", element: <MenuItemsPage /> },
   { path: "menu", element: <MenuIndex /> },

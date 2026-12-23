@@ -139,12 +139,19 @@ export function readMenuDetails(value: unknown) {
   try { return JSON.parse(value) as unknown; } catch { return null; }
 }
 
+const menuTaxPercent = z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, "Tax must be a percent between 0 and 99.99");
+export const menuTaxSchema = z.object({
+  name: z.string().trim().min(1, "Enter a tax name").max(80),
+  percent: menuTaxPercent,
+});
+
 export const menuItemSchema = z.object({
   details: z.preprocess(readMenuDetails, menuDetailsSchema.optional()),
   name: z.string().trim().min(2, "Menu item name must be at least 2 characters").max(160),
   price: optionalDecimal(2),
+  taxId: z.preprocess((value) => value === "" ? null : value, z.uuid().nullable().optional()),
   /** Percent added on top of the price when billed; empty = no tax. */
-  taxPercent: z.preprocess((v) => (v === "" || v == null ? "0" : v), z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, "Tax must be a percent between 0 and 99.99")),
+  taxPercent: z.preprocess((v) => (v === "" || v == null ? "0" : v), menuTaxPercent),
   shortCode: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.string().trim().max(20, "Short code can be at most 20 characters").regex(/^[A-Za-z0-9-]+$/, "Short code: letters, numbers and dashes only").optional()),
   categoryId: z.uuid("Choose a category."),
 });

@@ -25,11 +25,11 @@ export async function getDineInMenu(tableId: string): Promise<DineInMenu | null>
   const { table, rows } = menu;
   const area = menuAreaKey(table.area);
   const items = rows.map(({ details, ...item }) => {
-    const options = menuOptions({ ...item, details }, area);
+    const options = menuOptions({ ...item, name: details.displayName || item.name, details }, area);
     const variants = (details.variants ?? []).filter(isMenuVariantActive).map((variant) => ({ ...variant, unavailableAreas: [] }));
     return {
       ...item, price: details.variants?.length ? null : item.price, options, available: options.length > 0,
-      details: { displayName: details.displayName, description: details.description, dietary: details.dietary, spice: details.spice, tags: details.tags, descriptionTag: details.descriptionTag, variants },
+      details: { displayName: details.displayName, description: details.description, variants },
     };
   });
   return { outlet: table.outlet, location: table.location, table: table.table, items };

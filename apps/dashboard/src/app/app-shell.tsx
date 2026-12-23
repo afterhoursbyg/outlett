@@ -8,6 +8,7 @@ import {
   createLucideIcon,
   type LucideIcon,
   Tags,
+  Percent,
   Monitor,
   LayoutDashboard,
   Layers,
@@ -84,6 +85,7 @@ const menuChildren: NavItem[] = [
   { label: "Items", href: "/menu/items", icon: ForkAndSpoon, permissions: ["item:write"], requires: "subOutlet" },
   { label: "Categories", href: "/menu/categories", icon: Tags, permissions: ["item:write"], requires: "subOutlet" },
   { label: "Variants", href: "/menu/variants", icon: Layers, permissions: ["item:write"], requires: "subOutlet" },
+  { label: "Taxes", href: "/menu/taxes", icon: Percent, permissions: ["item:write"], requires: "subOutlet" },
   { label: "Tables", href: "/menu/tables", icon: DiningTableIcon, permissions: ["item:write"], requires: "subOutlet" },
 ];
 

@@ -1,3 +1,4 @@
+export type MenuTax = { id: string; name: string; percent: string };
 export type RecipeLine = { itemId: string; code: string; name: string; unit: string; kind: "RAW_MATERIAL" | "PRODUCT"; qty: string; /** qty × average cost; null when the item has no cost yet. */ cost: string | null };
 
 export type MenuItemRow = {
@@ -5,6 +6,7 @@ export type MenuItemRow = {
   name: string;
   price: string | null;
   /** Percent added on top of the price when billed. */
+  taxId?: string | null;
   taxPercent: string;
   shortCode: string | null;
   categoryId: string;

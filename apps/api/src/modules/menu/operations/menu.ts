@@ -4,8 +4,8 @@ import { z } from "zod";
 
 import { ServiceError } from "@outlett/auth/context";
 import { requireOutletContext } from "../../auth/session";
-import { changeMenuVariant, createMenuCategory, createMenuItem, deleteMenuCategory, deleteMenuItem, renameMenuCategory, reorderMenu, saveRecipe, setMenuItemActive, updateMenuItem } from "../services/menu";
-import { menuCategorySchema, menuItemSchema, menuVariantChangeSchema, recipeSchema } from "@outlett/validators/inventory";
+import { changeMenuVariant, createMenuCategory, createMenuItem, createMenuTax, deleteMenuCategory, deleteMenuItem, renameMenuCategory, reorderMenu, saveRecipe, setMenuItemActive, updateMenuItem } from "../services/menu";
+import { menuCategorySchema, menuItemSchema, menuTaxSchema, menuVariantChangeSchema, recipeSchema } from "@outlett/validators/inventory";
 
 import type { ActionState } from "../../../server/action-state";
 
@@ -22,6 +22,16 @@ async function run(fn: () => Promise<string>, outletId?: string): Promise<Action
 }
 
 const invalid = (message?: string): ActionState => ({ ok: false, message: message ?? "Check the form and try again.", at: Date.now() });
+
+export async function createMenuTaxAction(outletSlug: string, input: unknown): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = menuTaxSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(async () => {
+    await createMenuTax(ctx, parsed.data);
+    return `${parsed.data.name} added.`;
+  });
+}
 
 export async function createMenuItemAction(outletSlug: string, _: ActionState, formData: FormData): Promise<ActionState> {
   const { ctx } = await requireOutletContext(outletSlug);

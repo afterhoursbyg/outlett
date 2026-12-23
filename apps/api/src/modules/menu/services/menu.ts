@@ -3,7 +3,7 @@ import type { RecipeLine, MenuItemRow, MenuCategoryRow, MenuDetails, MenuVariant
 export type { RecipeLine, MenuItemRow, MenuCategoryRow } from "@outlett/types/menu";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { auditLog, items, menuCategories, menuItems, menuVariants, recipeLines, subOutlets } from "@outlett/database/schema";
+import { auditLog, items, menuCategories, menuItems, menuTaxes, menuVariants, recipeLines, subOutlets } from "@outlett/database/schema";
 import { withOutlet, type Tx } from "@outlett/database/with-outlet";
 import { authorize, authorizeRead, ServiceError, type RequestContext } from "@outlett/auth/context";
 import type { MenuItemInput, MenuVariantChange, RecipeInput } from "@outlett/validators/inventory";
@@ -18,8 +18,8 @@ async function assertMenuLocation(tx: Tx, ctx: RequestContext, lock = false) {
 }
 
 async function lockMenuItem(tx: Tx, ctx: RequestContext, menuItemId: string) {
-  const res = await tx.execute<{ id: string; name: string; price: string | null; shortCode: string | null; categoryId: string; active: boolean; details: MenuDetails; updatedAt: string | null }>(sql`
-    select id, name, price::text, short_code as "shortCode", category_id as "categoryId", active, details, updated_at::text as "updatedAt" from menu_items
+  const res = await tx.execute<{ id: string; name: string; price: string | null; shortCode: string | null; categoryId: string; taxId: string | null; taxPercent: string; active: boolean; details: MenuDetails; updatedAt: string | null }>(sql`
+    select id, name, price::text, short_code as "shortCode", category_id as "categoryId", tax_id as "taxId", tax_percent::text as "taxPercent", active, details, updated_at::text as "updatedAt" from menu_items
     where id = ${menuItemId} and outlet_id = ${ctx.outletId} and sub_outlet_id = ${ctx.subOutletId} for update`);
   const row = res.rows[0];
   if (!row) throw new ServiceError("Menu item not found in this sub-outlet.");
@@ -50,9 +50,9 @@ async function assertNameFree(tx: Tx, ctx: RequestContext, name: string, exceptI
 export async function listMenu(ctx: RequestContext) {
   authorizeRead(ctx, "item:write");
   return withOutlet(ctx, async (tx) => {
-    const res = await tx.execute<{ id: string; name: string; price: string | null; tax_percent: string; short_code: string | null; category_id: string; active: boolean; created_at: string; updated_at: string | null; details: MenuItemRow["details"]; lines: RecipeLine[] }>(sql`
+    const res = await tx.execute<{ id: string; name: string; price: string | null; tax_percent: string; tax_id: string | null; short_code: string | null; category_id: string; active: boolean; created_at: string; updated_at: string | null; details: MenuItemRow["details"]; lines: RecipeLine[] }>(sql`
       with store as (select id from sub_outlets where outlet_id = ${ctx.outletId} and outlet_stock limit 1)
-      select mi.id, mi.name, mi.price::text, mi.tax_percent::text, mi.short_code, mi.category_id, mi.active, mi.created_at::text, mi.updated_at::text, mi.details,
+      select mi.id, mi.name, mi.price::text, mi.tax_percent::text, mi.tax_id, mi.short_code, mi.category_id, mi.active, mi.created_at::text, mi.updated_at::text, mi.details,
         coalesce((
           select json_agg(json_build_object(
             'itemId', i.id, 'code', i.code, 'name', i.name, 'unit', u.symbol, 'kind', i.kind, 'qty', rl.qty::text,
@@ -69,7 +69,7 @@ export async function listMenu(ctx: RequestContext) {
     return res.rows.map((r): MenuItemRow => {
       const costs = r.lines.map((l) => l.cost);
       const recipeCost = r.lines.length === 0 ? null : costs.reduce((s, c) => s + Number(c ?? 0), 0).toFixed(2);
-      return { id: r.id, name: r.name, price: r.price, taxPercent: r.tax_percent, shortCode: r.short_code, categoryId: r.category_id, active: r.active, createdAt: r.created_at, updatedAt: r.updated_at, lines: r.lines, details: r.details, recipeCost };
+      return { id: r.id, name: r.name, price: r.price, taxPercent: r.tax_percent, taxId: r.tax_id, shortCode: r.short_code, categoryId: r.category_id, active: r.active, createdAt: r.created_at, updatedAt: r.updated_at, lines: r.lines, details: r.details, recipeCost };
     });
   });
 }
@@ -88,6 +88,34 @@ export async function listRecipeIngredients(ctx: RequestContext) {
   });
 }
 
+export async function listMenuTaxes(ctx: RequestContext) {
+  authorizeRead(ctx, "item:write");
+  return withOutlet(ctx, (tx) => tx.select({ id: menuTaxes.id, name: menuTaxes.name, percent: menuTaxes.percent })
+    .from(menuTaxes).where(eq(menuTaxes.outletId, ctx.outletId)).orderBy(asc(sql`lower(${menuTaxes.name})`)));
+}
+
+export async function createMenuTax(ctx: RequestContext, input: { name: string; percent: string }) {
+  authorize(ctx, "item:write");
+  await withOutlet(ctx, async (tx) => {
+    const [row] = await tx.insert(menuTaxes).values({ ...input, outletId: ctx.outletId })
+      .onConflictDoNothing().returning({ id: menuTaxes.id });
+    if (!row) throw new ServiceError("A tax with this name already exists.");
+    await tx.insert(auditLog).values({
+      outletId: ctx.outletId, actorId: ctx.userId, action: "menu_tax.created", entityType: "menu_tax",
+      entityId: row.id, after: input, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    });
+  });
+}
+
+async function resolveMenuTax(tx: Tx, ctx: RequestContext, input: MenuItemInput, previousId?: string | null) {
+  const taxId = input.taxId === undefined ? previousId ?? null : input.taxId;
+  if (!taxId) return { taxId, taxPercent: input.taxPercent };
+  const [rate] = await tx.select({ percent: menuTaxes.percent }).from(menuTaxes)
+    .where(and(eq(menuTaxes.id, taxId), eq(menuTaxes.outletId, ctx.outletId)));
+  if (!rate) throw new ServiceError("Choose a tax from this outlet.");
+  return { taxId, taxPercent: rate.percent };
+}
+
 export async function createMenuItem(ctx: RequestContext, input: MenuItemInput) {
   authorize(ctx, "item:write");
   return withOutlet(ctx, async (tx) => {
@@ -96,10 +124,11 @@ export async function createMenuItem(ctx: RequestContext, input: MenuItemInput) 
     await assertNameFree(tx, ctx, input.name);
     await assertCategory(tx, ctx, input.categoryId);
     await assertShortCodeFree(tx, ctx, input.shortCode);
-    const [row] = await tx.insert(menuItems).values({ outletId: ctx.outletId, subOutletId: ctx.subOutletId, name: input.name, price: input.price ?? null, taxPercent: input.taxPercent, shortCode: input.shortCode ?? null, categoryId: input.categoryId, details, createdBy: ctx.userId }).returning({ id: menuItems.id });
+    const tax = await resolveMenuTax(tx, ctx, input);
+    const [row] = await tx.insert(menuItems).values({ outletId: ctx.outletId, subOutletId: ctx.subOutletId, name: input.name, price: input.price ?? null, ...tax, shortCode: input.shortCode ?? null, categoryId: input.categoryId, details, createdBy: ctx.userId }).returning({ id: menuItems.id });
     // New items go to the end of the list.
     await tx.execute<Record<string, unknown>>(sql`update menu_items set position = (select coalesce(max(position), 0) + 1 from menu_items where sub_outlet_id = ${ctx.subOutletId}) where id = ${row.id}`);
-    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.created", entityType: "menu_item", entityId: row.id, after: input, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.created", entityType: "menu_item", entityId: row.id, after: { ...input, ...tax }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
     await logVariantChanges(tx, ctx, [], details?.variants ?? []);
     return row;
   });
@@ -209,9 +238,10 @@ export async function updateMenuItem(ctx: RequestContext, menuItemId: string, in
     await assertNameFree(tx, ctx, input.name, menuItemId);
     await assertCategory(tx, ctx, input.categoryId);
     await assertShortCodeFree(tx, ctx, input.shortCode, menuItemId);
-    await tx.update(menuItems).set({ name: input.name, price: input.price ?? null, taxPercent: input.taxPercent, shortCode: input.shortCode ?? null, categoryId: input.categoryId, details, updatedAt: new Date() }).where(eq(menuItems.id, menuItemId));
+    const tax = await resolveMenuTax(tx, ctx, input, before.taxId);
+    await tx.update(menuItems).set({ name: input.name, price: input.price ?? null, ...tax, shortCode: input.shortCode ?? null, categoryId: input.categoryId, details, updatedAt: new Date() }).where(eq(menuItems.id, menuItemId));
     if (details) await logVariantChanges(tx, ctx, before.details.variants ?? [], details.variants ?? []);
-    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.updated", entityType: "menu_item", entityId: menuItemId, before: { name: before.name, shortCode: before.shortCode, price: before.price, categoryId: before.categoryId }, after: { shortCode: null, ...input }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+    await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "menu_item.updated", entityType: "menu_item", entityId: menuItemId, before: { name: before.name, shortCode: before.shortCode, price: before.price, categoryId: before.categoryId, taxId: before.taxId, taxPercent: before.taxPercent }, after: { shortCode: null, ...input, ...tax }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
   });
 }
 

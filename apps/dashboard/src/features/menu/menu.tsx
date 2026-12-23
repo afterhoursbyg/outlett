@@ -7,14 +7,14 @@ import Link from "@outlett/api-client/router";
 import { Fragment, useEffect, useOptimistic, useState, useTransition } from "react";
 
 import { initialActionState, type ActionState } from "@/shared/api/action-state";
-import { createMenuCategoryAction, createMenuItemAction, deleteMenuCategoryAction, deleteMenuItemAction, renameMenuCategoryAction, reorderMenuAction, saveRecipeAction, toggleMenuItemAction, updateMenuItemAction } from "@/features/menu/api";
+import { createMenuCategoryAction, deleteMenuCategoryAction, deleteMenuItemAction, renameMenuCategoryAction, reorderMenuAction, saveRecipeAction, toggleMenuItemAction } from "@/features/menu/api";
 import { DeleteButton, FormPanel, Status, labelClass, selectClass } from "@/shared/ui/form-parts";
 import { DataTable, Td, Th } from "@/shared/ui/page-parts";
 import { RecordLogsButton } from "@/shared/ui/record-logs";
-import { MenuItemEditor, type MenuArea } from "./menu-item-editor";
+import { MenuCreationChooser, MenuItemEditor, NewMenuItemEditor, type MenuArea } from "./menu-item-editor";
 import { DineInQrSettings } from "./dine-in-qr";
 import type { TableRow } from "@outlett/types/billing";
-import { type MenuVariantOption, menuAreaKey } from "@outlett/types/menu";
+import { type MenuTax, type MenuVariantOption, menuAreaKey } from "@outlett/types/menu";
 import { Badge } from "@ui/badge";
 import { Button } from "@ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ui/card";
@@ -29,46 +29,6 @@ import type { MenuCategoryRow, MenuItemRow } from "@outlett/types/menu";
 export type Ingredient = { id: string; code: string; name: string; unit: string; kind: "RAW_MATERIAL" | "PRODUCT" };
 
 /* Menu ------------------------------------------------------------------------- */
-
-/** Create a menu item, or edit one when `item` is given. */
-export function MenuItemForm({ outletSlug, item, categories, defaultCategoryId, onSaved }: { outletSlug: string; item?: Pick<MenuItemRow, "id" | "name" | "price" | "taxPercent" | "shortCode" | "categoryId">; categories: MenuCategoryRow[]; defaultCategoryId?: string; onSaved?: () => void }) {
-  const action = item ? updateMenuItemAction.bind(null, outletSlug, item.id) : createMenuItemAction.bind(null, outletSlug);
-  const { state, pending, onSubmit, formKey } = useFormAction(action, initialActionState);
-  useEffect(() => {
-    if (state.ok && state.at) onSaved?.();
-  }, [state.ok, state.at]); // eslint-disable-line react-hooks/exhaustive-deps -- once per successful save
-  return (
-    <Form key={item ? item.id : formKey} onSubmit={onSubmit} className="space-y-3">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_8rem_8rem_6rem_12rem_auto] lg:items-end">
-        <label className={labelClass}>
-          Menu item name
-          <Input className="mt-1.5" name="name" defaultValue={item?.name} placeholder="Veg steam momos" required autoFocus={!!item} />
-        </label>
-        <label className={labelClass}>
-          Short code
-          <Input className="mt-1.5" name="shortCode" defaultValue={item?.shortCode ?? ""} placeholder="vsm" maxLength={20} />
-        </label>
-        <label className={labelClass}>
-          Price (₹)
-          <Input className="mt-1.5" name="price" inputMode="decimal" defaultValue={item?.price ?? ""} placeholder="Optional" />
-        </label>
-        <label className={labelClass}>
-          Tax (%)
-          <Input className="mt-1.5" name="taxPercent" inputMode="decimal" defaultValue={item && Number(item.taxPercent) > 0 ? String(Number(item.taxPercent)) : ""} placeholder="0" title="Added on top of the price when the item is billed" />
-        </label>
-        <label className={labelClass}>
-          Category
-          <FormSelect name="categoryId" required className={cn(selectClass, "mt-1.5")} defaultValue={item?.categoryId ?? defaultCategoryId ?? ""}>
-            <option value="" disabled>Choose a category</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </FormSelect>
-        </label>
-        <Button type="submit" disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : item ? <Check /> : <Plus />}{item ? "Save" : "Add to menu"}</Button>
-      </div>
-      <Status state={state} />
-    </Form>
-  );
-}
 
 /** On/off switch for whether the item is on the menu. */
 function StatusSwitch({ outletSlug, item, canWrite }: { outletSlug: string; item: MenuItemRow; canWrite: boolean }) {
@@ -212,7 +172,7 @@ function NameTh({ sort, onSort }: { sort: MenuSort; onSort: (s: MenuSort) => voi
 }
 const th = "px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
-export function MenuTable({ outletSlug, rows, categories, variants, canWrite, showCost, sort, onSort, drag, empty, areas }: { outletSlug: string; rows: MenuItemRow[]; categories: MenuCategoryRow[]; variants: MenuVariantOption[]; canWrite: boolean; showCost: boolean; sort: MenuSort; onSort: (s: MenuSort) => void; /** Null when rows cannot be dragged (no permission, or sorted by name). */ drag: DragApi | null; /** Shown in the body when there are no rows; the header always stays. */ empty: string; areas: MenuArea[] }) {
+export function MenuTable({ outletSlug, rows, categories, variants, taxes, canWrite, showCost, sort, onSort, drag, empty, areas }: { outletSlug: string; rows: MenuItemRow[]; categories: MenuCategoryRow[]; variants: MenuVariantOption[]; taxes: MenuTax[]; canWrite: boolean; showCost: boolean; sort: MenuSort; onSort: (s: MenuSort) => void; /** Null when rows cannot be dragged (no permission, or sorted by name). */ drag: DragApi | null; /** Shown in the body when there are no rows; the header always stays. */ empty: string; areas: MenuArea[] }) {
   const [editing, setEditing] = useState<string | null>(null);
   const cols = 6;
   return (
@@ -275,7 +235,7 @@ export function MenuTable({ outletSlug, rows, categories, variants, canWrite, sh
         })}
       </tbody>
     </DataTable>
-    <MenuItemEditor outletSlug={outletSlug} item={rows.find((row) => row.id === editing)} areas={areas} categories={categories} options={variants} onClose={() => setEditing(null)} />
+    <MenuItemEditor outletSlug={outletSlug} item={rows.find((row) => row.id === editing)} areas={areas} categories={categories} options={variants} taxes={taxes} onClose={() => setEditing(null)} />
     </>
   );
 }
@@ -437,7 +397,7 @@ const toolbarSelect = cn(selectClass, "h-9 w-auto pr-8 text-sm");
  * Petpooja-style menu screen: edge to edge under the app header, a categories rail on the left
  * and the items on the right with a title bar, a search/filter bar, the table and a pager.
  */
-export function MenuItemsView({ outletSlug, rows, categories, variants, canWrite, showCost, tables, qrEnabled, canManageQr }: { outletSlug: string; rows: MenuItemRow[]; categories: MenuCategoryRow[]; variants: MenuVariantOption[]; canWrite: boolean; showCost: boolean; tables: TableRow[]; qrEnabled: boolean; canManageQr: boolean }) {
+export function MenuItemsView({ outletSlug, rows, categories, variants, taxes, canWrite, showCost, tables, qrEnabled, canManageQr }: { outletSlug: string; rows: MenuItemRow[]; categories: MenuCategoryRow[]; variants: MenuVariantOption[]; taxes: MenuTax[]; canWrite: boolean; showCost: boolean; tables: TableRow[]; qrEnabled: boolean; canManageQr: boolean }) {
   const areas = [
     ...new Map(tables.filter((table) => table.active).map(({ area }) => [menuAreaKey(area), { key: menuAreaKey(area), name: area.toLowerCase() === "dining" ? "Dine In" : area }])).values(),
     { key: "takeaway", name: "Pick Up" }, { key: "delivery", name: "Delivery" },
@@ -449,7 +409,8 @@ export function MenuItemsView({ outletSlug, rows, categories, variants, canWrite
   const [sort, setSort] = useState<MenuSort>("manual");
   const [perPage, setPerPage] = useState(25);
   const [page, setPage] = useState(0);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"choose" | "single" | "multiple" | null>(null);
+  const [draft, setDraft] = useState(0);
 
   // Items keep the order people drag them into; the billing app shows the same order. Categories are ordered on the Categories page.
   const itemOrder = useReorder(rows.map((r) => r.id), (ids) => reorderMenuAction(outletSlug, "items", ids));
@@ -475,6 +436,13 @@ export function MenuItemsView({ outletSlug, rows, categories, variants, canWrite
   const filtersOn = !!needle || status !== "all";
   // Any filter change goes back to the first page.
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(0); };
+
+  if (canWrite && (adding === "single" || adding === "multiple")) {
+    return <NewMenuItemEditor key={draft} outletSlug={outletSlug} categories={categories} options={variants} taxes={taxes} areas={areas}
+      defaultCategoryId={categories.some((category) => category.id === current.id) ? current.id : undefined}
+      multiple={adding === "multiple"} onClose={() => setAdding(null)}
+      onSaved={() => adding === "multiple" ? setDraft((value) => value + 1) : setAdding(null)} />;
+  }
 
   return (
     <div className="-m-4 flex flex-col bg-card sm:-m-6 lg:-m-8 lg:h-[calc(100dvh-4rem)] lg:flex-row">
@@ -511,20 +479,18 @@ export function MenuItemsView({ outletSlug, rows, categories, variants, canWrite
           <h1 className="mr-auto text-lg font-semibold">Menu items</h1>
           {canManageQr && <DineInQrSettings outletSlug={outletSlug} tables={tables.filter((table) => table.active)} enabled={qrEnabled} />}
           <Button asChild variant="outline" size="sm"><Link href={`/outlet/${outletSlug}/inventory/recipes`}><BookOpen />Item recipes</Link></Button>
-          {canWrite && <Button size="sm" onClick={() => setAdding((v) => !v)}>{adding ? <X /> : <Plus />}{adding ? "Close" : "Add item"}</Button>}
+          {canWrite && <Button size="sm" onClick={() => setAdding("choose")}><Plus />Add new item</Button>}
         </div>
 
-        {canWrite && adding && categories.length === 0 && (
-          <div className="flex items-center gap-3 border-b bg-muted/30 px-5 py-4 text-sm">
-            <p>Create a category from Menu → Categories before adding a menu item.</p>
+        {canWrite && adding === "choose" && (categories.length ? (
+          <MenuCreationChooser onChoose={setAdding} onClose={() => setAdding(null)} />
+        ) : (
+          <div role="status" className="flex flex-wrap items-center gap-3 border-b bg-muted/30 px-5 py-4 text-sm">
+            <p>Create a category before adding a menu item.</p>
+            <Button asChild type="button" size="sm" variant="outline"><Link href={`/outlet/${outletSlug}/menu/categories`}>Menu categories</Link></Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(null)}>Dismiss</Button>
           </div>
-        )}
-        {canWrite && adding && categories.length > 0 && (
-          <div className="shrink-0 border-b bg-muted/30 px-5 py-4">
-            <p className="mb-3 text-sm font-medium">New menu item</p>
-            <MenuItemForm outletSlug={outletSlug} categories={categories} defaultCategoryId={categories.some((c) => c.id === current.id) ? current.id : undefined} />
-          </div>
-        )}
+        ))}
 
         {/* Search and filters */}
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-5 py-3">
@@ -541,7 +507,7 @@ export function MenuItemsView({ outletSlug, rows, categories, variants, canWrite
         </div>
 
         {/* Table */}
-        <MenuTable areas={areas} outletSlug={outletSlug} rows={visibleRows} categories={categories} variants={variants} canWrite={canWrite} showCost={showCost} sort={sort} onSort={(v) => { setSort(v); setPage(0); }} drag={itemDrag}
+        <MenuTable areas={areas} outletSlug={outletSlug} rows={visibleRows} categories={categories} variants={variants} taxes={taxes} canWrite={canWrite} showCost={showCost} sort={sort} onSort={(v) => { setSort(v); setPage(0); }} drag={itemDrag}
             empty={rows.length === 0 ? (canWrite ? "No menu items yet. Use Add item to create the first one." : "No menu items yet.") : current.id !== ALL && current.count === 0 ? `No menu items in ${current.name} yet.` : "No menu items match these filters."} />
 
         {/* Pager */}

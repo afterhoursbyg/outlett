@@ -8,7 +8,7 @@ export type DashboardRequestState = { isFetching: boolean; error: Error | null; 
 
 const referencePages = new Set([
   "inventory/categories", "inventory/units", "inventory/raw-materials",
-  "inventory/recipes", "inventory/vendors", "menu/categories", "menu/items",
+  "inventory/recipes", "inventory/vendors", "menu/categories", "menu/items", "menu/taxes",
 ]);
 
 export function DashboardData<T>({ path, children, includeSearch = true }: { path: string; includeSearch?: boolean; children: (data: T, request: DashboardRequestState) => React.ReactNode }) {
