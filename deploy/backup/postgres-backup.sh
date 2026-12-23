@@ -62,6 +62,7 @@ ping_healthchecks /start
 
 # Clear abandoned temporary files under the lock before creating a new archive.
 find "$backup_dir" -maxdepth 1 -type f -name '.outlett-*.partial' -delete
+started_at=$(date +%s)
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
 partial=$(mktemp "$backup_dir/.outlett-$timestamp-XXXXXXXX.partial")
 archive="outlett-${partial##*/.outlett-}"
@@ -74,7 +75,17 @@ archive="${archive%.partial}.dump"
 
 aws --endpoint-url "$R2_ENDPOINT" --region auto s3 cp \
   "$partial" "s3://$R2_BUCKET/postgres/$archive" --only-show-errors
+checksum=$(sha256sum "$partial" | cut -d ' ' -f1)
+remote_checksum=$(aws --endpoint-url "$R2_ENDPOINT" --region auto s3 cp \
+  "s3://$R2_BUCKET/postgres/$archive" - --only-show-errors | sha256sum | cut -d ' ' -f1)
+if [[ "$checksum" != "$remote_checksum" ]]; then
+  echo "Off-site PostgreSQL backup checksum mismatch." >&2
+  exit 1
+fi
 mv -- "$partial" "$backup_dir/$archive"
+receipt=$(mktemp "$backup_dir/.receipt-XXXXXXXX")
+printf '%s %s %s\n' "$started_at" "$archive" "$checksum" > "$receipt"
+mv -- "$receipt" "$backup_dir/verified"
 partial=
 find "$backup_dir" -maxdepth 1 -type f -name 'outlett-*.dump' \
   -mtime "+$((retention_days - 1))" -delete

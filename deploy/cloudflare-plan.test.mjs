@@ -56,3 +56,10 @@ test("production recovery sees a frontend change followed by a revert", (t) => {
   assert.equal(plan("push"), "billing");
   assert.equal(plan("pull_request"), "");
 });
+
+test("selects the API for migrations and image inputs without widening Worker deployments", async () => {
+  const { selectApplications } = await import("./cloudflare-plan.mjs");
+  assert.deepEqual(selectApplications(["packages/database/drizzle/example/migration.sql"]), ["api"]);
+  assert.deepEqual(selectApplications(["apps/api/Dockerfile"]), ["api"]);
+  assert.deepEqual(selectApplications(["apps/dinein/src/main.tsx"]), ["dinein"]);
+});

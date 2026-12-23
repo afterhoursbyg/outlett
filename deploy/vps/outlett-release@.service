@@ -1,0 +1,17 @@
+[Unit]
+Description=Outlett API release %i
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/outlett/deploy-api.sh %i
+StateDirectory=outlett-release
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=75min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/outlett-release

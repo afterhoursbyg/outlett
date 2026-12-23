@@ -33,6 +33,10 @@ function workspacePackages() {
 }
 
 export function selectWorkers(paths, packages = workspacePackages()) {
+  return selectApplications(paths, packages).filter((app) => frontends.includes(app));
+}
+
+export function selectApplications(paths, packages = workspacePackages()) {
   const changed = paths.filter((file) =>
     !/\.(md|mdx)$/i.test(file) && !/(^|\/)docs\//.test(file) &&
     !/(^|\/)node_modules\//.test(file) && !file.startsWith("packages/database/drizzle/"),
@@ -52,14 +56,20 @@ export function selectWorkers(paths, packages = workspacePackages()) {
     return result;
   }
 
-  return frontends.filter((worker) => sharedConfig || frontendCI || affected(`@outlett/${worker}`));
+  const apps = frontends.filter((worker) => sharedConfig || frontendCI || affected(`@outlett/${worker}`));
+  if (sharedConfig || affected("@outlett/api") || changed.some((file) =>
+    file === ".dockerignore" || ["deploy/docker/database-url.mjs", "deploy/docker/with-database.sh",
+      "deploy/docker/migrate.sh", "deploy/docker/api-package.json"].includes(file) ||
+    file.startsWith("deploy/ci/") || file.startsWith(".github/workflows/"))) apps.push("api");
+  if (paths.some((file) => file.startsWith("packages/database/drizzle/")) && !apps.includes("api")) apps.push("api");
+  return apps;
 }
 
 function git(...args) {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 }
 
-function changes(base, head, cumulative) {
+export function changes(base, head, cumulative) {
   const paths = git("diff", "--name-only", "--no-renames", "-z", base, head).split("\0");
   if (cumulative) {
     // Include files that changed and were later reverted during a partially deployed release.

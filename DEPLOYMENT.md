@@ -1,5 +1,7 @@
 # Outlett production deployment
 
+The [coordinated release runbook](deploy/PRODUCTION_RELEASES.md) covers the replacement workflows, the read-only migration journal credential, secure VPS installation, cutover, and rollback. The procedures below remain the legacy and infrastructure runbook during validation.
+
 Use the Ubuntu 24.04 LTS Lightsail instance with 2 GB RAM, 2 GB swap and a 60 GB SSD. Docker Compose runs the API, PostgreSQL 17 and Nginx. Host Certbot manages certificates for `api.outlett.in`. Dashboard, Billing and Captain run as Cloudflare Workers static assets.
 
 ## Prepare the host and transfer configuration
@@ -98,8 +100,8 @@ Run these steps in order.
 "${compose[@]}" config --quiet
 "${compose[@]}" pull
 "${compose[@]}" up -d --wait postgres
-"${compose[@]}" run --rm --no-deps --env-from-file .env.migrate app npm run migrate
-"${compose[@]}" run --rm --no-deps --env-from-file .env.bootstrap app npm run admin:bootstrap
+"${compose[@]}" run --rm --no-deps --env-from-file .env.migrate app sh /outlett/migrate.sh
+"${compose[@]}" run --rm --no-deps --env-from-file .env.bootstrap app node /outlett/bootstrap-admin.cjs
 "${compose[@]}" up -d --no-build --wait app nginx
 "${compose[@]}" exec -T nginx nginx -t
 curl -fsS https://api.outlett.in/health
@@ -371,7 +373,7 @@ restore=(docker compose --project-name outlett-restore --env-file .env.restore -
   exec pg_restore --exit-on-error --single-transaction --no-owner --no-acl \
     -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 ' < restore.dump
-"${restore[@]}" run --rm --no-deps --env-from-file .env.restore-migrate app npm run migrate
+"${restore[@]}" run --rm --no-deps --env-from-file .env.restore-migrate app sh /outlett/migrate.sh
 "${restore[@]}" up -d --wait app
 "${restore[@]}" exec -T app node -e \
   'fetch("http://127.0.0.1:3000/readyz").then(r => { if (!r.ok) process.exitCode = 1 })'
@@ -404,7 +406,7 @@ The dump includes Drizzle migration history. The migration command reconciles ru
    ```bash
    "${compose[@]}" config --quiet
    "${compose[@]}" pull app
-   "${compose[@]}" run --rm --no-deps --env-from-file .env.migrate app npm run migrate
+   "${compose[@]}" run --rm --no-deps --env-from-file .env.migrate app sh /outlett/migrate.sh
    "${compose[@]}" up -d --no-build --wait app nginx
    "${compose[@]}" exec -T nginx nginx -t
    "${compose[@]}" exec -T nginx nginx -s reload

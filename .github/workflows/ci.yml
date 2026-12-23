@@ -1,0 +1,187 @@
+name: Outlett validation and candidates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.outlett.in' }}
+  VITE_BILLING_URL: ${{ vars.VITE_BILLING_URL || 'https://billing.outlett.in' }}
+  VITE_CAPTAIN_URL: ${{ vars.VITE_CAPTAIN_URL || 'https://captain.outlett.in' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      api: ${{ steps.selection.outputs.api }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '26'
+      - id: selection
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: node deploy/ci/selection.mjs "$BASE" "$GITHUB_SHA" "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
+      - if: steps.selection.outputs.apps != ''
+        run: npm install --global pnpm@12.23.0
+      - if: steps.selection.outputs.apps != ''
+        id: store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - if: steps.selection.outputs.apps != ''
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-12.23.0-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-12.23.0-${{ runner.os }}-${{ runner.arch }}-
+      - if: steps.selection.outputs.apps != ''
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+      - name: Deployment checks
+        run: |
+          node --test deploy/cloudflare-plan.test.mjs scripts/vite-build-env.test.mjs
+          PYTHONDONTWRITEBYTECODE=1 python3 deploy/test_cloudflare_config.py
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s deploy/ci -p "test_*.py"
+          for script in deploy/{ci,vps,backup}/*.sh; do bash -n "$script"; done
+          POSTGRES_PASSWORD=ci DATABASE_URL=postgresql://ci:ci@postgres/ci JWT_SECRET=ci \
+            ALLOWED_ORIGINS=https://dashboard.outlett.in BETTER_AUTH_URL=https://api.outlett.in \
+            docker compose --env-file /dev/null -f compose.production.yaml config --quiet
+      - if: steps.selection.outputs.apps != ''
+        env:
+          APPS: ${{ steps.selection.outputs.apps }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm audit --audit-level high
+          filters=() frontends=() workers=()
+          for app in $APPS; do
+            filters+=("--filter=@outlett/$app")
+            if [[ "$app" != api ]]; then frontends+=("--filter=@outlett/$app"); workers+=("$app"); fi
+          done
+          pnpm exec turbo run lint "${filters[@]}"
+          if [[ " $APPS " == *' api '* ]]; then pnpm --filter @outlett/api test; fi
+          if (( ${#frontends[@]} )); then
+            pnpm exec turbo run typecheck build "${frontends[@]}"
+            python3 deploy/validate-cloudflare.py "${workers[@]}"
+            for worker in "${workers[@]}"; do
+              pnpm exec wrangler deploy --config "apps/$worker/wrangler.toml" --dry-run --outdir "$RUNNER_TEMP/$worker"
+            done
+          fi
+  image:
+    needs: validate
+    if: needs.validate.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    concurrency:
+      group: outlett-candidate-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435
+      - name: Build target image
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: |
+          docker buildx build --load --pull --target release --provenance=false --platform linux/amd64 \
+            --cache-from type=gha,scope=outlett-api --cache-to type=gha,scope=outlett-api,mode=max \
+            --label in.outlett.release-protocol=1 \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t outlett-ci:target -f apps/api/Dockerfile .
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+            ! git diff --quiet "$BASE" HEAD -- packages/database/drizzle; then
+            git ls-tree -r --name-only "$BASE" packages/database/drizzle |
+              awk '/\/migration.sql$/' > "$RUNNER_TEMP/previous-sql"
+            if [[ -s "$RUNNER_TEMP/previous-sql" ]]; then
+              mapfile -t migrations < "$RUNNER_TEMP/previous-sql"
+              git archive "$BASE" "${migrations[@]}" | tar -x -C "$RUNNER_TEMP"
+            else
+              mkdir -p "$RUNNER_TEMP/packages/database/drizzle"
+            fi
+            docker build -t outlett-ci:previous -f - "$RUNNER_TEMP" <<'DOCKER'
+          FROM outlett-ci:target
+          USER root
+          RUN rm -rf /outlett/migrations
+          COPY packages/database/drizzle /outlett/migrations
+          USER node
+          DOCKER
+          fi
+      - name: PostgreSQL 17 integration
+        run: bash deploy/ci/postgres.sh outlett-ci:target
+      - name: PostgreSQL upgrade
+        run: |
+          if docker image inspect outlett-ci:previous >/dev/null 2>&1; then
+            bash deploy/ci/postgres.sh outlett-ci:target outlett-ci:previous
+          fi
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: outlett-ci:target
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: docker save outlett-ci:target | gzip > "$RUNNER_TEMP/api-image.tar.gz"
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tested-api
+          path: ${{ runner.temp }}/api-image.tar.gz
+          retention-days: 1
+          compression-level: 0
+  publish:
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      statuses: write
+    concurrency:
+      group: outlett-publish-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tested-api
+          path: ${{ runner.temp }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker load -i "$RUNNER_TEMP/api-image.tar.gz"
+          bash deploy/ci/publish.sh
+  required:
+    name: Required validation
+    if: always()
+    needs: [validate, image]
+    runs-on: ubuntu-latest
+    env:
+      VALIDATE: ${{ needs.validate.result }}
+      IMAGE: ${{ needs.image.result }}
+      API: ${{ needs.validate.outputs.api }}
+    steps:
+      - run: |
+          [[ "$VALIDATE" == success ]]
+          if [[ "$API" == true ]]; then [[ "$IMAGE" == success ]]; fi

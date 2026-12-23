@@ -1,0 +1,67 @@
+name: Rollback Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Component to roll back
+        type: choice
+        options: [api, dashboard, billing, captain, dinein]
+        required: true
+      sha:
+        description: Recorded commit SHA
+        type: string
+        required: true
+      digest:
+        description: API sha256 digest or Cloudflare version UUID
+        type: string
+        required: true
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+  statuses: read
+
+concurrency:
+  group: outlett-production-v2
+  queue: max
+
+jobs:
+  rollback:
+    if: vars.OUTLETT_USE_PRODUCTION_ENVIRONMENT == 'true' && vars.OUTLETT_RELEASE_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps: &production_steps
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - if: inputs.component != 'api'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '26'
+      - if: inputs.component != 'api'
+        run: npm install --global pnpm@12.23.0
+      - run: bash deploy/ci/production.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MODE: ${{ inputs.component == 'api' && 'rollback' || 'worker-rollback' }}
+          ROLLBACK_WORKER: ${{ inputs.component }}
+          ROLLBACK_VERSION: ${{ inputs.digest }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DINEIN_DOMAIN_READY: ${{ vars.DINEIN_DOMAIN_READY }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.outlett.in' }}
+          ROLLBACK_SHA: ${{ inputs.sha }}
+          ROLLBACK_DIGEST: ${{ inputs.digest }}
+          DEPLOY_HOST: ${{ vars.OUTLETT_DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.OUTLETT_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.OUTLETT_DEPLOY_KNOWN_HOSTS }}
+  rollback-repository-secrets:
+    if: vars.OUTLETT_USE_PRODUCTION_ENVIRONMENT != 'true' && vars.OUTLETT_RELEASE_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps: *production_steps
