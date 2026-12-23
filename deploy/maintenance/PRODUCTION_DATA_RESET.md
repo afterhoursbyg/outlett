@@ -1,6 +1,6 @@
-# One-time production data reset
+# Historical data reset · 54-migration schema
 
-Use this procedure only after explicit owner approval. The operation permanently removes the disposable production data covered by the SQL. Existing hourly R2 backups remain available under their normal retention policy. This procedure starts no extra backup and changes no backup units, schedules or objects.
+**Historical maintenance only.** This procedure targets the original 54-migration schema and is incompatible with the tax catalog and later schema revisions. Use it only for that verified schema and only after explicit owner approval. The operation permanently removes the disposable production data covered by the SQL. Existing hourly R2 backups remain available under their normal retention policy. This procedure starts no extra backup and changes no backup units, schedules or objects.
 
 ## Scope
 
@@ -46,12 +46,18 @@ Verify the intended administrator email and confirm that you have its password a
 scp deploy/maintenance/reset-business-data.sql <ADMIN_SSH_DESTINATION>:~/reset-business-data.sql
 ```
 
-For local validation, build the release image and run the disposable fixture test. The test uses synthetic credentials and an internal Docker network.
+For a historical rehearsal, build the API from the verified 54-migration revision and run the disposable fixture test. The test uses synthetic credentials and an internal Docker network.
 
 ```bash
-docker build --target release -t outlett-local-ci:rollback-drill-check -f apps/api/Dockerfile .
-docker pull postgres:17-alpine
-bash deploy/maintenance/test-reset.sh
+(
+  set -euo pipefail
+  source_dir=$(mktemp -d)
+  trap 'rm -rf "$source_dir"' EXIT
+  git archive 78f56ffd30e59e7a2a981409f338d2d1ec6b3f0b | tar -xf - -C "$source_dir"
+  docker build --target release -t outlett-local-ci:historic-reset-54 -f "$source_dir/apps/api/Dockerfile" "$source_dir"
+  docker pull postgres:17-alpine
+  bash deploy/maintenance/test-reset.sh outlett-local-ci:historic-reset-54
+)
 ```
 
 ## Production maintenance preparation

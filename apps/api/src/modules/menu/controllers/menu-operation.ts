@@ -9,6 +9,10 @@ export const POST = operationHandler({
     const [slug, enabled] = args;
     return operations.setDineInQrAction(slug, enabled);
   },
+  changeMenuTaxAction: async (rawArgs) => {
+    const { args: [slug, change] } = parseOperationInput(menuOperationSchemas.changeMenuTaxAction, rawArgs);
+    return operations.changeMenuTaxAction(slug, change);
+  },
   createMenuTaxAction: async (rawArgs) => {
     const { args: [slug, tax] } = parseOperationInput(menuOperationSchemas.createMenuTaxAction, rawArgs);
     return operations.createMenuTaxAction(slug, tax);

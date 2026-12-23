@@ -145,6 +145,12 @@ export const menuTaxSchema = z.object({
   percent: menuTaxPercent,
 });
 
+export const menuTaxChangeSchema = z.discriminatedUnion("kind", [
+  menuTaxSchema.extend({ kind: z.literal("update"), id: z.uuid() }),
+  z.object({ kind: z.literal("delete"), id: z.uuid() }),
+]);
+export type MenuTaxChange = z.infer<typeof menuTaxChangeSchema>;
+
 export const menuItemSchema = z.object({
   details: z.preprocess(readMenuDetails, menuDetailsSchema.optional()),
   name: z.string().trim().min(2, "Menu item name must be at least 2 characters").max(160),

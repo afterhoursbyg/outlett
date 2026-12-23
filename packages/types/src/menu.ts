@@ -1,4 +1,5 @@
 export type MenuTax = { id: string; name: string; percent: string };
+export type MenuTaxesData = { taxes: MenuTax[]; canWrite: boolean };
 export type RecipeLine = { itemId: string; code: string; name: string; unit: string; kind: "RAW_MATERIAL" | "PRODUCT"; qty: string; /** qty × average cost; null when the item has no cost yet. */ cost: string | null };
 
 export type MenuItemRow = {

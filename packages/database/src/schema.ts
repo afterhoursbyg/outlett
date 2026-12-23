@@ -6,6 +6,7 @@ import {
   bytea,
   check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -15,6 +16,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -347,6 +349,7 @@ export const menuTaxes = pgTable("menu_taxes", {
   name: varchar("name", { length: 80 }).notNull(),
   percent: numeric("percent", { precision: 4, scale: 2 }).notNull(),
 }, (t) => [
+  unique("menu_taxes_outlet_id_id_unique").on(t.outletId, t.id),
   uniqueIndex("menu_taxes_outlet_name_unique").on(t.outletId, sql`lower(${t.name})`),
   check("menu_taxes_percent_nonnegative", sql`${t.percent} >= 0`),
 ]);
@@ -360,7 +363,7 @@ export const menuItems = pgTable("menu_items", {
   /** Selling price; empty until someone sets it. */
   price: money("price"),
   /** Tax added on top of the price when the item is billed, in percent; 0 = no tax. */
-  taxId: uuid("tax_id").references(() => menuTaxes.id),
+  taxId: uuid("tax_id"),
   taxPercent: numeric("tax_percent", { precision: 5, scale: 2 }).default("0").notNull(),
   categoryId: uuid("category_id").notNull().references(() => menuCategories.id, { onDelete: "restrict" }),
   /** Quick code for the counter, e.g. vsm; unique per sub-outlet when set. */
@@ -374,6 +377,11 @@ export const menuItems = pgTable("menu_items", {
   /** Last edit to the name, price, status or recipe; null until the first. */
   updatedAt: timestamp("updated_at", { withTimezone: true }),
 }, (t) => [
+  foreignKey({
+    name: "menu_items_outlet_tax_fk",
+    columns: [t.outletId, t.taxId],
+    foreignColumns: [menuTaxes.outletId, menuTaxes.id],
+  }),
   uniqueIndex("menu_items_sub_outlet_name_unique").on(t.subOutletId, sql`lower(${t.name})`),
   uniqueIndex("menu_items_sub_outlet_short_code_unique").on(t.subOutletId, sql`lower(${t.shortCode})`).where(sql`${t.shortCode} is not null`),
   index("menu_items_outlet_idx").on(t.outletId),

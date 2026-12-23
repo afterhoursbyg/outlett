@@ -3,6 +3,7 @@ import { multipartOperationInput, operationInput } from "../../../server/operati
 
 export const menuOperationSchemas = {
   setDineInQrAction: operationInput(z.tuple([z.string(), z.boolean()], z.unknown())),
+  changeMenuTaxAction: operationInput(z.tuple([z.string(), z.unknown()])),
   createMenuTaxAction: operationInput(z.tuple([z.string(), z.unknown()])),
   createMenuItemAction: multipartOperationInput(z.tuple([z.string(), z.unknown(), z.unknown()])),
   updateMenuItemAction: multipartOperationInput(z.tuple([z.string(), z.string(), z.unknown(), z.unknown()])),

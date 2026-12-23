@@ -6,7 +6,9 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { auditLog, items, menuCategories, menuItems, menuTaxes, menuVariants, recipeLines, subOutlets } from "@outlett/database/schema";
 import { withOutlet, type Tx } from "@outlett/database/with-outlet";
 import { authorize, authorizeRead, ServiceError, type RequestContext } from "@outlett/auth/context";
-import type { MenuItemInput, MenuVariantChange, RecipeInput } from "@outlett/validators/inventory";
+import type { MenuItemInput, MenuTaxChange, MenuVariantChange, RecipeInput } from "@outlett/validators/inventory";
+
+import { ApiProblem } from "../../../server/errors";
 
 /** Menus belong to sub-outlets: Outlet Store only holds and issues raw materials. */
 async function assertMenuLocation(tx: Tx, ctx: RequestContext, lock = false) {
@@ -94,9 +96,15 @@ export async function listMenuTaxes(ctx: RequestContext) {
     .from(menuTaxes).where(eq(menuTaxes.outletId, ctx.outletId)).orderBy(asc(sql`lower(${menuTaxes.name})`)));
 }
 
+// Keep rate updates and menu item assignments in the same outlet serialized.
+function lockMenuTaxCatalog(tx: Tx, outletId: string) {
+  return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`outlett:menu-taxes:${outletId}`}, 0))`);
+}
+
 export async function createMenuTax(ctx: RequestContext, input: { name: string; percent: string }) {
   authorize(ctx, "item:write");
   await withOutlet(ctx, async (tx) => {
+    await lockMenuTaxCatalog(tx, ctx.outletId);
     const [row] = await tx.insert(menuTaxes).values({ ...input, outletId: ctx.outletId })
       .onConflictDoNothing().returning({ id: menuTaxes.id });
     if (!row) throw new ServiceError("A tax with this name already exists.");
@@ -104,6 +112,38 @@ export async function createMenuTax(ctx: RequestContext, input: { name: string; 
       outletId: ctx.outletId, actorId: ctx.userId, action: "menu_tax.created", entityType: "menu_tax",
       entityId: row.id, after: input, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
     });
+  });
+}
+
+export async function changeMenuTax(ctx: RequestContext, change: MenuTaxChange) {
+  authorize(ctx, "item:write");
+  return withOutlet(ctx, async (tx) => {
+    await lockMenuTaxCatalog(tx, ctx.outletId);
+    const scope = and(eq(menuTaxes.outletId, ctx.outletId), eq(menuTaxes.id, change.id));
+    const [before] = await tx.select().from(menuTaxes).where(scope).for("update");
+    if (!before) throw new ApiProblem(404, "Tax not found in this outlet.");
+    const attached = and(eq(menuItems.outletId, ctx.outletId), eq(menuItems.taxId, before.id));
+    let after: { name: string; percent: string } | null = null;
+    if (change.kind === "delete") {
+      const [item] = await tx.select({ id: menuItems.id }).from(menuItems).where(attached).limit(1);
+      if (item) throw new ApiProblem(409, "This tax is in use. Remove it from all menu items before deleting it.");
+      await tx.delete(menuTaxes).where(scope);
+    } else {
+      const [duplicate] = await tx.select({ id: menuTaxes.id }).from(menuTaxes)
+        .where(and(eq(menuTaxes.outletId, ctx.outletId), sql`lower(${menuTaxes.name}) = lower(${change.name})`));
+      if (duplicate && duplicate.id !== before.id) throw new ApiProblem(409, "A tax with this name already exists.");
+      after = { name: change.name, percent: change.percent };
+      await tx.update(menuTaxes).set(after).where(scope);
+      if (Number(before.percent) !== Number(after.percent)) {
+        await tx.update(menuItems).set({ taxPercent: after.percent, updatedAt: new Date() }).where(attached);
+      }
+    }
+    await tx.insert(auditLog).values({
+      outletId: ctx.outletId, actorId: ctx.userId, action: after ? "menu_tax.updated" : "menu_tax.deleted",
+      entityType: "menu_tax", entityId: before.id, before: { name: before.name, percent: before.percent }, after,
+      reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    });
+    return after ? "Tax updated." : "Tax deleted.";
   });
 }
 
@@ -119,6 +159,7 @@ async function resolveMenuTax(tx: Tx, ctx: RequestContext, input: MenuItemInput,
 export async function createMenuItem(ctx: RequestContext, input: MenuItemInput) {
   authorize(ctx, "item:write");
   return withOutlet(ctx, async (tx) => {
+    await lockMenuTaxCatalog(tx, ctx.outletId);
     await assertMenuLocation(tx, ctx, true);
     const details = await resolveAttachments(tx, ctx, input.details);
     await assertNameFree(tx, ctx, input.name);
@@ -229,6 +270,7 @@ export async function changeMenuVariant(ctx: RequestContext, change: MenuVariant
 export async function updateMenuItem(ctx: RequestContext, menuItemId: string, input: MenuItemInput, expectedUpdate?: string) {
   authorize(ctx, "item:write");
   return withOutlet(ctx, async (tx) => {
+    await lockMenuTaxCatalog(tx, ctx.outletId);
     await assertMenuLocation(tx, ctx, true);
     const before = await lockMenuItem(tx, ctx, menuItemId);
     const details = await resolveAttachments(tx, ctx, input.details, before.details.variants);

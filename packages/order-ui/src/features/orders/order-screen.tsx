@@ -130,7 +130,7 @@ export function OrderScreen({
   const [q, setQ] = useState("");
   const [code, setCode] = useState("");
   const [variantItemId, setVariantItemId] = useState<string | null>(null);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [draftCart, setCart] = useState<CartLine[]>([]);
   /** The unsent item whose note box is open. */
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [details, setDetails] = useState<Details>({
@@ -187,6 +187,11 @@ export function OrderScreen({
   const loadedOrder = orderId ? orderQuery.data : null;
   const order = mode === "captain" && loadedOrder?.type !== "DINE_IN" ? null : loadedOrder ?? null;
   const menu = menuQuery.data;
+  // The server uses the current menu tax when it sends an unsent line to the kitchen.
+  const cart = draftCart.map((line) => {
+    const item = menu?.items.find(({ id }) => id === line.menuItemId);
+    return item ? { ...line, taxPercent: Number(item.taxPercent) } : line;
+  });
   const type = order?.type ?? draftType;
   const live = !order || order.status === "OPEN" || order.status === "BILLED";
   const canEditOrderDetails = canStartOrder(type) || (!!order && can("order:take"));

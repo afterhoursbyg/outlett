@@ -2,10 +2,11 @@ import { notifyBillingChange } from "../../billing/changes";
 import { setDineInQr } from "../services/dine-in-menu";
 import { z } from "zod";
 
+import { ApiProblem } from "../../../server/errors";
 import { ServiceError } from "@outlett/auth/context";
 import { requireOutletContext } from "../../auth/session";
-import { changeMenuVariant, createMenuCategory, createMenuItem, createMenuTax, deleteMenuCategory, deleteMenuItem, renameMenuCategory, reorderMenu, saveRecipe, setMenuItemActive, updateMenuItem } from "../services/menu";
-import { menuCategorySchema, menuItemSchema, menuTaxSchema, menuVariantChangeSchema, recipeSchema } from "@outlett/validators/inventory";
+import { changeMenuTax, changeMenuVariant, createMenuCategory, createMenuItem, createMenuTax, deleteMenuCategory, deleteMenuItem, renameMenuCategory, reorderMenu, saveRecipe, setMenuItemActive, updateMenuItem } from "../services/menu";
+import { menuCategorySchema, menuItemSchema, menuTaxChangeSchema, menuTaxSchema, menuVariantChangeSchema, recipeSchema } from "@outlett/validators/inventory";
 
 import type { ActionState } from "../../../server/action-state";
 
@@ -15,6 +16,7 @@ async function run(fn: () => Promise<string>, outletId?: string): Promise<Action
     if (outletId) notifyBillingChange(outletId, "menu");
     return { ok: true, message, at: Date.now() };
   } catch (error) {
+    if (error instanceof ApiProblem) throw error;
     if (error instanceof ServiceError) return { ok: false, message: error.message, at: Date.now() };
     console.error(error);
     return { ok: false, message: "Something went wrong. Nothing was saved.", at: Date.now() };
@@ -31,6 +33,13 @@ export async function createMenuTaxAction(outletSlug: string, input: unknown): P
     await createMenuTax(ctx, parsed.data);
     return `${parsed.data.name} added.`;
   });
+}
+
+export async function changeMenuTaxAction(outletSlug: string, input: unknown): Promise<ActionState> {
+  const { ctx } = await requireOutletContext(outletSlug);
+  const parsed = menuTaxChangeSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(() => changeMenuTax(ctx, parsed.data), ctx.outletId);
 }
 
 export async function createMenuItemAction(outletSlug: string, _: ActionState, formData: FormData): Promise<ActionState> {
