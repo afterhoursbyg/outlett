@@ -39,6 +39,8 @@ CMD ["node", "--enable-source-maps", "server.cjs"]
 
 # Preserve the npm-based legacy runtime while validating the slimmer release image.
 FROM runtime AS release
+# Identify the second rollback-drill candidate in OCI image metadata.
+LABEL in.outlett.release-purpose="rollback-drill"
 USER root
 RUN apk upgrade --no-cache \
     && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
