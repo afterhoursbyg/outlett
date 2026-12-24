@@ -8,7 +8,7 @@ import { ItemsTable } from "@/features/inventory/items-table";
 import { EmptyState, PageHeader } from "@/shared/ui/page-parts";
 import { Card, CardContent } from "@ui/card";
 import { matchesSearch, paginate, sortRows, type ListSpec } from "@core/lib/list-params";
-import { can } from "@outlett/auth/permissions";
+import { can, inventoryItemWritePermission } from "@outlett/auth/permissions";
 
 import { useParams } from "react-router";
 import { DashboardData } from "@/shared/api/dashboard-data";
@@ -29,7 +29,7 @@ export function ItemCatalogPage({ kind }: { kind: CatalogKind }) {
 
 function View({ payload }: { payload: ItemCatalogData }) {
   const { ctx, access, categoryRows, unitRows, all, category, state, q, kind, c, outletSlug } = payload;
-  const canWrite = !ctx.isPlatformAdmin && can(access.role, "item:write");
+  const canWrite = !ctx.isPlatformAdmin && can(access.role, inventoryItemWritePermission(kind));
 
   const categories = categoryRows.map((c) => ({ id: c.id, name: c.name }));
   const units = unitRows.map((u) => ({ id: u.id, symbol: u.symbol, name: u.name }));
@@ -40,7 +40,7 @@ function View({ payload }: { payload: ItemCatalogData }) {
   const codeRe = new RegExp(`^${c.prefix}(\\d+)$`);
   const highest = Math.max(0, ...all.map((i) => Number(codeRe.exec(i.code)?.[1] ?? 0)));
   const nextCode = `${c.prefix}${String(highest + 1).padStart(3, "0")}`;
-  const form = <FormPanel title={`New ${c.singular}`} description={`The code is assigned automatically. ${c.panel}`} buttonLabel={all.length ? `New ${c.singular}` : `Add first ${c.singular}`}><ItemForm kind={kind} outletSlug={outletSlug} categories={categories} units={units} nextCode={nextCode} /></FormPanel>;
+  const form = <FormPanel title={`New ${c.singular}`} description={`The code is assigned automatically. Stock starts at zero. Use Edit stock on the Stock tab in ${kind === "PRODUCT" ? "this sub-outlet" : "Outlet Store"} to set the quantity.`} buttonLabel={all.length ? `New ${c.singular}` : `Add first ${c.singular}`}><ItemForm kind={kind} outletSlug={outletSlug} categories={categories} units={units} nextCode={nextCode} /></FormPanel>;
 
   return (
     <>
@@ -49,7 +49,7 @@ function View({ payload }: { payload: ItemCatalogData }) {
 
       {all.length === 0 ? (
         <Card><CardContent className="p-5">
-          <EmptyState icon={Package} title={`No ${c.plural.toLowerCase()} yet`} description={kind === "PRODUCT" ? "Add the finished goods you keep in stock. Opening stock can be entered with each one." : "Add the ingredients and supplies you stock. Opening stock can be entered with each one."}>{canWrite && form}</EmptyState>
+          <EmptyState icon={Package} title={`No ${c.plural.toLowerCase()} yet`} description={kind === "PRODUCT" ? "Add the finished goods you keep in stock." : "Add the ingredients and supplies you stock."}>{canWrite && form}</EmptyState>
         </CardContent></Card>
       ) : (
         <Card>

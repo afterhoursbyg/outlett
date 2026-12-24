@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router";
 
 import { todayIST } from "@core/lib/format";
 import type { SalesDateRange } from "@outlett/types/billing";
-import { Button } from "@ui/button";
+import { Button, MenuChevron, menuTriggerClass } from "@ui/button";
 import { Input } from "@ui/input";
 import { RadioGroup, RadioGroupItem } from "@ui/radio-group";
 import { cn } from "@ui/utils";
@@ -68,14 +68,15 @@ export function SalesDatePicker({ selected }: { selected: SalesDateRange }) {
         ref={trigger}
         variant="outline"
         type="button"
-        className="min-w-26 justify-between"
+        className={cn("min-w-26 justify-between", menuTriggerClass)}
         aria-label={`Sales period, ${label}`}
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         onClick={() => { setCustom(false); setOpen(!open); }}
       >
+        <CalendarDays aria-hidden="true" className="size-4" />
         {label}
-        <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
+        <MenuChevron open={open} />
       </Button>
       {open && (
         <div id={popoverId} className="absolute top-full right-0 z-30 mt-2 w-52 max-w-[calc(100vw-6rem)] rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-lg">

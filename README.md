@@ -157,7 +157,8 @@ Dashboards live at `/outlet/<slug>` (old `/o/<slug>` links redirect).
   other = closing. Tomorrow's opening is today's closing. *Close day* locks the
   date; owners can reopen.
 - **Items, categories, units.** Automatic item codes (RM001…), one low stock
-  alert, par level, opening stock. A deactivated item with zero stock can be
+  alert and par level. Raw materials and products start at zero. Authorized users
+  can use Edit stock on the Stock tab to post a logged adjustment. A deactivated item with zero stock can be
   deleted; if it has history it is hidden but kept for past records.
 - **Vendors.** Phone, payment terms, raw materials supplied, bank
   details (holder, account number, IFSC, bank, branch) and a payment QR

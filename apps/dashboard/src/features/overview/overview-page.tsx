@@ -203,7 +203,7 @@ function View({ payload, request }: { payload: OutletDashboardData; request: Das
               {can(access.role, "reports:read") && <Button asChild variant="ghost" size="sm"><Link href={`${base}/inventory/reports`}>Full ledger</Link></Button>}
             </CardHeader>
             <CardContent>
-              {d.recent.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No movements yet. Add items with opening stock or post a purchase.</p> : (
+              {d.recent.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No movements yet. Edit stock from the Stock tab or post a purchase.</p> : (
                 <ul className="divide-y">
                   {d.recent.map((m) => (
                     <li key={m.id} className="flex items-center gap-3 py-2.5 first:pt-0">

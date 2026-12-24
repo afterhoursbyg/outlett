@@ -14,9 +14,12 @@ export type PostMovementInput = {
   qtyBase: string;
   /** Incoming unit cost for inflows. Omit for outflows to use the current average cost. */
   unitCost?: string;
+  /** Original total entered for first stock, before rounding the unit cost. */
+  initialTotalCost?: string;
   occurredOn: string;
   sourceType: string;
   sourceId: string;
+  reason?: string;
   idempotencyKey: string;
   reversesId?: string;
   /** Defaults to the request's sub-outlet. A transfer acceptance posts into the receiving sub-outlet. */
@@ -109,9 +112,9 @@ export async function postMovementInTx(tx: Tx, ctx: RequestContext, input: PostM
     action: "stock.movement.posted",
     entityType: "stock_movement",
     entityId: movement.id,
-    reason: ctx.adminReason,
+    reason: ctx.adminReason ?? input.reason,
     before: { qtyOnHand: before.qty_on_hand, avgCost: before.avg_cost },
-    after: { subOutletId, qtyOnHand: after?.qty_on_hand, avgCost: after?.avg_cost, type: input.type, qtyBase: input.qtyBase },
+    after: { subOutletId, qtyOnHand: after?.qty_on_hand, avgCost: after?.avg_cost, type: input.type, qtyBase: input.qtyBase, initialTotalCost: input.initialTotalCost },
     ipAddress: ctx.ipAddress,
     userAgent: ctx.userAgent,
     adminAction: ctx.isPlatformAdmin,

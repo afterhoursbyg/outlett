@@ -10,7 +10,7 @@ export async function createItemAction(outletSlug: string, _: ActionState, formD
   if (!parsed.success) return { ok: false, message: zodMessage(parsed.error), at: Date.now() };
   return runAction(async () => {
     await createItem(ctx, parsed.data);
-    return `${parsed.data.name} added${parsed.data.openingQty ? " with opening stock" : ""}.`;
+    return `${parsed.data.name} added.`;
   });
 }
 

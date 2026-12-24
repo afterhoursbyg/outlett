@@ -83,14 +83,6 @@ export function ItemForm({
   }, [state.ok, state.at]); // eslint-disable-line react-hooks/exhaustive-deps -- run once per successful save
   const baseLocked = !!item?.hasMovements;
   const isProduct = kind === "PRODUCT" || item?.kind === "PRODUCT";
-  const [openQty, setOpenQty] = useState("");
-  const [openAmount, setOpenAmount] = useState("");
-  // Products take a total amount; the per-unit cost the ledger needs is worked out from it.
-  const openCost =
-    Number(openQty) > 0 && openAmount.trim() !== "" && Number(openAmount) >= 0
-      ? String(Number((Number(openAmount) / Number(openQty)).toFixed(4)))
-      : "";
-
   if ((!isProduct && categories.length === 0) || units.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -215,56 +207,6 @@ export function ItemForm({
         </span>
       </label>
         </>
-      )}
-      {!item && (
-        <div className="rounded-lg border bg-muted/40 p-3 sm:col-span-2 lg:col-span-4">
-          <p className="text-sm font-medium">
-            Opening stock{" "}
-            <span className="font-normal text-muted-foreground">
-              (optional, in the base unit, posted today to {kind === "PRODUCT" ? "this sub-outlet" : "Outlet Store"})
-            </span>
-          </p>
-          <div className="mt-2 grid max-w-md grid-cols-2 gap-3">
-            <Input
-              name="openingQty"
-              inputMode="decimal"
-              placeholder="Quantity"
-              aria-label="Opening quantity"
-              value={isProduct ? openQty : undefined}
-              onChange={isProduct ? (e) => setOpenQty(e.target.value) : undefined}
-            />
-            {isProduct ? (
-              <>
-                <FormInput type="hidden" name="openingCost" value={openCost} />
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                    ₹
-                  </span>
-                  <Input
-                    value={openAmount}
-                    onChange={(e) => setOpenAmount(e.target.value)}
-                    inputMode="decimal"
-                    placeholder="Total amount"
-                    aria-label="Opening stock amount"
-                    className="pl-6"
-                  />
-                </div>
-              </>
-            ) : (
-              <Input
-                name="openingCost"
-                inputMode="decimal"
-                placeholder="Cost ₹ per base unit"
-                aria-label="Opening unit cost"
-              />
-            )}
-          </div>
-          {isProduct && openCost && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Works out to ₹{openCost} per unit.
-            </p>
-          )}
-        </div>
       )}
       <div className="space-y-3 sm:col-span-2 lg:col-span-4">
         <Status state={state} />

@@ -110,7 +110,7 @@ function VariantsView({ data }: { data: VariantsData }) {
               <Input aria-label="Search variants" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search variant name" className="w-64 max-w-full pl-9" />
             </div>
             <FormSelect aria-label="Status" className={cn(selectClass, "mt-0 w-auto")} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-              <option value="all">All items</option><option value="active">Active</option><option value="inactive">Inactive</option>
+              <option value="all">All Items</option><option value="active">Active</option><option value="inactive">Inactive</option>
             </FormSelect>
           </div>
           <DataTable>

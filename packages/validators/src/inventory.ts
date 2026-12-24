@@ -18,13 +18,10 @@ export const itemSchema = z.object({
   baseUnitId: z.uuid("Choose a base unit"),
   lowStockAlert: optionalDecimal(3).transform((v) => v ?? "0"),
   parLevel: optionalDecimal(3),
-  openingQty: optionalDecimal(3),
-  openingCost: optionalDecimal(4),
 });
 export type ItemInput = z.infer<typeof itemSchema>;
 
-/** Editing an item: same fields, no opening stock (that is a ledger movement, not an edit). */
-export const itemUpdateSchema = itemSchema.omit({ openingQty: true, openingCost: true, kind: true });
+export const itemUpdateSchema = itemSchema.omit({ kind: true });
 export type ItemUpdateInput = z.infer<typeof itemUpdateSchema>;
 
 export const unitSchema = z.object({
@@ -155,6 +152,7 @@ export const menuItemSchema = z.object({
   details: z.preprocess(readMenuDetails, menuDetailsSchema.optional()),
   name: z.string().trim().min(2, "Menu item name must be at least 2 characters").max(160),
   price: optionalDecimal(2),
+  taxIds: z.preprocess(readMenuDetails, z.array(z.uuid()).optional()),
   taxId: z.preprocess((value) => value === "" ? null : value, z.uuid().nullable().optional()),
   /** Percent added on top of the price when billed; empty = no tax. */
   taxPercent: z.preprocess((v) => (v === "" || v == null ? "0" : v), menuTaxPercent),
@@ -174,5 +172,7 @@ export const stockQuantityEditSchema = z.object({
   subOutletId: z.uuid(),
   itemId: z.uuid(),
   quantity: decimal(3),
+  totalCost: optionalDecimal(2),
+  reason: optionalText(500).nullable().transform((reason) => reason ?? undefined),
   expectedQuantity: z.string().regex(/^-?\d{1,11}(\.\d{1,3})?$/),
 });

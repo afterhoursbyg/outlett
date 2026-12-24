@@ -15,21 +15,22 @@ import { setStockQuantityAction } from "./api";
 
 type StockRow = StockData["listed"][number];
 
-export function StockActions({ outletSlug, subOutletId, item, canEdit }: {
+export function StockActions({ outletSlug, subOutletId, item, canEdit, isOutletStore }: {
   outletSlug: string;
   subOutletId: string;
   item: StockRow;
   canEdit: boolean;
+  isOutletStore: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   return (
-    <div className="flex items-center justify-end">
+    <div className="flex items-center justify-end gap-1">
       {canEdit && (
         <>
-          <IconAction label="Edit stock" icon={Pencil} aria-haspopup="dialog" onClick={() => setEditing(true)} />
+          <IconAction label="Edit stock" icon={Pencil} active={editing} aria-haspopup="dialog" onClick={() => setEditing(true)} />
           <SidePanel open={editing} title="Edit stock" subtitle={item.name} onClose={() => setEditing(false)}>
             <CloseOnSave.Provider value={() => setEditing(false)}>
-              <StockQuantityForm outletSlug={outletSlug} subOutletId={subOutletId} item={item} />
+              <StockQuantityForm outletSlug={outletSlug} subOutletId={subOutletId} item={item} isOutletStore={isOutletStore} />
             </CloseOnSave.Provider>
           </SidePanel>
         </>
@@ -39,15 +40,20 @@ export function StockActions({ outletSlug, subOutletId, item, canEdit }: {
   );
 }
 
-function StockQuantityForm({ outletSlug, subOutletId, item }: { outletSlug: string; subOutletId: string; item: StockRow }) {
-  // Keep the quantity the editor initially displayed, even if a background refresh updates the row.
-  const [expectedQuantity] = useState(item.qtyOnHand);
+function StockQuantityForm({ outletSlug, subOutletId, item, isOutletStore }: { outletSlug: string; subOutletId: string; item: StockRow; isOutletStore: boolean }) {
+  // Keep the form consistent with the stock snapshot from when it opened.
+  const [{ expectedQuantity, initialStock }] = useState(() => ({
+    expectedQuantity: item.qtyOnHand,
+    initialStock: isOutletStore && item.kind === "RAW_MATERIAL" && !item.hasMovements && Number(item.qtyOnHand) === 0,
+  }));
   const { state, pending, onSubmit } = useFormAction(
     (_, data) => setStockQuantityAction(outletSlug, {
       subOutletId,
       itemId: item.id,
       quantity: data.get("quantity"),
       expectedQuantity,
+      totalCost: data.get("totalCost") ?? undefined,
+      reason: data.get("reason") ?? undefined,
     }),
     initialActionState,
   );
@@ -55,9 +61,20 @@ function StockQuantityForm({ outletSlug, subOutletId, item }: { outletSlug: stri
   return (
     <Form className="space-y-4" onSubmit={onSubmit}>
       <label className={labelClass}>
-        On hand ({item.baseUnit})
-        <Input name="quantity" type="number" required min="0" max="99999999999.999" step="0.001" defaultValue={expectedQuantity} />
+        {initialStock ? "Quantity" : "On hand"} ({item.baseUnit})
+        <Input name="quantity" type="number" required min={initialStock ? "0.001" : "0"} max="99999999999.999" step="0.001" defaultValue={initialStock ? undefined : expectedQuantity} />
       </label>
+      {initialStock ? (
+        <label className={labelClass}>
+          Total cost (₹)
+          <Input name="totalCost" type="number" required min="0" max="99999999999.99" step="0.01" />
+        </label>
+      ) : (
+        <label className={labelClass}>
+          Reason
+          <Input name="reason" required maxLength={500} pattern={String.raw`.*\S.*`} />
+        </label>
+      )}
       <Status state={state} />
       <Button type="submit" disabled={pending}>{pending && <Loader2 className="animate-spin" />}Save stock</Button>
     </Form>

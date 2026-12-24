@@ -5,6 +5,7 @@ export type Permission =
   | "suboutlet:manage"
   | "staff:manage"
   | "item:write"
+  | "inventory:catalog:write"
   | "supplier:write"
   | "purchase:post"
   | "purchase:read"
@@ -35,7 +36,7 @@ export type Permission =
   | "sale:approve"
   | "audit:read";
 
-const all: Permission[] = ["outlet:manage", "suboutlet:manage", "staff:manage", "item:write", "supplier:write", "supplier:read", "purchase:post", "purchase:read", "salary:manage", "salary:set", "salary:approve", "salary:self", "transfer:send", "transfer:accept", "wastage:write", "wastage:request", "approval:approve", "count:submit", "closing:submit", "closing:unlock", "stock:read", "stock:cost", "reports:read", "audit:read", "sale:write", "sale:read", "sale:approve"];
+const all: Permission[] = ["outlet:manage", "suboutlet:manage", "staff:manage", "item:write", "inventory:catalog:write", "supplier:write", "supplier:read", "purchase:post", "purchase:read", "salary:manage", "salary:set", "salary:approve", "salary:self", "transfer:send", "transfer:accept", "wastage:write", "wastage:request", "approval:approve", "count:submit", "closing:submit", "closing:unlock", "stock:read", "stock:cost", "reports:read", "audit:read", "sale:write", "sale:read", "sale:approve"];
 
 const permissions: Record<AppRole, ReadonlySet<Permission>> = {
   PLATFORM_ADMIN: new Set(all),
@@ -43,9 +44,9 @@ const permissions: Record<AppRole, ReadonlySet<Permission>> = {
   /** Only the accountant approves salary changes and sale edits, so owners propose rather than approve them. */
   // Owners aren't on the payroll, so they have no personal salary page (salary:self).
   OWNER: new Set<Permission>([...all.filter((p) => p !== "outlet:manage" && p !== "salary:approve" && p !== "sale:approve" && p !== "salary:self"), "purchase:edit"]),
-  MANAGER: new Set(["item:write", "supplier:write", "purchase:post", "transfer:send", "transfer:accept", "wastage:write", "count:submit", "closing:submit", "stock:read", "stock:cost", "reports:read", "sale:write", "sale:read", "salary:self"]),
-  /** Stock, outlet purchases, transfers, wastage and daily closing. Large write-offs still wait for an owner's approval. */
-  INVENTORY_MANAGER: new Set(["stock:read", "stock:cost", "purchase:post", "transfer:send", "transfer:accept", "wastage:write", "closing:submit", "count:submit", "salary:self"]),
+  MANAGER: new Set(["item:write", "inventory:catalog:write", "supplier:write", "purchase:post", "transfer:send", "transfer:accept", "wastage:write", "count:submit", "closing:submit", "stock:read", "stock:cost", "reports:read", "sale:write", "sale:read", "salary:self"]),
+  /** Inventory catalog, stock, outlet purchases, transfers, wastage and daily closing. Large write-offs still wait for an owner's approval. */
+  INVENTORY_MANAGER: new Set(["inventory:catalog:write", "stock:read", "stock:cost", "purchase:post", "transfer:send", "transfer:accept", "wastage:write", "closing:submit", "count:submit", "salary:self"]),
   /** Views purchases and vendors (read only) and handles staff salaries; no access to stock, transfers or reports. */
   ACCOUNTANT: new Set(["purchase:read", "supplier:read", "salary:manage", "salary:approve", "sale:read", "sale:approve"]),
   /** Billers, waiters and staff see the stock quantities of their own sub-outlet only: no prices or values. */
@@ -59,6 +60,10 @@ export const SUB_OUTLET_ROLES = ["BILLER", "WAITER", "STAFF"] as const;
 
 export function isSubOutletRole(role: string): role is (typeof SUB_OUTLET_ROLES)[number] {
   return (SUB_OUTLET_ROLES as readonly string[]).includes(role);
+}
+
+export function inventoryItemWritePermission(kind: "RAW_MATERIAL" | "PRODUCT"): Permission {
+  return kind === "PRODUCT" ? "item:write" : "inventory:catalog:write";
 }
 
 export function can(role: AppRole, permission: Permission) {

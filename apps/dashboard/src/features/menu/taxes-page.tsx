@@ -51,29 +51,33 @@ function Taxes({ outletSlug, taxes, canWrite }: MenuTaxesData & { outletSlug: st
   return <div className="space-y-5">
     <PageHeader title="Taxes" description="Manage the rates available on menu items." />
     {canWrite && <TaxForm key={editing?.id ?? "new"} outletSlug={outletSlug} editing={editing} onClose={() => setEditing(undefined)} />}
-    <DataTable className="mx-0" tableClassName="min-w-0">
-      <thead><tr><Th>Tax name</Th><Th>Percentage</Th>{canWrite && <Th className="text-right">Actions</Th>}</tr></thead>
-      <tbody>
-        {taxes.length ? taxes.map((tax) => <tr key={tax.id}>
-          <Td>{tax.name}</Td><Td>{Number(tax.percent)}%</Td>
-          {canWrite && <Td className="text-right">
-            <div className="flex items-start justify-end gap-1">
-              <IconAction label={`Edit ${tax.name}`} icon={Pencil} onClick={() => setEditing(tax)} />
-              <DeleteButton label={`Delete ${tax.name}`} confirmTitle={`Delete ${tax.name}?`}
-                confirmText="A tax can only be deleted after it has been removed from all menu items."
-                action={async () => {
-                  try {
-                    const result = await changeMenuTaxAction(outletSlug, { kind: "delete", id: tax.id });
-                    if (result.ok && editing?.id === tax.id) setEditing(undefined);
-                    return result;
-                  } catch (error) {
-                    return { ...initialActionState, message: error instanceof Error ? error.message : "Could not delete the tax." };
-                  }
-                }} />
-            </div>
-          </Td>}
-        </tr>) : <tr><Td colSpan={canWrite ? 3 : 2}>No taxes added yet.</Td></tr>}
-      </tbody>
-    </DataTable>
+    <Card>
+      <CardContent className="p-5">
+        <DataTable>
+          <thead><tr><Th>Tax name</Th><Th className="text-right">Percentage</Th>{canWrite && <Th className="text-right">Actions</Th>}</tr></thead>
+          <tbody>
+            {taxes.length ? taxes.map((tax) => <tr key={tax.id}>
+              <Td className="font-medium">{tax.name}</Td><Td className="text-right tabular-nums">{Number(tax.percent)}%</Td>
+              {canWrite && <Td className="text-right">
+                <div className="flex items-start justify-end gap-1">
+                  <IconAction label={`Edit ${tax.name}`} icon={Pencil} onClick={() => setEditing(tax)} />
+                  <DeleteButton label={`Delete ${tax.name}`} confirmTitle={`Delete ${tax.name}?`}
+                    confirmText="A tax can only be deleted after it has been removed from all menu items."
+                    action={async () => {
+                      try {
+                        const result = await changeMenuTaxAction(outletSlug, { kind: "delete", id: tax.id });
+                        if (result.ok && editing?.id === tax.id) setEditing(undefined);
+                        return result;
+                      } catch (error) {
+                        return { ...initialActionState, message: error instanceof Error ? error.message : "Could not delete the tax." };
+                      }
+                    }} />
+                </div>
+              </Td>}
+            </tr>) : <tr><Td colSpan={canWrite ? 3 : 2} className="py-10 text-center text-muted-foreground">No taxes added yet.</Td></tr>}
+          </tbody>
+        </DataTable>
+      </CardContent>
+    </Card>
   </div>;
 }

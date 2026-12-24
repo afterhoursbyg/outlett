@@ -163,7 +163,7 @@ function NameTh({ sort, onSort }: { sort: MenuSort; onSort: (s: MenuSort) => voi
   const Icon = sort === "manual" ? ChevronsUpDown : sort === "asc" ? ArrowUp : ArrowDown;
   return (
     <th scope="col" aria-sort={sort === "manual" ? "none" : sort === "asc" ? "ascending" : "descending"} className={th}>
-      <button type="button" title={sort === "manual" ? "Sort A to Z" : sort === "asc" ? "Sort Z to A" : "Back to your own order"} onClick={() => onSort(sort === "manual" ? "asc" : sort === "asc" ? "desc" : "manual")} className={cn("inline-flex items-center gap-1 rounded hover:text-foreground", sort !== "manual" && "text-foreground")}>
+      <button type="button" title={sort === "manual" ? "Sort A to Z" : sort === "asc" ? "Sort Z to A" : "Back to your own order"} onClick={() => onSort(sort === "manual" ? "asc" : sort === "asc" ? "desc" : "manual")} className={cn("inline-flex items-center gap-1 rounded text-xs uppercase hover:text-foreground", sort !== "manual" && "text-foreground")}>
         Name
         <Icon className="size-3.5" />
       </button>
@@ -499,7 +499,7 @@ export function MenuItemsView({ outletSlug, rows, categories, variants, taxes, c
             <Input value={q} onChange={(e) => reset(setQ)(e.target.value)} placeholder="Search name or short code" className="h-9 w-64 pl-9" />
           </div>
           <FormSelect aria-label="Status" value={status} onChange={(e) => reset(setStatus)(e.target.value as StatusFilter)} className={toolbarSelect}>
-            <option value="all">All items</option>
+            <option value="all">All Items</option>
             <option value="on">Active</option>
             <option value="off">Inactive</option>
           </FormSelect>

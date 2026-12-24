@@ -13,7 +13,7 @@ export default function CategoriesPage() {
 
 function View({ payload }: { payload: CategoriesData }) {
   const { ctx, access, outletSlug, categories } = payload;
-  const canWrite = !ctx.isPlatformAdmin && can(access.role, "item:write");
+  const canWrite = !ctx.isPlatformAdmin && can(access.role, "inventory:catalog:write");
 
   return (
     <>

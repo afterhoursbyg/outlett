@@ -2,11 +2,11 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 
 import { auditLog, categories, items, stockBalances, subOutlets, units } from "@outlett/database/schema";
 import { withOutlet, type Tx } from "@outlett/database/with-outlet";
-import { todayIST } from "@core/lib/format";
 import { authorize, authorizeReadAny, ServiceError, type RequestContext } from "@outlett/auth/context";
+import { can, inventoryItemWritePermission } from "@outlett/auth/permissions";
 import type { ItemInput, ItemUpdateInput } from "@outlett/validators/inventory";
 
-import { ensureBalanceInTx, postMovementInTx } from "./stock";
+import { ensureBalanceInTx } from "./stock";
 
 export type ItemRow = {
   id: string;
@@ -89,7 +89,7 @@ async function assertCatalogRefs(tx: Tx, outletId: string, categoryId: string, b
   if (!unit) throw new ServiceError("Choose a base unit from the list.");
 }
 
-/** The outlet's Outlet Store: where purchases and opening stock land and issues start. */
+/** The outlet's Outlet Store: where purchases land and issues start. */
 export async function outletStoreId(tx: Tx, outletId: string) {
   const [row] = await tx.select({ id: subOutlets.id }).from(subOutlets).where(and(eq(subOutlets.outletId, outletId), eq(subOutlets.outletStock, true))).limit(1);
   if (!row) throw new ServiceError("This outlet has no Outlet Store.");
@@ -114,10 +114,7 @@ export async function nextItemCode(tx: Tx, outletId: string, kind: "RAW_MATERIAL
 }
 
 export async function createItem(ctx: RequestContext, input: ItemInput) {
-  authorize(ctx, "item:write");
-  if (input.openingQty && Number(input.openingQty) > 0 && !input.openingCost) {
-    throw new ServiceError("Enter a unit cost for the opening stock.");
-  }
+  authorize(ctx, inventoryItemWritePermission(input.kind));
   return withOutlet(ctx, async (tx) => {
     const isProduct = input.kind === "PRODUCT";
     if (isProduct) await assertProductStockOn(tx, ctx.subOutletId);
@@ -145,32 +142,17 @@ export async function createItem(ctx: RequestContext, input: ItemInput) {
     // sub-outlet's Stock tab straight away, even before any stock is entered.
     if (isProduct) await ensureBalanceInTx(tx, ctx.outletId, ctx.subOutletId, item.id);
 
-    // The item is available in every sub-outlet. A raw material's opening stock
-    // lands in Outlet Store, which then issues it on. Outlet Store holds no
-    // products, so a product's opening stock stays in the sub-outlet creating it.
-    if (input.openingQty && Number(input.openingQty) > 0) {
-      await postMovementInTx(tx, ctx, {
-        itemId: item.id,
-        subOutletId: isProduct ? ctx.subOutletId : await outletStoreId(tx, ctx.outletId),
-        type: "OPENING",
-        qtyBase: input.openingQty,
-        unitCost: input.openingCost,
-        occurredOn: todayIST(),
-        sourceType: "item_opening",
-        sourceId: item.id,
-        idempotencyKey: `opening:${item.id}`,
-      });
-    }
     return { itemId: item.id, code };
   });
 }
 
 /** Edits the item master. The code never changes; the base unit cannot change once any stock movement exists. */
 export async function updateItem(ctx: RequestContext, itemId: string, input: ItemUpdateInput) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
     const [before] = await tx.select().from(items).where(and(eq(items.id, itemId), eq(items.outletId, ctx.outletId), isNull(items.deletedAt))).limit(1);
     if (!before) throw new ServiceError("Raw material not found.");
+    if (before.kind === "PRODUCT") authorize(ctx, inventoryItemWritePermission(before.kind));
     const isProduct = before.kind === "PRODUCT";
     const categoryId = isProduct ? before.categoryId : input.categoryId;
     if (!categoryId) throw new ServiceError("Choose a category.");
@@ -198,9 +180,13 @@ export async function updateItem(ctx: RequestContext, itemId: string, input: Ite
 }
 
 export async function setItemActive(ctx: RequestContext, itemId: string, active: boolean) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
-    const updated = await tx.update(items).set({ active }).where(and(eq(items.id, itemId), eq(items.outletId, ctx.outletId))).returning({ id: items.id });
+    const updated = await tx.update(items).set({ active }).where(and(
+      eq(items.id, itemId),
+      eq(items.outletId, ctx.outletId),
+      can(ctx.role, inventoryItemWritePermission("PRODUCT")) ? undefined : eq(items.kind, "RAW_MATERIAL"),
+    )).returning({ id: items.id });
     if (!updated[0]) throw new ServiceError("Raw material not found.");
     await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: active ? "item.activated" : "item.deactivated", entityType: "item", entityId: itemId, before: { active: !active }, after: { active }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
   });
@@ -213,10 +199,10 @@ export async function setItemActive(ctx: RequestContext, itemId: string, active:
  * and closings still add up.
  */
 export async function deleteItem(ctx: RequestContext, itemId: string) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
-    const res = await tx.execute<{ name: string; active: boolean; used: number; on_hand: string; in_transit: number }>(sql`
-      select i.name, i.active,
+    const res = await tx.execute<{ name: string; kind: ItemRow["kind"]; active: boolean; used: number; on_hand: string; in_transit: number }>(sql`
+      select i.name, i.kind, i.active,
         ((select count(*) from stock_movements where item_id = i.id)
          + (select count(*) from purchase_lines where item_id = i.id)
          + (select count(*) from wastage_entries where item_id = i.id)
@@ -228,6 +214,7 @@ export async function deleteItem(ctx: RequestContext, itemId: string) {
       from items i where i.id = ${itemId} and i.outlet_id = ${ctx.outletId} and i.deleted_at is null for update`);
     const row = res.rows[0];
     if (!row) throw new ServiceError("Raw material not found.");
+    if (row.kind === "PRODUCT") authorize(ctx, inventoryItemWritePermission(row.kind));
 
     if (row.used === 0) {
       await tx.execute(sql`delete from stock_balances where item_id = ${itemId}`);

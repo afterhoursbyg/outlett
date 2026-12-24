@@ -8,6 +8,7 @@ export type MenuItemRow = {
   price: string | null;
   /** Percent added on top of the price when billed. */
   taxId?: string | null;
+  taxIds: string[];
   taxPercent: string;
   shortCode: string | null;
   categoryId: string;

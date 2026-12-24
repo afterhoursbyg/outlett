@@ -46,7 +46,7 @@ async function assertSymbolFree(tx: Tx, outletId: string, symbol: string, except
 }
 
 export async function createUnit(ctx: RequestContext, input: UnitInput) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
     await assertSymbolFree(tx, ctx.outletId, input.symbol);
     const [row] = await tx.insert(units).values({ outletId: ctx.outletId, name: input.name, symbol: input.symbol, createdBy: ctx.userId }).returning({ id: units.id });
@@ -56,7 +56,7 @@ export async function createUnit(ctx: RequestContext, input: UnitInput) {
 }
 
 export async function updateUnit(ctx: RequestContext, unitId: string, input: UnitInput) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
     const [before] = await tx.select({ name: units.name, symbol: units.symbol }).from(units).where(and(eq(units.id, unitId), eq(units.outletId, ctx.outletId))).limit(1);
     if (!before) throw new ServiceError("Unit not found.");
@@ -68,7 +68,7 @@ export async function updateUnit(ctx: RequestContext, unitId: string, input: Uni
 
 /** Blocked while any item uses the unit as its base unit or any posted purchase line recorded it. */
 export async function deleteUnit(ctx: RequestContext, unitId: string) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
     const usage = await tx.execute<{ symbol: string; items: number; docs: number }>(sql`
       select u.symbol,
@@ -114,7 +114,7 @@ async function assertCategoryNameFree(tx: Tx, outletId: string, name: string, ex
 }
 
 export async function createCategory(ctx: RequestContext, input: CategoryInput) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
     await assertCategoryNameFree(tx, ctx.outletId, input.name);
     const [row] = await tx.insert(categories).values({ outletId: ctx.outletId, name: input.name, createdBy: ctx.userId }).returning({ id: categories.id });
@@ -124,7 +124,7 @@ export async function createCategory(ctx: RequestContext, input: CategoryInput) 
 }
 
 export async function renameCategory(ctx: RequestContext, categoryId: string, input: CategoryInput) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
     const [before] = await tx.select({ name: categories.name }).from(categories).where(and(eq(categories.id, categoryId), eq(categories.outletId, ctx.outletId))).limit(1);
     if (!before) throw new ServiceError("Category not found.");
@@ -136,7 +136,7 @@ export async function renameCategory(ctx: RequestContext, categoryId: string, in
 
 /** Blocked while any item (active or not) is in the category. */
 export async function deleteCategory(ctx: RequestContext, categoryId: string) {
-  authorize(ctx, "item:write");
+  authorize(ctx, "inventory:catalog:write");
   return withOutlet(ctx, async (tx) => {
     const res = await tx.execute<{ name: string; items: number }>(sql`
       select c.name, (select count(*)::int from items i where i.category_id = c.id) as items

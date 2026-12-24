@@ -31,7 +31,7 @@ import { useEffect, useState, useTransition } from "react";
 
 import { selectSubOutletAction } from "@/features/inventory/api";
 
-import { Button } from "@ui/button";
+import { Button, menuTriggerClass } from "@ui/button";
 import { DiningTableIcon } from "@ui/dining-table-icon";
 import { Tooltip } from "@ui/tooltip";
 import { ConfirmProvider } from "@ui/confirm-dialog";
@@ -141,6 +141,7 @@ function StockLocationSwitcher({
       )}
       <span className="sr-only">Stock location</span>
       <FormSelect
+        triggerAppearance="location"
         value={subOutletId}
         disabled={pending}
         onChange={(e) =>
@@ -587,7 +588,7 @@ export function AppShell({
               <Button
                 variant="ghost"
                 size="icon"
-                className="lg:hidden"
+                className={cn("lg:hidden", menuTriggerClass)}
                 onClick={() => setOpen(true)}
                 aria-expanded={open}
               >

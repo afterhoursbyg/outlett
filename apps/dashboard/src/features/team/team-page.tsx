@@ -51,7 +51,7 @@ function View({ payload }: { payload: TeamData }) {
         <Card>
           <CardContent className="p-5">
             <ListToolbar list={list} placeholder="Search name, username, email or role" chips={[
-              { key: "role", title: "Role", options: [{ value: "", label: "All roles" }, ...roles.map((r) => ({ value: r, label: roleLabel(r), count: members.filter((m) => m.role === r).length }))] },
+              { key: "role", title: "Role", options: [{ value: "", label: "All Roles" }, ...roles.map((r) => ({ value: r, label: roleLabel(r), count: members.filter((m) => m.role === r).length }))] },
             ]}>
               <FormSelect
                 aria-label="Filter by sub-outlet"
@@ -59,7 +59,7 @@ function View({ payload }: { payload: TeamData }) {
                 value={location ?? ""}
                 onChange={(event) => void navigate(hrefFor(list, { location: event.target.value }), { preventScrollReset: true })}
               >
-                <option value="">All sub-outlets</option>
+                <option value="">All Sub-Outlets</option>
                 {locations.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                 <option value="outlet-wide">Outlet-wide or unassigned</option>
               </FormSelect>

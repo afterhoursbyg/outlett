@@ -132,7 +132,7 @@ async function main() {
     for (const name of new Set(list.map((i) => i[2]))) if (!categoryIds.has(name)) categoryIds.set(name, (await createCategory(ctx, { name })).id);
     const map = new Map<string, { id: string; cost: string }>();
     for (const [key, name, category, unit, alert, cost] of list) {
-      const { itemId } = await createItem(ctx, { kind: category === "Finished sweets" ? "PRODUCT" : "RAW_MATERIAL", name, categoryId: categoryIds.get(category)!, baseUnitId: unitIds.get(unit)!, lowStockAlert: alert, parLevel: String(Number(alert) * 3), openingQty: undefined, openingCost: undefined });
+      const { itemId } = await createItem(ctx, { kind: category === "Finished sweets" ? "PRODUCT" : "RAW_MATERIAL", name, categoryId: categoryIds.get(category)!, baseUnitId: unitIds.get(unit)!, lowStockAlert: alert, parLevel: String(Number(alert) * 3) });
       map.set(key, { id: itemId, cost });
     }
     return map;

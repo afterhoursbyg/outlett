@@ -95,11 +95,11 @@ function OrdersView({ data }: { data: Extract<DashboardOrdersData, { view: "main
             </Form>
             <div className="flex flex-wrap items-end gap-3">
               <label className={labelClass}>Order type<FormSelect value={type} className={selectClass} onChange={(event) => { setType(event.target.value); setPage(1); }}>
-                <option value="">All order types</option>
+                <option value="">All Order Types</option>
                 {Object.entries(orderTypes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
               </FormSelect></label>
               <label className={labelClass}>Status<FormSelect value={status} className={selectClass} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-                <option value="">All statuses</option>
+                <option value="">All Statuses</option>
                 {Object.entries(statuses).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}
               </FormSelect></label>
               <label className={labelClass}>Order number<Input className="mt-1.5 w-36" type="search" inputMode="numeric" value={orderNo} placeholder="Search orders" onChange={(event) => { setOrderNo(event.target.value); setPage(1); }} /></label>

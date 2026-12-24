@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, LogOut, Settings, UserRound } from "lucide-react";
 import Link from "@outlett/api-client/router";
 import { authClient } from "@outlett/auth/client";
-import { Button } from "@ui/button";
+import { Button, menuTriggerClass } from "@ui/button";
 import { Tooltip } from "@ui/tooltip";
 import { cn } from "@ui/utils";
 
@@ -31,7 +31,7 @@ export function AccountMenu({ userName, roleLabel, profileHref }: { userName: st
   return (
     <div ref={ref} className="relative">
       <Tooltip content="Settings" side="bottom">
-        <Button variant="ghost" size="icon" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}>
+        <Button variant="ghost" size="icon" className={menuTriggerClass} onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}>
           <Settings className={cn("transition-transform", ease, open && "rotate-45")} /><span className="sr-only">Settings</span>
         </Button>
       </Tooltip>

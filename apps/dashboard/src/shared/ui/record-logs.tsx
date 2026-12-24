@@ -47,7 +47,7 @@ function LogsBody({ outletSlug, kind, id }: { outletSlug: string; kind: RecordKi
           <span className={cn("absolute -left-[7px] top-1 size-3 rounded-full border-2 border-background", dot[log.tone])} />
           <p className="text-sm font-semibold">{log.title} by {log.actor}</p>
           <p className="text-xs text-muted-foreground">{formatDateTime(log.at)}</p>
-          {log.reason && <p className="mt-1 text-xs text-muted-foreground">Reason: {log.reason}</p>}
+          {log.reason && <p className="mt-1 break-words text-xs text-muted-foreground"><span className="font-medium text-foreground">Reason</span> {log.reason}</p>}
           {log.changes.length > 0 && (
             <dl className="mt-2 space-y-1.5 rounded-lg border bg-muted/30 p-3 text-sm">
               {log.changes.map((c, i) => (

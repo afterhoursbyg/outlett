@@ -280,7 +280,7 @@ async function main() {
     for (const [name, unit, alert, cost] of rows) {
       let id = idByName.get(name.toLowerCase());
       if (!id) {
-        id = (await createItem(ownerStore, { kind: "RAW_MATERIAL", name, categoryId: categoryIds.get(category.toLowerCase())!, baseUnitId: unitIds.get(unit)!, lowStockAlert: String(alert), parLevel: String(alert * 3), openingQty: undefined, openingCost: undefined })).itemId;
+        id = (await createItem(ownerStore, { kind: "RAW_MATERIAL", name, categoryId: categoryIds.get(category.toLowerCase())!, baseUnitId: unitIds.get(unit)!, lowStockAlert: String(alert), parLevel: String(alert * 3) })).itemId;
         created += 1;
       }
       all.push({ id, name, unit, alert, cost, category });

@@ -7,7 +7,7 @@ import { sql } from "drizzle-orm";
 
 import { withOutlet } from "@outlett/database/with-outlet";
 import { authorizeReadAny, type RequestContext } from "@outlett/auth/context";
-import { isSubOutletRole, roleLabel, type Permission } from "@outlett/auth/permissions";
+import { can, inventoryItemWritePermission, isSubOutletRole, roleLabel, type Permission } from "@outlett/auth/permissions";
 
 /**
  * Change history ("Logs") for one record, built from the audit log. Each entry
@@ -17,9 +17,9 @@ import { isSubOutletRole, roleLabel, type Permission } from "@outlett/auth/permi
 
 /** Where each kind lives in the audit log, and who may read its history (the same people who can edit it). */
 const kinds: Record<Exclude<RecordKind, "stock">, { entityType?: string; permissions: Permission[]; actions?: string[] }> = {
-  item: { entityType: "item", permissions: ["item:write"] },
-  category: { entityType: "category", permissions: ["item:write"] },
-  unit: { entityType: "unit", permissions: ["item:write"] },
+  item: { entityType: "item", permissions: ["inventory:catalog:write"] },
+  category: { entityType: "category", permissions: ["inventory:catalog:write"] },
+  unit: { entityType: "unit", permissions: ["inventory:catalog:write"] },
   supplier: { entityType: "supplier", permissions: ["supplier:write", "supplier:read"] },
   // Daily closings are operations, not edits to the sub-outlet itself.
   sub_outlet: { entityType: "sub_outlet", permissions: ["suboutlet:manage"], actions: ["sub_outlet.%", "menu.dine_in_qr_updated"] },
@@ -77,7 +77,7 @@ const actionTitles: Record<string, { title: string; tone: RecordLog["tone"] }> =
 };
 
 const fieldLabels: Record<string, string> = {
-  lines: "Items and quantities", taxPercent: "Tax (%)", entries: "Positions changed", area: "Area", status: "Status", lockedThrough: "Closed through", date: "Business day", items: "Items counted",
+  lines: "Items and quantities", taxIds: "Taxes", taxPercent: "Tax (%)", entries: "Positions changed", area: "Area", status: "Status", lockedThrough: "Closed through", date: "Business day", items: "Items counted",
   transferNo: "Transfer number", from: "From", to: "To", receiver: "Receiver", returned: "Quantity returned",
   reason: "Reason", returnStatus: "Return status", qty: "Quantity", occurredOn: "Business date", enabled: "Enabled",
   name: "Name", symbol: "Symbol", code: "Code", shortCode: "Short code", price: "Price", kind: "Type", categoryId: "Category", baseUnitId: "Base unit",
@@ -156,6 +156,10 @@ function diff(tone: RecordLog["tone"], before: Record<string, unknown> | null, a
 
 function recordScope(ctx: RequestContext, kind: RecordKind, id: string) {
   switch (kind) {
+    case "item":
+      return can(ctx.role, inventoryItemWritePermission("PRODUCT")) ? sql`` : sql`and exists (
+        select 1 from items i where i.id = a.entity_id and i.outlet_id = a.outlet_id and i.kind = 'RAW_MATERIAL'
+      )`;
     case "transfer":
       return sql`and exists (
         select 1 from transfers t join sub_outlets source on source.id = t.from_sub_outlet_id
@@ -207,7 +211,7 @@ export async function getRecordLogs(ctx: RequestContext, kind: RecordKind, id: s
       if (k === "lines") {
         for (const { itemId } of quantityLines(v)) if (uuid.test(itemId)) ids.add(itemId);
       }
-      if (!["categoryId", "baseUnitId", "subOutletId", "itemIds"].includes(k)) continue;
+      if (!["categoryId", "baseUnitId", "subOutletId", "itemIds", "taxIds"].includes(k)) continue;
       for (const x of Array.isArray(v) ? v : [v]) if (typeof x === "string" && uuid.test(x)) ids.add(x);
     }
     const names: Names = new Map();
@@ -218,7 +222,8 @@ export async function getRecordLogs(ctx: RequestContext, kind: RecordKind, id: s
         union all select id::text, symbol from units where id in (${list})
         union all select id::text, name from sub_outlets where id in (${list})
         union all select id::text, name from items where id in (${list})
-        union all select id::text, name from menu_categories where id in (${list})`);
+        union all select id::text, name from menu_categories where id in (${list})
+        union all select id::text, name from menu_taxes where id in (${list})`);
       for (const f of found.rows) names.set(f.id, f.label);
     }
 

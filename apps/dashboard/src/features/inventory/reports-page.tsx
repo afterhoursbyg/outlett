@@ -36,7 +36,7 @@ function View({ payload }: { payload: ReportsData }) {
             <label className="text-sm font-medium">To<Input type="date" name="to" defaultValue={to} className="mt-1.5" /></label>
             <label className="text-sm font-medium">Type
               <FormSelect name="type" defaultValue={type ?? ""} className="mt-1.5 h-9 rounded-lg border border-input bg-background px-3 text-sm">
-                <option value="">All movements</option>
+                <option value="">All Movements</option>
               {movementTypes.map((t) => <option key={t} value={t}>{humanize(t)}</option>)}
               </FormSelect>
             </label>

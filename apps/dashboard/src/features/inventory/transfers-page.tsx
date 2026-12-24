@@ -152,7 +152,7 @@ function View({ payload }: { payload: TransfersData }) {
           {historyPage.total === 0 && !filtered ? <EmptyState icon={ArrowLeftRight} title="No transfers yet" description="Issued stock will appear here with the destination, quantities, date, and issuer." /> : (
             <>
               <ListToolbar list={list} placeholder="Search number, item, person or note" chips={[
-                { key: "type", title: "Type", options: [{ value: "", label: "All types" }, { value: "KITCHEN", label: "Archived kitchen issues" }, { value: "SUB_OUTLET", label: "Sub-outlet issues and transfers" }] },
+                { key: "type", title: "Type", options: [{ value: "", label: "All Types" }, { value: "KITCHEN", label: "Archived kitchen issues" }, { value: "SUB_OUTLET", label: "Sub-outlet issues and transfers" }] },
                 { key: "status", title: "Status", options: [{ value: "", label: "Any status" }, { value: "ACCEPTED", label: "Accepted" }, { value: "REJECTED", label: "Rejected" }] },
               ]} sorts={[{ value: "date", label: "Date", dir: "desc" }, { value: "no", label: "Number", dir: "desc" }, { value: "value", label: "Value", dir: "desc" }]} />
               {historyPage.rows.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No transfers match. <Link className="underline" href="?">Clear filters</Link></p>}

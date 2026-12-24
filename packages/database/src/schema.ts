@@ -362,8 +362,9 @@ export const menuItems = pgTable("menu_items", {
   name: varchar("name", { length: 160 }).notNull(),
   /** Selling price; empty until someone sets it. */
   price: money("price"),
-  /** Tax added on top of the price when the item is billed, in percent; 0 = no tax. */
+  /** First assigned tax. Additional rates are linked through menuItemAdditionalTaxes. */
   taxId: uuid("tax_id"),
+  /** Combined rate applied to future orders. */
   taxPercent: numeric("tax_percent", { precision: 5, scale: 2 }).default("0").notNull(),
   categoryId: uuid("category_id").notNull().references(() => menuCategories.id, { onDelete: "restrict" }),
   /** Quick code for the counter, e.g. vsm; unique per sub-outlet when set. */
@@ -382,11 +383,32 @@ export const menuItems = pgTable("menu_items", {
     columns: [t.outletId, t.taxId],
     foreignColumns: [menuTaxes.outletId, menuTaxes.id],
   }),
+  unique("menu_items_outlet_id_id_unique").on(t.outletId, t.id),
   uniqueIndex("menu_items_sub_outlet_name_unique").on(t.subOutletId, sql`lower(${t.name})`),
   uniqueIndex("menu_items_sub_outlet_short_code_unique").on(t.subOutletId, sql`lower(${t.shortCode})`).where(sql`${t.shortCode} is not null`),
   index("menu_items_outlet_idx").on(t.outletId),
   check("menu_items_price_not_negative", sql`${t.price} is null or ${t.price} >= 0`),
 ]);
+
+export const menuItemAdditionalTaxes = pgTable("menu_item_additional_taxes", {
+  outletId: uuid("outlet_id").notNull(),
+  menuItemId: uuid("menu_item_id").notNull(),
+  taxId: uuid("tax_id").notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.menuItemId, t.taxId] }),
+  foreignKey({
+    name: "menu_item_additional_taxes_item_fk",
+    columns: [t.outletId, t.menuItemId],
+    foreignColumns: [menuItems.outletId, menuItems.id],
+  }).onDelete("cascade"),
+  foreignKey({
+    name: "menu_item_additional_taxes_tax_fk",
+    columns: [t.outletId, t.taxId],
+    foreignColumns: [menuTaxes.outletId, menuTaxes.id],
+  }),
+  index("menu_item_additional_taxes_outlet_tax_idx").on(t.outletId, t.taxId),
+]);
+
 
 /** What goes into one portion of a menu item: a catalog item and its quantity in that item's base unit. */
 export const recipeLines = pgTable("recipe_lines", {

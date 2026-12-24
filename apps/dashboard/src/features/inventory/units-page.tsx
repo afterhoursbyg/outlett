@@ -13,7 +13,7 @@ export default function UnitsPage() {
 
 function View({ payload }: { payload: UnitsData }) {
   const { ctx, access, outletSlug, units } = payload;
-  const canWrite = !ctx.isPlatformAdmin && can(access.role, "item:write");
+  const canWrite = !ctx.isPlatformAdmin && can(access.role, "inventory:catalog:write");
 
   return (
     <>

@@ -62,11 +62,11 @@ export const inventoryGroups: NavGroup[] = [
   {
     title: "Catalog",
     items: [
-      { label: "Raw materials", href: "/inventory/raw-materials", icon: Package, permissions: ["item:write"], description: "RM codes, base units, low stock alerts and par levels." },
+      { label: "Raw materials", href: "/inventory/raw-materials", icon: Package, permissions: ["inventory:catalog:write"], description: "RM codes, base units, low stock alerts and par levels." },
       { label: "Products", href: "/inventory/products", icon: PackageCheck, permissions: ["item:write"], requires: "productStock", description: "Finished goods with their own stock, codes and par levels." },
       { label: "Item recipes", href: "/inventory/recipes", icon: BookOpen, permissions: ["item:write"], requires: "subOutlet", description: "What goes into one portion of each menu item on the sub-outlet's menu." },
-      { label: "Categories", href: "/inventory/categories", icon: Tags, permissions: ["item:write"], description: "Group raw materials for reports and counts." },
-      { label: "Units", href: "/inventory/units", icon: Ruler, permissions: ["item:write"], description: "Base units such as kg, l and pc." },
+      { label: "Categories", href: "/inventory/categories", icon: Tags, permissions: ["inventory:catalog:write"], description: "Group raw materials for reports and counts." },
+      { label: "Units", href: "/inventory/units", icon: Ruler, permissions: ["inventory:catalog:write"], description: "Base units such as kg, l and pc." },
     ],
   },
 ];

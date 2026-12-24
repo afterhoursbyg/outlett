@@ -7,7 +7,7 @@ import { ApiError } from "@outlett/api-client";
 import { apiUrl } from "@outlett/api-client/origin";
 import { menuOptions, type DineInMenu, type DineInOption, type DineInOrderingStatus } from "@outlett/types/menu";
 import { formatINR } from "@core/lib/format";
-import { Button } from "@ui/button";
+import { Button, MenuChevron, menuTriggerClass } from "@ui/button";
 import { NotFoundPage } from "@ui/not-found";
 
 type CartLine = { menuItemId: string; variantId?: string; name: string; price: string; qty: number };
@@ -194,7 +194,7 @@ function GuestTableMenu({ tableId }: { tableId: string }) {
         {categoryMenu && <nav id="dine-in-categories" aria-label="Menu categories" className="max-h-[55vh] w-56 overflow-y-auto rounded-xl border bg-background p-2 shadow-lg">
           {categories.map((category, index) => <a key={category ?? ""} href={`#menu-category-${index}`} onClick={() => setCategoryMenu(false)} className="block rounded-md px-3 py-2 text-sm hover:bg-muted">{category ?? "Other items"}</a>)}
         </nav>}
-        <Button variant="default" size="sm" type="button" aria-expanded={categoryMenu} aria-controls={categoryMenu ? "dine-in-categories" : undefined} onClick={() => setCategoryMenu(!categoryMenu)}><List />Menu</Button>
+        <Button variant="default" size="sm" type="button" className={`${menuTriggerClass} hover:text-foreground`} aria-expanded={categoryMenu} aria-controls={categoryMenu ? "dine-in-categories" : undefined} onClick={() => setCategoryMenu(!categoryMenu)}><List />Menu<MenuChevron open={categoryMenu} /></Button>
       </div>}
     </main>
   );

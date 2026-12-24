@@ -6,7 +6,7 @@ import { listItems } from "../services/items";
 import { listMyPendingIssues } from "../services/transfers";
 import { searchRecord } from "../../../server/search";
 const stockSpec = {
-  sorts: ["name", "code", "category", "onHand", "alert", "avgCost", "value", "status"],
+  sorts: ["name", "code", "onHand", "avgCost", "value"],
   defaultSort: "name",
   filters: { status: ["LOW", "OUT", "OK", "INACTIVE"] },
 } as const satisfies ListSpec;

@@ -10,6 +10,7 @@ import { type MenuCategoryRow, type MenuDetails, type MenuItemRow, type MenuTax,
 import { formatINR } from "@core/lib/format";
 import { Button } from "@ui/button";
 import { Input } from "@ui/input";
+import { SearchDropdown } from "@ui/search-dropdown";
 import { SidePanel } from "@ui/side-panel";
 import { useFormAction } from "@ui/use-form-action";
 import { cn } from "@ui/utils";
@@ -85,7 +86,15 @@ function Editor({ outletSlug, item, areas, categories, options, taxes, onClose, 
   const [section, setSection] = useState<(typeof sections)[number]>("Info");
   const [expectedUpdate] = useState(item?.updatedAt ?? "");
   const [details, setDetails] = useState<MenuDetails>(item?.details ?? {});
-  const [taxSelection, setTaxSelection] = useState(item?.taxId ?? (Number(item?.taxPercent) > 0 ? "legacy" : ""));
+  const assignedTaxes = item?.taxIds ?? (item?.taxId ? [item.taxId] : []);
+  const hasLegacyTax = assignedTaxes.length === 0 && Number(item?.taxPercent) > 0;
+  const [taxSelection, setTaxSelection] = useState(hasLegacyTax ? ["legacy"] : assignedTaxes);
+  const keepLegacyTax = taxSelection.includes("legacy");
+  const taxOptions = [
+    ...(hasLegacyTax ? [{ value: "legacy", label: `Existing rate (${Number(item?.taxPercent)}%)` }] : []),
+    ...taxes.map((tax) => ({ value: tax.id, label: `${tax.name} (${Number(tax.percent)}%)` })),
+  ];
+  const selectedTaxLabels = taxOptions.filter(({ value }) => taxSelection.includes(value)).map(({ label }) => label);
   const [price, setPrice] = useState(item?.price ?? "");
   const [selection, setSelection] = useState("");
   const [attemptedSave, setAttemptedSave] = useState(false);
@@ -143,15 +152,18 @@ function Editor({ outletSlug, item, areas, categories, options, taxes, onClose, 
           <Input className="mt-1" name={hasAttachedVariants ? undefined : "price"} inputMode="decimal"
             value={displayedPrice} readOnly={hasAttachedVariants} onChange={(event) => setPrice(event.target.value)} />
         </label>
-        <label className={labelClass}>Tax
-          <FormSelect className={cn(selectClass, "mt-1")} value={taxSelection} onChange={(event) => setTaxSelection(event.target.value)}>
-            <option value="">No tax</option>
-            {item && !item.taxId && Number(item.taxPercent) > 0 && <option value="legacy">Existing rate ({Number(item.taxPercent)}%)</option>}
-            {taxes.map((tax) => <option key={tax.id} value={tax.id}>{tax.name} ({Number(tax.percent)}%)</option>)}
-          </FormSelect>
-          <FormInput type="hidden" name="taxId" value={taxSelection === "legacy" ? "" : taxSelection} />
-          <FormInput type="hidden" name="taxPercent" value={taxSelection === "legacy" ? item?.taxPercent ?? "0" : "0"} />
-        </label>
+        <div className={labelClass}>
+          Taxes
+          <SearchDropdown aria-label="Taxes" className={cn(selectClass, "mt-1 w-full")} multiple
+            groups={[{ options: taxOptions }]} selected={taxSelection}
+            summary={selectedTaxLabels.join(", ") || "No tax"}
+            onSelect={(value) => setTaxSelection((current) => value === "legacy"
+              ? current.includes("legacy") ? [] : ["legacy"]
+              : flip(current.filter((id) => id !== "legacy"), value))} />
+          <FormInput type="hidden" name="taxIds" value={JSON.stringify(keepLegacyTax ? [] : taxSelection)} />
+          <FormInput type="hidden" name="taxId" value={taxSelection.find((id) => id !== "legacy") ?? ""} />
+          <FormInput type="hidden" name="taxPercent" value={keepLegacyTax ? item?.taxPercent ?? "0" : "0"} />
+        </div>
         <label className={labelClass}>Short code<Input className="mt-1" name="shortCode" maxLength={20} defaultValue={item?.shortCode ?? ""} /></label>
         {!creating && <label className={labelClass}>
           Dine-in QR display name

@@ -1,10 +1,11 @@
 "use client";
 
 import { FormSelect } from "@ui/form-field";
-import { ArrowUpDown, ChevronDown, ListFilter, Search, X } from "lucide-react";
+import { ArrowUpDown, ListFilter, Search, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "@outlett/api-client/router";
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { MenuChevron, menuTriggerClass } from "@ui/button";
 import { Input } from "@ui/input";
 import { PAGE_SIZES } from "@core/lib/list-params";
 import { cn } from "@ui/utils";
@@ -102,20 +103,21 @@ export function ToolbarMenu({ label, icon, badge, active = false, align = "left"
         aria-haspopup="true"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium shadow-xs transition-colors",
-          active || badge ? "border-primary/40 bg-secondary text-secondary-foreground" : "bg-background hover:bg-muted",
+          "inline-flex items-center gap-2 rounded-lg border px-3 shadow-xs",
+          menuTriggerClass,
+          active || badge ? "border-primary/40 bg-secondary text-secondary-foreground hover:bg-secondary" : "bg-background",
         )}
       >
         <Icon className="size-4" />
         {label}
         {!!badge && <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-4 text-primary-foreground">{badge}</span>}
-        <ChevronDown className={cn("size-3.5 text-muted-foreground transition-transform", open && "rotate-180")} />
+        <MenuChevron open={open} />
       </button>
       {open && (
         <div
           // Choosing an option (a link) applies it and closes the panel.
           onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }}
-          className={cn("absolute top-full z-40 mt-1.5 w-72 max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg", align === "right" ? "right-0" : "left-0")}
+          className={cn("absolute top-full z-40 mt-1.5 max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg", icon === "filter" ? "w-64" : "w-72", align === "right" ? "right-0" : "left-0")}
         >
           {children}
         </div>

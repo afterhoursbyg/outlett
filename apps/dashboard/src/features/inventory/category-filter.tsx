@@ -20,7 +20,7 @@ export function CategoryFilter({ value, options }: { list?: unknown; value: stri
       }}
       className="h-8 rounded-md border bg-background px-2 text-sm text-foreground"
     >
-      <option value="">All categories</option>
+      <option value="">All Categories</option>
       {options.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.count})</option>)}
     </FormSelect>
   );

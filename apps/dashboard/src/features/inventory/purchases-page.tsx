@@ -35,7 +35,7 @@ function View({ payload }: { payload: PurchasesData }) {
     <FormPanel title="Record purchase" description={itemOptions.length > 0 ? "Enter the quantity and total price paid for each item." : "The Outlet Store catalog is empty. Add an item before recording the first purchase."} buttonLabel="Record purchase">
       {itemOptions.length > 0 ? (
         <PurchaseForm outletSlug={outletSlug} today={today} items={itemOptions} destinations={can(access.role, "transfer:send") ? subOutlets.filter((s) => !s.outletStock).map((s) => ({ id: s.id, name: s.name })) : []} receivers={receivers} />
-      ) : can(access.role, "item:write") ? (
+      ) : can(access.role, "inventory:catalog:write") ? (
         <Form onSubmit={async () => {
           const result = await selectSubOutletAction(outletSlug, outletStock.id);
           if (result.ok) window.location.assign(`/outlet/${outletSlug}/inventory/raw-materials`);
@@ -69,7 +69,7 @@ function View({ payload }: { payload: PurchasesData }) {
         <CardContent className="p-5">
           {page.total === 0 && !filtered ? <EmptyState icon={ShoppingCart} title="No purchases yet" description="Posted purchases will appear here." /> : (
             <>
-              <ListToolbar list={list} placeholder="Search item, person or date" chips={[{ key: "period", options: [{ value: "", label: "All time" }, { value: "month", label: "This month" }, { value: "last-month", label: "Last month" }, { value: "90d", label: "Last 90 days" }] }]} />
+              <ListToolbar list={list} placeholder="Search item, person or date" chips={[{ key: "period", options: [{ value: "", label: "All Time" }, { value: "month", label: "This month" }, { value: "last-month", label: "Last month" }, { value: "90d", label: "Last 90 days" }] }]} />
               <DataTable>
                 <thead><tr><SortTh list={list} column="date">Date</SortTh><Th>Created by</Th><SortTh list={list} column="items" className="text-right">Items</SortTh><SortTh list={list} column="total" className="text-right">Total</SortTh><Th className="text-right">Actions</Th></tr></thead>
                 <tbody>

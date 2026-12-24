@@ -4,7 +4,7 @@ import { FormSelect } from "@ui/form-field";
 import { Form } from "@ui/form";
 import { LoadingRows } from "@ui/skeleton";
 
-import { Ban, Bike, ChevronDown, ChevronLeft, ChevronUp, Eye, History, LayoutGrid, Loader2, Printer, Search, SquarePen, type LucideIcon } from "lucide-react";
+import { Ban, Bike, ChevronLeft, Eye, History, LayoutGrid, Loader2, Printer, Search, SquarePen, type LucideIcon } from "lucide-react";
 import { DiningTableIcon } from "@ui/dining-table-icon";
 import { PaperBag } from "lucide-react";
 import Link from "@outlett/api-client/router";
@@ -19,7 +19,7 @@ import { useOrderSearch } from "./queries";
 import { formatDateTime, todayIST } from "@core/lib/format";
 import { PAGE_SIZES } from "@core/lib/list-params";
 import type { OrderLog, OrderRow, OrderType } from "@outlett/types/billing";
-import { Button } from "@ui/button";
+import { Button, MenuChevron, menuTriggerClass } from "@ui/button";
 import { DataTable, Td, Th } from "@ui/data-table";
 import { Input } from "@ui/input";
 import { PaginationBar } from "@ui/pagination";
@@ -102,8 +102,8 @@ export function BillsScreen() {
 
       <div className="min-w-0 flex-1 space-y-2 p-3 sm:p-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button variant="outline" onClick={() => setSearchOpen(!searchOpen)} aria-expanded={searchOpen}>
-            <Search />Search{searchOpen ? <ChevronUp /> : <ChevronDown />}
+          <Button variant="outline" className={menuTriggerClass} onClick={() => setSearchOpen(!searchOpen)} aria-expanded={searchOpen}>
+            <Search />Search<MenuChevron open={searchOpen} />
           </Button>
           <label className="ml-auto flex items-center gap-2 text-sm">
             Sort By

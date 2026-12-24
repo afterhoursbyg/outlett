@@ -6,13 +6,14 @@ import { DataTable, EmptyState, PageHeader, StatCard, Td, Th } from "@/shared/ui
 import { Badge } from "@ui/badge";
 import { Button } from "@ui/button";
 import { RecordLogsButton } from "@/shared/ui/record-logs";
+import { CategoryFilter } from "./category-filter";
 import { StockActions } from "./stock-actions";
 import { IssueResponse } from "@/features/inventory/transfers";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ui/card";
 import { formatDateTime, formatINR, formatQty } from "@core/lib/format";
 import { matchesSearch, paginate, sortRows, type ListSpec } from "@core/lib/list-params";
 import { cn } from "@ui/utils";
-import { can } from "@outlett/auth/permissions";
+import { can, inventoryItemWritePermission } from "@outlett/auth/permissions";
 
 import { useParams } from "react-router";
 import { DashboardData } from "@/shared/api/dashboard-data";
@@ -25,7 +26,7 @@ const statusBadge = {
 };
 
 const stockSpec = {
-  sorts: ["name", "code", "category", "onHand", "alert", "avgCost", "value", "status"],
+  sorts: ["name", "code", "onHand", "avgCost", "value"],
   defaultSort: "name",
   filters: { status: ["LOW", "OUT", "OK", "INACTIVE"] },
 } as const satisfies ListSpec;
@@ -43,28 +44,39 @@ function View({ payload }: { payload: StockData }) {
   const all = everything.filter((i) => i.kind === kind);
   const noun = kind === "PRODUCT" ? "product" : "raw material";
   const isProduct = kind === "PRODUCT";
+  const canManageItems = can(ctx.role, inventoryItemWritePermission(kind));
   const canEdit = !ctx.isPlatformAdmin && can(ctx.role, "approval:approve");
 
-  const statusRank = { OUT: 0, LOW: 1, OK: 2 } as const;
-  const filteredRows = all.filter((i) => (status === "ALL" || (status === "INACTIVE" ? !i.active : i.active && i.status === status)) && matchesSearch(q, i.name, i.code, i.category));
-  const sorted = sortRows(filteredRows, { name: (i) => i.name, code: (i) => i.code, category: (i) => i.category, onHand: (i) => Number(i.qtyOnHand), alert: (i) => Number(i.lowStockAlert), avgCost: (i) => Number(i.avgCost), value: (i) => Number(i.value), status: (i) => (i.active ? statusRank[i.status] : 3) }, state.sort, state.dir);
+  const categoryCounts = new Map<string, { id: string; name: string; count: number }>();
+  for (const item of all) {
+    const entry = categoryCounts.get(item.categoryId);
+    if (entry) entry.count += 1;
+    else categoryCounts.set(item.categoryId, { id: item.categoryId, name: item.category, count: 1 });
+  }
+  const categories = [...categoryCounts.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const category = !isProduct && typeof sp.category === "string" && categoryCounts.has(sp.category) ? sp.category : "";
+  const byCategory = category ? all.filter((item) => item.categoryId === category) : all;
+  const filteredRows = byCategory.filter((i) => (status === "ALL" || (status === "INACTIVE" ? !i.active : i.active && i.status === status)) && matchesSearch(q, i.name, i.code, i.category));
+  const sorted = sortRows(filteredRows, { name: (i) => i.name, code: (i) => i.code, onHand: (i) => Number(i.qtyOnHand), avgCost: (i) => Number(i.avgCost), value: (i) => Number(i.value) }, state.sort, state.dir);
   const page = paginate(sorted, state.page, state.size);
   const rows = page.rows;
-  const list: ListCtx = { state, spec: stockSpec, extra: { kind } };
+  const list: ListCtx = { state, spec: stockSpec, extra: { kind, ...(category ? { category } : {}) } };
   const active = all.filter((i) => i.active);
   const value = active.reduce((sum, i) => sum + Number(i.value), 0);
-  const categories = [...new Set(all.map((i) => i.category))].sort();
+  const outCount = active.filter((item) => item.status === "OUT").length;
+  const lowCount = active.filter((item) => item.status === "LOW").length;
+  const categoryActive = byCategory.filter((item) => item.active);
   const filters = [
-    { key: "ALL", label: "All", count: all.length },
-    { key: "LOW", label: "Low", count: active.filter((i) => i.status === "LOW").length },
-    { key: "OUT", label: "Out of stock", count: active.filter((i) => i.status === "OUT").length },
-    { key: "OK", label: "In stock", count: active.filter((i) => i.status === "OK").length },
-    { key: "INACTIVE", label: "Inactive", count: all.length - active.length },
+    { key: "ALL", label: "All", count: byCategory.length },
+    { key: "LOW", label: "Low", count: categoryActive.filter((i) => i.status === "LOW").length },
+    { key: "OUT", label: "Out of stock", count: categoryActive.filter((i) => i.status === "OUT").length },
+    { key: "OK", label: "In stock", count: categoryActive.filter((i) => i.status === "OK").length },
+    { key: "INACTIVE", label: "Inactive", count: byCategory.length - categoryActive.length },
   ];
 
   return (
     <>
-      <PageHeader title="Stock" description={showCost ? `${subOutlet.name}: live on-hand quantity and value of ${noun}s, in their base unit at weighted average cost.` : `${subOutlet.name}: on-hand quantity of ${noun}s issued here, in their base unit.`} actions={can(ctx.role, "item:write") ? <Button asChild variant="outline"><Link href={`/outlet/${outletSlug}/inventory/${kind === "PRODUCT" ? "products" : "raw-materials"}`}>Manage {noun}s</Link></Button> : undefined} />
+      <PageHeader title="Stock" description={showCost ? `${subOutlet.name}: live on-hand quantity and value of ${noun}s, in their base unit at weighted average cost.` : `${subOutlet.name}: on-hand quantity of ${noun}s issued here, in their base unit.`} actions={canManageItems ? <Button asChild variant="outline"><Link href={`/outlet/${outletSlug}/inventory/${kind === "PRODUCT" ? "products" : "raw-materials"}`}>Manage {noun}s</Link></Button> : undefined} />
 
       {waitingForMe.length > 0 && (
         <Card className="mb-6 border-amber-200">
@@ -96,8 +108,8 @@ function View({ payload }: { payload: StockData }) {
         <StatCard label={`Active ${noun}s`} value={String(active.length)} icon={Boxes} hint={isProduct ? undefined : `${categories.length} categories`} />
         {showCost && <StatCard label="Stock value" value={formatINR(value)} icon={Boxes} />}
         {isProduct
-          ? <StatCard label="Out of stock" value={String(filters[2].count)} icon={Boxes} tone={filters[2].count > 0 ? "warning" : "success"} />
-          : <StatCard label="Needs reorder" value={String(filters[1].count + filters[2].count)} icon={Boxes} tone={filters[1].count + filters[2].count > 0 ? "warning" : "success"} hint={`${filters[2].count} out of stock`} />}
+          ? <StatCard label="Out of stock" value={String(outCount)} icon={Boxes} tone={outCount > 0 ? "warning" : "success"} />
+          : <StatCard label="Needs reorder" value={String(lowCount + outCount)} icon={Boxes} tone={lowCount + outCount > 0 ? "warning" : "success"} hint={`${outCount} out of stock`} />}
       </div>
 
       {subOutlet.productStock && (
@@ -113,8 +125,8 @@ function View({ payload }: { payload: StockData }) {
       {all.length === 0 ? (
         <Card><CardContent className="p-5">
           {subOutlet.outletStock ? (
-            <EmptyState icon={Boxes} title={`No ${noun}s yet`} description={`Add ${noun}s in the catalog; their stock shows up here as soon as it moves.`}>
-              <Button asChild><Link href={`/outlet/${outletSlug}/inventory/${kind === "PRODUCT" ? "products" : "raw-materials"}`}>Go to {kind === "PRODUCT" ? "Products" : "Raw materials"}</Link></Button>
+            <EmptyState icon={Boxes} title={`No ${noun}s yet`} description={`Add ${noun}s in the catalog to see them here.`}>
+              {canManageItems && <Button asChild><Link href={`/outlet/${outletSlug}/inventory/${kind === "PRODUCT" ? "products" : "raw-materials"}`}>Go to {kind === "PRODUCT" ? "Products" : "Raw materials"}</Link></Button>}
             </EmptyState>
           ) : (
             <EmptyState icon={Boxes} title={`No ${noun}s issued yet`} description={`Purchases go to ${outletStock.name}. ${noun[0].toUpperCase()}${noun.slice(1)}s show up here once ${outletStock.name} issues them to ${subOutlet.name}.`} />
@@ -123,11 +135,16 @@ function View({ payload }: { payload: StockData }) {
       ) : (
         <Card>
           <CardContent className="p-5">
-            <ListToolbar list={list} placeholder={isProduct ? "Search name or code" : "Search name, code or category"} chips={[{ key: "status", options: [{ value: "", label: "All", count: filters[0].count }, ...filters.slice(1).filter((f) => !isProduct || f.key !== "LOW").map((f) => ({ value: f.key, label: f.label, count: f.count }))] }]} />
+            <ListToolbar list={list} placeholder={isProduct ? "Search name or code" : "Search name, code or category"} chips={[{ key: "status", options: [{ value: "", label: "All", count: filters[0].count }, ...filters.slice(1).filter((f) => !isProduct || f.key !== "LOW").map((f) => ({ value: f.key, label: f.label, count: f.count }))] }]}>
+              {!isProduct && <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                Category
+                <CategoryFilter value={category} options={categories} />
+              </label>}
+            </ListToolbar>
             <DataTable>
               <thead>{isProduct
-                ? <tr><SortTh list={list} column="name">Product</SortTh><SortTh list={list} column="onHand" className="text-right">Stock</SortTh>{showCost && <SortTh list={list} column="value" className="text-right">Amount</SortTh>}<SortTh list={list} column="status">Status</SortTh><Th className="text-right">Actions</Th></tr>
-                : <tr><SortTh list={list} column="name">Item</SortTh><SortTh list={list} column="category">Category</SortTh><SortTh list={list} column="onHand" className="text-right">On hand</SortTh><SortTh list={list} column="alert" className="text-right">Low stock alert</SortTh>{showCost && <SortTh list={list} column="avgCost" className="text-right">Avg cost / unit</SortTh>}{showCost && <SortTh list={list} column="value" className="text-right">Amount</SortTh>}<SortTh list={list} column="status">Status</SortTh><Th className="text-right">Actions</Th></tr>}</thead>
+                ? <tr><SortTh list={list} column="name">Product</SortTh><SortTh list={list} column="onHand" className="text-right">Stock</SortTh>{showCost && <SortTh list={list} column="value" className="text-right">Amount</SortTh>}<Th>Status</Th><Th className="text-right">Actions</Th></tr>
+                : <tr><SortTh list={list} column="name">Item</SortTh><Th>Category</Th><SortTh list={list} column="onHand" className="text-right">On hand</SortTh><Th className="text-right">Low stock alert</Th>{showCost && <SortTh list={list} column="avgCost" className="text-right">Avg cost / unit</SortTh>}{showCost && <SortTh list={list} column="value" className="text-right">Amount</SortTh>}<Th>Status</Th><Th className="text-right">Actions</Th></tr>}</thead>
               <tbody>
                 {rows.length === 0 && <tr><Td colSpan={(isProduct ? 5 : 8) - (showCost ? 0 : isProduct ? 1 : 2)} className="py-10 text-center text-muted-foreground">No items match.</Td></tr>}
                 {rows.map((item) => (
@@ -139,7 +156,7 @@ function View({ payload }: { payload: StockData }) {
                     {!isProduct && showCost && <Td className="text-right tabular-nums text-muted-foreground">{formatINR(item.avgCost, true)} <span className="text-xs">/ {item.baseUnit}</span></Td>}
                     {showCost && <Td className="text-right tabular-nums">{formatINR(item.value, isProduct)}</Td>}
                     <Td>{item.active ? <Badge variant={statusBadge[item.status].variant}>{statusBadge[item.status].label}</Badge> : <Badge variant="outline">Inactive</Badge>}</Td>
-                    <Td><StockActions outletSlug={outletSlug} subOutletId={subOutlet.id} item={item} canEdit={canEdit} /></Td>
+                    <Td><StockActions outletSlug={outletSlug} subOutletId={subOutlet.id} item={item} canEdit={canEdit} isOutletStore={subOutlet.outletStock} /></Td>
                   </tr>
                 ))}
               </tbody>

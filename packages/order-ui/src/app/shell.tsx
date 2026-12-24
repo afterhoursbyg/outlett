@@ -287,6 +287,7 @@ function Drawer({
           <div className="min-w-0 flex-1 leading-tight">
             {locations.length > 1 ? (
               <FormSelect
+                triggerAppearance="location"
                 value={subOutlet.id}
                 disabled={pending}
                 onChange={(e) =>
