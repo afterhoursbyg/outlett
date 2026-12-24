@@ -8,6 +8,23 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class CoordinatorTest(unittest.TestCase):
+    def test_pinned_release_rejects_a_different_main_before_host_access(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ssh = root / "ssh"
+            ssh.write_text("#!/bin/sh\ntouch \"$CONTACTED_HOST\"\nexit 1\n")
+            ssh.chmod(0o755)
+            sha = "a" * 40
+            env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", GITHUB_REF="refs/heads/main",
+                       GITHUB_SHA=sha, GITHUB_RUN_ATTEMPT="1", RELEASE_MODE="manual",
+                       APPROVED_SHA="b" * 40, APPROVED_DIGEST="sha256:" + "c" * 64, APPROVAL_NONCE="d" * 32,
+                       DEPLOY_HOST="example.invalid", DEPLOY_KEY="fixture", DEPLOY_KNOWN_HOSTS="fixture",
+                       CONTACTED_HOST=str(root / "contacted"))
+            result = subprocess.run(["/bin/bash", str(ROOT / "deploy/ci/production.sh")],
+                                    env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root / "contacted").exists())
+
     def test_partial_worker_publish_retries_only_pending_worker(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

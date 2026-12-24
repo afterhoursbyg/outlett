@@ -1,3 +1,5 @@
+import hashlib
+import json
 import os
 import signal
 from pathlib import Path
@@ -186,12 +188,154 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(effects.read_text().splitlines(), ["backup", "migration"])
         self.assertNotEqual(self.run_release().returncode, 0)
 
+    def test_pinned_approval_requires_matching_one_time_claim(self):
+        token = "e" * 32
+        journal = "f" * 64
+        expiry = int(time.time()) + 1800
+        (self.state / f"approve-{REVISION}").write_text(
+            f"{TARGET} compatible {token} {expiry} {PREVIOUS} {ACTIVE} {journal}\n")
+        (self.state / "restore-verified").touch()
+        self.assertNotEqual(self.run_release(MIGRATION_STATUS="pending").returncode, 0)
+        self.assertFalse((self.root / "effects").exists())
+        dispatcher = (VPS / "dispatch.sh").read_text()
+        dispatcher = dispatcher.replace("export PATH=/usr/sbin:/usr/bin:/sbin:/bin\n", "")
+        dispatcher = dispatcher.replace("/var/lib/outlett-release", str(self.state))
+        (self.root / "dispatch").write_text(dispatcher)
+        self.mock("systemctl", "[[ \"$*\" == 'start --no-block outlett-release@2-1.service' ]]")
+        request = f"manual 2-1 {REVISION} {TARGET} {ACTIVE} {token}\n"
+        rejected = subprocess.run(["bash", str(self.root / "dispatch")], input=request.replace(token, "0" * 32),
+                                  env=self.env, text=True, capture_output=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertFalse((self.state / "scheduled").exists())
+        accepted = subprocess.run(["bash", str(self.root / "dispatch")], input=request, env=self.env,
+                                  text=True, capture_output=True)
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        self.assertEqual((self.state / f"approval-claim-{REVISION}").read_text().strip(), f"2-1 {token}")
+        (self.state / "scheduled").unlink()
+        rejected = subprocess.run(["bash", str(self.root / "dispatch")], input=request.replace("2-1", "3-1"),
+                                  env=self.env, text=True, capture_output=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertFalse((self.state / "request-3-1").exists())
+
+    def test_operator_review_approval_and_release_verification(self):
+        token = "e" * 32
+        journal = "f" * 64
+        version = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        (self.state / "restore-verified").touch()
+        for name in ("dashboard", "billing", "captain", "dinein"):
+            (self.state / f"worker-{name}").write_text(f"verified {REVISION} {version}\n")
+            (self.state / f"worker-good-{name}-{version}").write_text(f"{REVISION} {version}\n")
+        approval = (VPS / "approval.sh").read_text()
+        approval = approval.replace("export PATH=/usr/sbin:/usr/bin:/sbin:/bin\n", "")
+        approval = approval.replace("/opt/outlett", str(self.root))
+        approval = approval.replace("/var/lib/outlett-release", str(self.state))
+        approval = approval.replace("/usr/local/lib/outlett/", str(self.root / "bin") + "/")
+        (self.root / "approval").write_text(approval)
+        self.mock("timeout", 'shift; exec "$@"')
+        self.mock("ln", '[[ "$1" == -T ]] && shift; exec /bin/ln "$@"')
+        self.mock("inspect-journal.sh", """
+            if [[ "$1" == --report ]]; then
+                if [[ -e "$RELEASE_TEST/migrated" ]]; then
+                    jq -cn '{status:"current",applied:2,expected:2,pending:[]}'
+                else
+                    jq -cn --arg journal "$JOURNAL" '{status:"pending",journal:$journal,applied:1,expected:2,pending:[{}]}'
+                fi
+            elif [[ "$1" == *"$ACTIVE" || -e "$RELEASE_TEST/migrated" ]]; then
+                echo current
+            else
+                echo pending
+            fi
+        """)
+        self.env["JOURNAL"] = journal
+
+        def operator(request):
+            return subprocess.run(["bash", str(self.root / "approval")], input=request + "\n",
+                                  env=self.env, capture_output=True, text=True)
+
+        self.assertNotEqual(operator("id").returncode, 0)
+        review = operator(f"review {REVISION} {TARGET}")
+        self.assertEqual(review.returncode, 0, review.stderr)
+        self.assertEqual(json.loads(review.stdout)["journal"], journal)
+        self.assertFalse((self.state / f"approve-{REVISION}").exists())
+        incorrect = operator(f"approve {REVISION} {TARGET} {PREVIOUS} {ACTIVE} {'0' * 64} compatible {token}")
+        self.assertNotEqual(incorrect.returncode, 0)
+        self.assertFalse((self.state / f"approve-{REVISION}").exists())
+        approved = operator(f"approve {REVISION} {TARGET} {PREVIOUS} {ACTIVE} {journal} compatible {token}")
+        self.assertEqual(approved.returncode, 0, approved.stderr)
+        self.assertEqual(approved.stdout.strip(), "approved")
+        (self.state / "request-1-1").write_text(f"manual {REVISION} {TARGET} {ACTIVE} {token}\n")
+        (self.state / f"approval-claim-{REVISION}").write_text(f"1-1 {token}\n")
+        released = self.run_release()
+        self.assertEqual(released.returncode, 0, released.stdout + released.stderr)
+        self.assertEqual((self.root / "effects").read_text().splitlines()[:2], ["backup", "migration"])
+        verified = operator(f"verify 1-1 {REVISION} {TARGET}")
+        self.assertEqual(verified.returncode, 0, verified.stderr)
+        result = json.loads(verified.stdout)
+        self.assertEqual(result["count"], 2)
+        self.assertTrue(result["approvalCleared"])
+        self.assertEqual(result["backup"]["archive"], "outlett-test.dump")
+        self.assertEqual(result["workers"]["dashboard"]["version"], version)
+
+    def test_journal_change_after_approval_prevents_backup(self):
+        token = "e" * 32
+        expiry = int(time.time()) + 1800
+        (self.state / "request-1-1").write_text(f"manual {REVISION} {TARGET} {ACTIVE} {token}\n")
+        (self.state / f"approval-claim-{REVISION}").write_text(f"1-1 {token}\n")
+        (self.state / f"approve-{REVISION}").write_text(
+            f"{TARGET} compatible {token} {expiry} {PREVIOUS} {ACTIVE} {'f' * 64}\n")
+        self.mock("inspect-journal.sh", """
+            if [[ "$1" == --report ]]; then
+                echo '{"journal":"changed","status":"pending","pending":[{}]}'
+            else
+                echo pending
+            fi
+        """)
+        result = self.run_release()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / "effects").exists())
+        self.assertTrue((self.state / f"approval-claim-{REVISION}").exists())
+
     def test_failed_health_after_migration_keeps_inflight(self):
         self.approve()
         result = self.run_release(MIGRATION_STATUS="pending", FAIL_TARGET="true")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("switching-after-migration", (self.state / "inflight").read_text())
         self.assertNotIn(ACTIVE, (self.root / "effects").read_text())
+
+
+class JournalReportTest(unittest.TestCase):
+    def test_report_preserves_reviewed_sql_and_rejects_history_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            inventory = root / "migrations"
+            applied = inventory / "20261201000000_first"
+            pending = inventory / "20261202000000_second"
+            for entry in (applied, pending):
+                entry.mkdir(parents=True)
+            old_sql = b"select 1;\n"
+            new_sql = b"select 2;\n"
+            (applied / "migration.sql").write_bytes(old_sql)
+            (pending / "migration.sql").write_bytes(new_sql)
+            journal = root / "journal.json"
+            record = {"applied": [[hashlib.sha256(old_sql).hexdigest(), applied.name]], "runtime_ok": True}
+            journal.write_text(json.dumps(record))
+            command = ["python3", str(VPS / "verify-journal.py"), str(inventory), str(journal), "--report"]
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual((report["status"], report["applied"], report["expected"]), ("pending", 1, 2))
+            self.assertEqual(report["pending"], [{"name": pending.name, "sha256": hashlib.sha256(new_sql).hexdigest(),
+                                                 "sql": new_sql.decode()}])
+            (applied / "migration.sql").write_text("changed")
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            (applied / "migration.sql").unlink()
+            applied.rmdir()
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            applied.mkdir()
+            (applied / "migration.sql").write_bytes(old_sql)
+            record["applied"][0][1] = None
+            journal.write_text(json.dumps(record))
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
 
 
 class BackupTest(unittest.TestCase):

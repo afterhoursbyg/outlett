@@ -6,6 +6,16 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: Exact main commit reviewed by deploy:approve
+        type: string
+      approved_digest:
+        description: Immutable API candidate digest
+        type: string
+      approval_nonce:
+        description: Single-use host approval identifier
+        type: string
 
 defaults:
   run:
@@ -37,9 +47,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           AUTOMATIC_SHA: ${{ github.event.workflow_run.head_sha }}
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+          APPROVED_DIGEST: ${{ inputs.approved_digest }}
+          APPROVAL_NONCE: ${{ inputs.approval_nonce }}
         run: |
           set -euo pipefail
           [[ "${AUTOMATIC_SHA:-$GITHUB_SHA}" == "$GITHUB_SHA" ]]
+          if [[ -n "$APPROVED_SHA$APPROVED_DIGEST$APPROVAL_NONCE" ]]; then
+            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_RUN_ATTEMPT" == 1 ]] || exit 1
+            [[ "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ && "$APPROVED_SHA" == "$GITHUB_SHA" ]] || exit 1
+            [[ "$APPROVED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ && "$APPROVAL_NONCE" =~ ^[0-9a-f]{32}$ ]] || exit 1
+          fi
           gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
             -f branch=main -f head_sha="$GITHUB_SHA" -f status=success \
             --jq '.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch") |
@@ -69,6 +87,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_MODE: ${{ github.event_name == 'workflow_dispatch' && 'manual' || 'auto' }}
           AUTO_DEPLOY_API: ${{ vars.AUTO_DEPLOY_API }}
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+          APPROVED_DIGEST: ${{ inputs.approved_digest }}
+          APPROVAL_NONCE: ${{ inputs.approval_nonce }}
           DEPLOY_HOST: ${{ vars.OUTLETT_DEPLOY_HOST }}
           DEPLOY_KEY: ${{ secrets.OUTLETT_DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.OUTLETT_DEPLOY_KNOWN_HOSTS }}
@@ -79,6 +100,13 @@ jobs:
           VITE_BILLING_URL: ${{ vars.VITE_BILLING_URL || 'https://billing.outlett.in' }}
           VITE_CAPTAIN_URL: ${{ vars.VITE_CAPTAIN_URL || 'https://captain.outlett.in' }}
           TURBO_TELEMETRY_DISABLED: '1'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: inputs.approval_nonce != ''
+        with:
+          name: migration-release-evidence
+          path: ${{ runner.temp }}/outlett-release-evidence.json
+          if-no-files-found: error
+          retention-days: 7
   release-repository-secrets:
     if: >-
       vars.OUTLETT_USE_PRODUCTION_ENVIRONMENT != 'true' &&

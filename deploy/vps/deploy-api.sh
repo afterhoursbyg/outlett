@@ -10,7 +10,7 @@ run=$1
 [[ "$run" =~ ^[0-9]+-[0-9]+$ ]]
 exec 9>"$state/deploy.lock"
 flock -w 30 9
-read -r mode revision target expected < "$state/request-$run"
+read -r mode revision target expected token < "$state/request-$run"
 read -r previous_revision previous < "$state/active"
 result=failed
 phase=preflight
@@ -68,7 +68,7 @@ compose pull app >/dev/null 2>&1
 [[ "$(docker image inspect --format '{{index .Config.Labels "in.outlett.release-protocol"}}' "$repository@$selected")" == 1 ]]
 [[ "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$repository@$selected")" == "$revision" ]]
 migration_status() {
-  /usr/local/lib/outlett/inspect-journal.sh "$repository@$selected" docker compose \
+  /usr/local/lib/outlett/inspect-journal.sh "$@" "$repository@$selected" docker compose \
     --project-name outlett --env-file /opt/outlett/.env.production -f /opt/outlett/compose.production.yaml
 }
 probe() {
@@ -84,10 +84,22 @@ activate() {
 }
 phase=checking-journal
 status=$(migration_status)
+if [[ -n "$token" ]]; then
+  [[ "$mode" == manual && "$status" == pending && "$token" =~ ^[0-9a-f]{32}$ ]] || exit 1
+  grep -Fxq "$run $token" "$state/approval-claim-$revision" || exit 1
+fi
 [[ "$status" == current || "$status" == pending ]]
 if [[ "$status" == pending ]]; then
   [[ "$mode" != rollback && -f "$state/approve-$revision" ]]
-  read -r approved policy < "$state/approve-$revision"
+  read -r approved policy approved_token expires reviewed_revision reviewed_digest reviewed_journal < "$state/approve-$revision"
+  [[ "$token" == "$approved_token" ]] || { echo "The migration approval is bound to a different request." >&2; exit 1; }
+  if [[ -n "$token" ]]; then
+    [[ "$expires" =~ ^[0-9]{10}$ && "$reviewed_journal" =~ ^[0-9a-f]{64}$ ]] || exit 1
+    [[ "$previous_revision $previous" == "$reviewed_revision $reviewed_digest" ]] || exit 1
+    (( $(date +%s) <= expires )) || exit 1
+    migration_status --report | jq -e --arg journal "$reviewed_journal" \
+      '.journal == $journal and .status == "pending" and (.pending | length) > 0' >/dev/null
+  fi
   [[ "$approved" == "$target" && ( "$policy" == compatible || "$policy" == maintenance ) ]]
   [[ "$policy" != maintenance || "$mode" == manual ]]
   bytes=$(compose exec -T postgres sh -ec 'psql -XAtq -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select pg_database_size(current_database())"')
@@ -112,9 +124,13 @@ if [[ "$status" == pending ]]; then
   systemctl start outlett-postgres-backup.service
   read -r stamp archive checksum < /var/lib/outlett-backup/verified
   [[ "$stamp $archive $checksum" != "$before" && "$archive" =~ ^outlett-[a-zA-Z0-9-]+\.dump$ ]]
-  [[ "$checksum" =~ ^[0-9a-f]{64}$ ]]
+  [[ "$stamp" =~ ^[0-9]{10}$ && "$checksum" =~ ^[0-9a-f]{64}$ ]]
   (( stamp > backup_boundary && stamp <= $(date +%s) ))
   [[ "$(migration_status)" == pending ]]
+  if [[ -n "$token" ]]; then
+    migration_status --report | jq -e --arg journal "$reviewed_journal" '.journal == $journal' >/dev/null
+  fi
+  write "backup-$run" "$stamp $archive $checksum"
   echo "Verified pre-migration backup $archive"
 fi
 if [[ "$mode" == rollback ]]; then write hold "$run"; fi
@@ -143,6 +159,7 @@ fi
 write "good-${target#sha256:}" "$revision $target"
 write active "$revision $target"
 if [[ "$mode" == manual ]]; then rm -f "$state/hold"; fi
+if [[ -n "$token" ]]; then rm "$state/approval-claim-$revision"; fi
 rm "$state/inflight"
 result=success
 phase=verified

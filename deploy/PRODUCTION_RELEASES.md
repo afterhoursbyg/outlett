@@ -25,8 +25,8 @@ Do this from a separately authenticated Ubuntu admin session after validating th
 ```sh
 sudo apt-get install -y jq curl util-linux python3
 sudo install -d -o root -g root -m 0755 /usr/local/lib/outlett
-sudo install -o root -g root -m 0755 deploy/vps/forced-command.sh /usr/local/lib/outlett/
-sudo install -o root -g root -m 0700 deploy/vps/{dispatch,deploy-api,health,prune-images,inspect-journal}.sh /usr/local/lib/outlett/
+sudo install -o root -g root -m 0755 deploy/vps/{forced-command,operator-forced-command}.sh /usr/local/lib/outlett/
+sudo install -o root -g root -m 0700 deploy/vps/{dispatch,deploy-api,health,prune-images,inspect-journal,approval}.sh /usr/local/lib/outlett/
 sudo install -o root -g root -m 0600 deploy/vps/verify-journal.py /usr/local/lib/outlett/
 sudo install -o root -g root -m 0644 deploy/vps/outlett-release@.service /etc/systemd/system/
 sudo install -d -m 0700 /var/lib/outlett-release /opt/outlett/.docker
@@ -130,17 +130,60 @@ export API_IMAGE_TAG="$API_SHA@$API_DIGEST"
 
 Close the shell after the operation to release the lock. The root-owned ledger and the running container define the current release. A legacy `API_IMAGE_TAG` in the environment file can be older.
 
-## Schema changes and interrupted releases
+## Migration approval CLI
 
-Review every pending migration from the live journal to the target. Never edit or delete an applied migration. Rehearse using a disposable restored or representative database. Confirm that old clients continue working during an additive migration or arrange a maintenance window. Record approval on the VPS as root only after verifying the target artifact. Set `TARGET_SHA` and `TARGET_DIGEST` from candidate metadata and choose the reviewed policy.
+The CLI is for releases with pending SQL. Use the usual **Deploy Production** workflow for releases without migrations. For a migration release, let **Outlett validation and candidates** finish on the current main commit, then run from an interactive operator terminal:
 
 ```sh
-umask 077
-printf '%s %s\n' "$TARGET_DIGEST" compatible > "/var/lib/outlett-release/approve-$TARGET_SHA"
-# Use maintenance in place of compatible only for an approved write freeze.
+pnpm deploy:approve
 ```
 
-Dispatch **Deploy Production**, or let an automatic release process a compatible approval when enabled. Maintenance mode requires a manual dispatch and stops the API before the backup and records the interruption durably. Compatible mode keeps the old API serving during the migration. The deployment requires a backup started after preflight or, in maintenance mode, after the API has stopped. It requires a verified remote checksum and uses the existing owner and restricted runtime roles. A migration failure can occur after SQL commits and before grants finish. If the host job dies or a health check fails after schema changes, `scheduled` or `inflight` blocks additional releases. A stale `scheduled` marker with no running unit also requires administrator reconciliation. Inspect the fixed systemd journal and actual schema history, active/candidate container image, PostgreSQL runtime grants, and backup receipt. Check for the named one-shot container `outlett-migrate-<run-id>-<attempt>` before assuming a timed-out migration has stopped. Use the host lock for manual operations. Reconcile to a verified state and archive the in-flight marker under the lock only after establishing the outcome. Prefer a forward fix. Infrastructure changes to Compose, Nginx, Certbot, units, or host policy follow the legacy administrator runbook separately.
+The CLI uses `gh` authenticated to `github.com` with repository access to read contents, commit statuses, runs and artifacts, and dispatch workflows. GitHub's workflow dispatch API must return the newly created run ID. See [GitHub's workflow dispatch API](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
+
+1. Review the exact main SHA, validated image digest, live release, applied and expected migration counts, and each pending SQL file and checksum. The VPS compares the candidate image to its tag, labels, running API image, and live journal. An inconsistent applied migration, anonymous legacy journal row, unresolved host state, or expired restore verification blocks approval.
+2. Rehearse the migration on representative PostgreSQL 17 data. Review locks, rewrites, backfills, old API compatibility, and recovery. The CLI's risk hints are only a starting point. Choose **compatible** if the serving API can continue throughout. Choose **maintenance** if the API must stop before the backup. Type the exact confirmation with the policy and SHA.
+3. The host records an approval for that digest, live revision, and journal. A pinned manual workflow dispatch can claim it once, within 30 minutes. Automatic runs, plain manual dispatches, and GitHub reruns cannot use a CLI approval. The CLI rechecks main and validation before approval and dispatch. The workflow checks main, the requested commit, and the candidate digest before scheduling the existing host release.
+4. Keep the terminal open for the run link and result. Success requires the recorded API SHA and digest, expected journal count, that run's verified backup receipt, healthy API and PostgreSQL containers, matching verified Worker records, and removal of the approval and claim.
+
+### One-time operator SSH setup
+
+Install the updated root-owned VPS files from **VPS installation** before using the CLI. Keep the GitHub deployment account, forced command, and key in place. From the separately authenticated VPS admin session, provision an independent operator account and add the public key of a trusted operator workstation:
+
+```sh
+sudo useradd --system --home-dir /var/lib/outlett-approve --shell /bin/sh outlett-approve
+sudo install -d -o root -g root -m 0755 /var/lib/outlett-approve /var/lib/outlett-approve/.ssh
+sudoedit /var/lib/outlett-approve/.ssh/authorized_keys
+sudo chmod 0644 /var/lib/outlett-approve/.ssh/authorized_keys
+sudo visudo -f /etc/sudoers.d/outlett-approve
+```
+
+Use a dedicated, preferably passphrase-protected operator key loaded in the workstation's SSH agent. Keep its private key out of GitHub and out of the deployment account. Use the following restricted key entry and exact sudo command:
+
+```text
+restrict,command="/usr/local/lib/outlett/operator-forced-command.sh" ssh-ed25519 <operator-public-key> outlett-operator
+```
+
+```sudoers
+outlett-approve ALL=(root) NOPASSWD: /usr/local/lib/outlett/approval.sh ""
+```
+
+The CLI keeps the existing `outlett` OpenSSH alias for its hostname, port, proxy settings and pinned host key. It selects the restricted `outlett-approve` user explicitly. Configure the operator identity for that combination. For example, add this client configuration alongside the existing alias, using the actual key path:
+
+```sshconfig
+Match originalhost outlett user outlett-approve
+    IdentityFile ~/.ssh/outlett-operator
+Match all
+```
+
+Confirm the operator account refuses shell commands and forwarding, and that the GitHub deployment account cannot invoke the approval commands. The approval account can review approved-registry candidate images and read the migration and release records through its forced command. It has no Docker or general sudo access and cannot schedule a release.
+
+### Interrupted releases and administrator recovery
+
+Closing the CLI does not cancel a dispatched workflow or stop the host release. Use the printed run link. If dispatch returned no run ID, check Actions for the exact SHA and check the host ledger before doing anything else. The CLI never resubmits or retries a migration. An unused approval expires, but its record remains until an administrator reconciles it. A claimed approval remains reserved after failure. Before archiving either record, first establish that there is no queued workflow or scheduled or in-flight host job capable of using it. Use the host locks when making administrator changes. A paused or failed run may already have changed the database.
+
+A production migration still requires a verified backup started after preflight or after the write freeze. The release service preserves the run-specific backup receipt and requires the post-migration journal to match the complete candidate inventory. If the host job dies or health checks fail after a schema change, the durable `scheduled` or `inflight` marker blocks further deployment. Inspect the systemd unit, `request-<run>-<attempt>`, `result-<run>-<attempt>`, `backup-<run>-<attempt>`, the actual image and migration history, and the one-shot migration container. Reconcile to a verified state under the existing host lock. Prefer a forward fix. Only use the database recovery procedure after an explicit recovery decision.
+
+The existing root-only manual approval process remains available for administrator recovery and releases where the CLI cannot inspect a legacy journal. Preserve the same digest, SQL review, restore verification, backup, and locking requirements. Legacy approvals use exactly `<digest> <policy>` in `/var/lib/outlett-release/approve-<sha>`; never replace an unresolved CLI approval with a legacy record.
 
 ## Rollback
 

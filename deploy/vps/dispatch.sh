@@ -8,6 +8,7 @@ read -r request
 sha='[0-9a-f]{40}'
 digest='sha256:[0-9a-f]{64}'
 id='[0-9]+-[0-9]+'
+nonce='[0-9a-f]{32}'
 worker='dashboard|billing|captain|dinein'
 uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 case "$request" in
@@ -52,11 +53,25 @@ elif [[ "$request" =~ ^worker-(pending|verified)\ ($worker)\ ($sha)\ ($uuid|-)$ 
   fi
   mv -T "$state/worker-$name.tmp" "$state/worker-$name"
   sync -f "$state"
-elif [[ "$request" =~ ^(deploy|manual|rollback)\ ($id)\ ($sha)\ ($digest)\ ($digest)$ ]]; then
+elif [[ "$request" =~ ^(deploy|manual|rollback)\ ($id)\ ($sha)\ ($digest)\ ($digest)(\ ($nonce))?$ ]]; then
   mode=${BASH_REMATCH[1]} run=${BASH_REMATCH[2]} revision=${BASH_REMATCH[3]}
-  target=${BASH_REMATCH[4]} expected=${BASH_REMATCH[5]}
-  [[ ! -e "$state/request-$run" && ! -e "$state/inflight" && ! -e "$state/scheduled" ]]
-  printf '%s %s %s %s\n' "$mode" "$revision" "$target" "$expected" > "$state/request-$run"
+  target=${BASH_REMATCH[4]} expected=${BASH_REMATCH[5]} token=${BASH_REMATCH[7]:-}
+  [[ ! -e "$state/request-$run" && ! -e "$state/inflight" && ! -e "$state/scheduled" ]] || exit 1
+  if [[ -n "$token" ]]; then
+    [[ "$mode" == manual && ! -e "$state/hold" && ! -e "$state/approval-claim-$revision" ]] || exit 1
+    read -r approved policy approved_token expires reviewed_revision reviewed_digest reviewed_journal < "$state/approve-$revision"
+    [[ "$approved $approved_token $reviewed_digest" == "$target $token $expected" ]] || exit 1
+    [[ "$policy" == compatible || "$policy" == maintenance ]] || exit 1
+    [[ "$expires" =~ ^[0-9]{10}$ && "$reviewed_journal" =~ ^[0-9a-f]{64}$ ]] || exit 1
+    (( $(date +%s) <= expires )) || exit 1
+    grep -Fxq "$reviewed_revision $reviewed_digest" "$state/active" || exit 1
+    # Claim before scheduling so an interrupted dispatch cannot reuse the approval.
+    printf '%s %s\n' "$run" "$token" > "$state/approval-claim-$revision.tmp"
+    sync -f "$state/approval-claim-$revision.tmp"
+    mv -T "$state/approval-claim-$revision.tmp" "$state/approval-claim-$revision"
+    sync -f "$state"
+  fi
+  printf '%s %s %s %s%s\n' "$mode" "$revision" "$target" "$expected" "${token:+ $token}" > "$state/request-$run"
   printf '%s\n' "$run" > "$state/scheduled.tmp"
   mv -T "$state/scheduled.tmp" "$state/scheduled"
   sync -f "$state"

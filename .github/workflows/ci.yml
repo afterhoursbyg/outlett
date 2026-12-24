@@ -57,7 +57,7 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-
       - name: Deployment checks
         run: |
-          node --test deploy/cloudflare-plan.test.mjs scripts/vite-build-env.test.mjs
+          node --test deploy/cloudflare-plan.test.mjs scripts/vite-build-env.test.mjs deploy/ci/approve.test.mjs
           PYTHONDONTWRITEBYTECODE=1 python3 deploy/test_cloudflare_config.py
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s deploy/ci -p "test_*.py"
           for script in deploy/{ci,vps,backup}/*.sh; do bash -n "$script"; done

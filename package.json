@@ -18,6 +18,7 @@
     "dev:dashboard": "pnpm run dev:backend && turbo run dev --filter=@outlett/dashboard",
     "dev:dine-in": "pnpm run dev:backend && turbo run dev --filter=@outlett/dinein",
     "dev:captain": "pnpm run dev:backend && turbo run dev --filter=@outlett/captain",
+    "deploy:approve": "node deploy/ci/approve.mjs",
     "deploy:dashboard": "pnpm --filter @outlett/dashboard build && wrangler deploy --config apps/dashboard/wrangler.toml",
     "deploy:billing": "pnpm --filter @outlett/billing build && wrangler deploy --config apps/billing/wrangler.toml",
     "deploy:captain": "pnpm --filter @outlett/captain build && wrangler deploy --config apps/captain/wrangler.toml",

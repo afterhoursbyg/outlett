@@ -26,4 +26,22 @@ for (applied_hash, applied_name), (expected_hash, expected_name) in zip(applied,
         sys.exit("Migration journal does not match the candidate inventory.")
 if not journal["runtime_ok"]:
     sys.exit("Runtime role or grants differ from the deployment contract.")
-print("current" if len(applied) == len(inventory) and all(name for _, name in applied) else "pending")
+status = "current" if len(applied) == len(inventory) and all(name for _, name in applied) else "pending"
+if sys.argv[3:] == ["--report"]:
+    if any(not name for _, name in applied):
+        sys.exit("The approval CLI requires named journal rows. Reconcile the legacy journal first.")
+    pending = []
+    for expected_hash, name in inventory[len(applied):]:
+        sql = (root / name / "migration.sql").read_bytes()
+        pending.append({"name": name, "sha256": expected_hash, "sql": sql.decode("utf-8")})
+    print(json.dumps({
+        "status": status,
+        "applied": len(applied),
+        "expected": len(inventory),
+        "journal": hashlib.sha256(json.dumps(applied, separators=(",", ":")).encode()).hexdigest(),
+        "pending": pending,
+    }))
+elif len(sys.argv) == 3:
+    print(status)
+else:
+    sys.exit("Unsupported journal report mode.")

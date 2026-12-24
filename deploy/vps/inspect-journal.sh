@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 umask 077
+options=()
+if [[ "${1:-}" == --report ]]; then options=(--report); shift; fi
 image=$1
 shift
 scratch=$(mktemp -d)
@@ -25,4 +27,4 @@ docker cp "$container:/outlett/migrations" "$scratch/"
             AND has_table_privilege('\''outlett_app'\'', format('\''%I.%I'\'', schemaname, tablename), '\''UPDATE'\'')
             AND has_table_privilege('\''outlett_app'\'', format('\''%I.%I'\'', schemaname, tablename), '\''DELETE'\'')))); COMMIT"
 ' < /opt/outlett/journal-password > "$scratch/journal.json"
-python3 /usr/local/lib/outlett/verify-journal.py "$scratch/migrations" "$scratch/journal.json"
+python3 /usr/local/lib/outlett/verify-journal.py "$scratch/migrations" "$scratch/journal.json" "${options[@]}"

@@ -58,7 +58,7 @@ run_api() {
   local mode=$1 sha=$2 digest=$3
   local run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
   fresh
-  remote "$mode $run $sha $digest $live_digest"
+  remote "$mode $run $sha $digest $live_digest${APPROVAL_NONCE:+ $APPROVAL_NONCE}"
   for attempt in {1..465}; do
     sleep 10
     if ! job_status=$(remote "status $run"); then continue; fi
@@ -70,6 +70,13 @@ run_api() {
   done
   return 1
 }
+pinned=false
+if [[ -n "${APPROVED_SHA:-}${APPROVED_DIGEST:-}${APPROVAL_NONCE:-}" ]]; then
+  [[ "$RELEASE_MODE" == manual && "$GITHUB_RUN_ATTEMPT" == 1 ]] || exit 1
+  [[ "$APPROVED_SHA" == "$GITHUB_SHA" && "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+  [[ "$APPROVED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ && "$APPROVAL_NONCE" =~ ^[0-9a-f]{32}$ ]] || exit 1
+  pinned=true
+fi
 fresh
 state=$(remote state)
 read -r live_sha live_digest <<< "$state"
@@ -102,7 +109,12 @@ if [[ "$RELEASE_MODE" == rollback ]]; then
   exit
 fi
 api_changes=$(select_apps "$live_sha" "$GITHUB_SHA" push)
-if [[ " $api_changes " == *' api '* ]]; then
+if [[ "$pinned" == true ]]; then
+  [[ " $api_changes " == *' api '* && "$APPROVED_DIGEST" != "$live_digest" ]] || exit 1
+  candidate_evidence "$APPROVED_SHA" "$APPROVED_DIGEST" ||
+    { echo 'The approved candidate no longer has matching validation evidence.' >&2; exit 1; }
+  run_api manual "$APPROVED_SHA" "$APPROVED_DIGEST"
+elif [[ " $api_changes " == *' api '* ]]; then
   if [[ "$AUTO_DEPLOY_API" != true && "$RELEASE_MODE" == auto ]]; then
     echo 'A newer API is required. Run Deploy Production to promote it and release dependent Workers.' >> "$GITHUB_STEP_SUMMARY"
     exit 0
@@ -136,6 +148,7 @@ if [[ " $api_changes " == *' api '* ]]; then
 fi
 
 workers=()
+worker_evidence='{}'
 for worker in dashboard billing captain dinein; do
   worker_state=$(remote "worker-state $worker")
   read -r phase base version <<< "$worker_state"
@@ -154,25 +167,39 @@ for worker in dashboard billing captain dinein; do
   if [[ "$phase" == pending || " $changes " == *" $worker "* ]]; then
     domain_guard "$worker"
     workers+=("$worker")
+  elif [[ "$pinned" == true ]]; then
+    worker_evidence=$(jq -c --arg name "$worker" --arg sha "$base" --arg version "$version" \
+      '.[$name] = {affected:false,sha:$sha,version:$version}' <<< "$worker_evidence")
   fi
 done
-(( ${#workers[@]} )) || exit 0
-CHECK_DINEIN=$DINEIN_DOMAIN_READY bash deploy/vps/health.sh "${VITE_API_URL%/}"
-env -u CLOUDFLARE_API_TOKEN -u GH_TOKEN pnpm install --frozen-lockfile
-filters=()
-for worker in "${workers[@]}"; do filters+=("--filter=@outlett/$worker"); done
-env -u CLOUDFLARE_API_TOKEN -u GH_TOKEN pnpm exec turbo run build "${filters[@]}"
-python3 deploy/validate-cloudflare.py "${workers[@]}"
+if (( ${#workers[@]} )); then
+  CHECK_DINEIN=$DINEIN_DOMAIN_READY bash deploy/vps/health.sh "${VITE_API_URL%/}"
+  env -u CLOUDFLARE_API_TOKEN -u GH_TOKEN pnpm install --frozen-lockfile
+  filters=()
+  for worker in "${workers[@]}"; do filters+=("--filter=@outlett/$worker"); done
+  env -u CLOUDFLARE_API_TOKEN -u GH_TOKEN pnpm exec turbo run build "${filters[@]}"
+  python3 deploy/validate-cloudflare.py "${workers[@]}"
 
-for worker in "${workers[@]}"; do
-  fresh
-  domain_guard "$worker"
-  remote "worker-pending $worker $GITHUB_SHA -"
-  pnpm exec wrangler deploy --config "apps/$worker/wrangler.toml" --keep-vars --tag "$GITHUB_SHA" --message "Outlett $GITHUB_SHA"
-  version=$(worker_version "$worker")
-  api "workers/scripts/outlett-$worker/versions/$version" |
-    jq -e --arg sha "$GITHUB_SHA" '.success and .result.annotations["workers/tag"] == $sha' >/dev/null
-  bash deploy/ci/worker-health.sh "$worker"
-  remote "worker-verified $worker $GITHUB_SHA $version"
-  printf '%s deployed and verified at %s\n' "$worker" "$version" >> "$GITHUB_STEP_SUMMARY"
-done
+  for worker in "${workers[@]}"; do
+    fresh
+    domain_guard "$worker"
+    remote "worker-pending $worker $GITHUB_SHA -"
+    pnpm exec wrangler deploy --config "apps/$worker/wrangler.toml" --keep-vars --tag "$GITHUB_SHA" --message "Outlett $GITHUB_SHA"
+    version=$(worker_version "$worker")
+    api "workers/scripts/outlett-$worker/versions/$version" |
+      jq -e --arg sha "$GITHUB_SHA" '.success and .result.annotations["workers/tag"] == $sha' >/dev/null
+    bash deploy/ci/worker-health.sh "$worker"
+    remote "worker-verified $worker $GITHUB_SHA $version"
+    printf '%s deployed and verified at %s\n' "$worker" "$version" >> "$GITHUB_STEP_SUMMARY"
+    if [[ "$pinned" == true ]]; then
+      worker_evidence=$(jq -c --arg name "$worker" --arg sha "$GITHUB_SHA" --arg version "$version" \
+        '.[$name] = {affected:true,sha:$sha,version:$version}' <<< "$worker_evidence")
+    fi
+  done
+fi
+if [[ "$pinned" == true ]]; then
+  jq -en --arg sha "$GITHUB_SHA" --arg digest "$APPROVED_DIGEST" \
+    --arg run "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --argjson workers "$worker_evidence" \
+    '{sha:$sha,digest:$digest,run:$run,workers:$workers} | select(.workers | length == 4)' \
+    > "$RUNNER_TEMP/outlett-release-evidence.json"
+fi
