@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from "lucide-react";
-import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { MenuChevron, menuTriggerClass } from "./button";
 import { cn } from "./utils";
@@ -22,6 +22,10 @@ export function SearchDropdown({ groups, selected, summary, multiple, onSelect, 
   const trigger = triggerRef ?? localTrigger;
   const popup = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const focusSearch = useRef(false);
+  const nativePopover = typeof HTMLElement !== "undefined" &&
+    typeof HTMLElement.prototype.showPopover === "function" &&
+    typeof HTMLElement.prototype.hidePopover === "function";
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -39,8 +43,10 @@ export function SearchDropdown({ groups, selected, summary, multiple, onSelect, 
     const panel = popup.current;
     const rect = trigger.current?.getBoundingClientRect();
     if (!panel || !rect) return;
-    const below = window.innerHeight - rect.bottom - 8;
-    const above = rect.top - 8;
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const below = top + (viewport?.height ?? window.innerHeight) - rect.bottom - 8;
+    const above = rect.top - top - 8;
     const upwards = below < 260 && above > below;
     const width = Math.min(window.innerWidth - 16, Math.max(200, rect.width));
     panel.style.width = `${width}px`;
@@ -52,28 +58,48 @@ export function SearchDropdown({ groups, selected, summary, multiple, onSelect, 
 
   useEffect(() => {
     if (!open) return;
+    const viewport = window.visualViewport;
+    const dismiss = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !popup.current?.contains(target) && !trigger.current?.contains(target)) {
+        setOpen(false);
+      }
+    };
+    if (!nativePopover) document.addEventListener("pointerdown", dismiss);
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
+    viewport?.addEventListener("resize", position);
+    viewport?.addEventListener("scroll", position);
     return () => {
+      document.removeEventListener("pointerdown", dismiss);
       window.removeEventListener("resize", position);
       window.removeEventListener("scroll", position, true);
+      viewport?.removeEventListener("resize", position);
+      viewport?.removeEventListener("scroll", position);
     };
-  }, [open, trigger]); // eslint-disable-line react-hooks/exhaustive-deps -- position only reads refs
+  }, [open, nativePopover, trigger]); // eslint-disable-line react-hooks/exhaustive-deps -- position only reads refs
 
-  function show(initial = "") {
-    if (!popup.current) return;
+  useLayoutEffect(() => {
+    if (open && focusSearch.current) input.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  function show(initial = "", searchImmediately = true) {
+    const panel = popup.current;
+    if (!panel) return;
+    focusSearch.current = searchImmediately;
     setQuery(initial);
     setActive(initial ? undefined : selected[0]);
     position();
-    popup.current.showPopover();
+    if (nativePopover && !panel.matches(":popover-open")) panel.showPopover();
     setOpen(true);
-    input.current?.focus();
+    if (open && searchImmediately) input.current?.focus({ preventScroll: true });
   }
 
   function close(restoreFocus: boolean) {
-    popup.current?.hidePopover();
+    const panel = popup.current;
+    if (nativePopover && panel?.matches(":popover-open")) panel.hidePopover();
     setOpen(false);
-    if (restoreFocus) trigger.current?.focus();
+    if (restoreFocus) trigger.current?.focus({ preventScroll: true });
   }
 
   function choose(value: string) {
@@ -85,7 +111,10 @@ export function SearchDropdown({ groups, selected, summary, multiple, onSelect, 
     <>
       <button {...buttonProps} ref={trigger} type="button" aria-haspopup="listbox" aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        onClick={() => open ? close(true) : show()}
+        onClick={(event) => {
+          if (open) close(true);
+          else show("", event.detail === 0 || !window.matchMedia("(pointer: coarse)").matches);
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();
@@ -101,10 +130,12 @@ export function SearchDropdown({ groups, selected, summary, multiple, onSelect, 
           ? <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           : <MenuChevron open={open} />}
       </button>
-      <div ref={popup} popover="auto" onToggle={(event) => setOpen(event.newState === "open")}
-        className="fixed right-auto m-0 box-border overflow-hidden rounded-lg border bg-popover p-0 text-popover-foreground shadow-md open:flex open:flex-col"
+      <div ref={popup} popover={nativePopover ? "auto" : undefined} hidden={!nativePopover && !open}
+        onToggle={(event) => setOpen(event.newState === "open")}
+        className={cn("fixed right-auto z-[60] m-0 box-border overflow-hidden rounded-lg border bg-popover p-0 text-popover-foreground shadow-md", nativePopover ? "open:flex open:flex-col" : open && "flex flex-col")}
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== trigger.current) close(false);
+          const target = event.relatedTarget;
+          if (target && !event.currentTarget.contains(target) && target !== trigger.current) close(false);
         }}>
         <input ref={input} type="text" autoComplete="off" role="combobox" aria-label="Search options"
           aria-expanded={open} aria-controls={listId} aria-activedescendant={highlighted === undefined ? undefined : optionId(highlighted)}

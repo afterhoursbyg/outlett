@@ -20,7 +20,11 @@ export function DashboardData<T>({ path, children, includeSearch = true }: { pat
   const url = `/api/dashboard/${path}${includeSearch ? search : ""}`;
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ["dashboard", path, url],
-    queryFn: ({ signal }) => apiJson<T>(url, { signal }),
+    queryFn: async ({ signal }) => {
+      const payload = await apiJson<T>(url, { signal });
+      if (payload == null) throw new Error("The dashboard returned an empty or unreadable response.");
+      return payload;
+    },
     staleTime,
     gcTime: sensitive ? 0 : undefined,
     placeholderData: sensitive ? undefined : (previous, query) => query?.queryKey[1] === path ? previous : undefined,
