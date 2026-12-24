@@ -124,8 +124,9 @@ export function ItemForm({
       <label className={cn(labelClass, "lg:col-span-3")}>
         Name
         <Input
-          className="mt-1.5"
+          className="mt-1.5 text-base lg:text-sm"
           name="name"
+          autoComplete="off"
           defaultValue={item?.name}
           placeholder={isProduct ? "Product name" : "Whole wheat flour"}
           required
