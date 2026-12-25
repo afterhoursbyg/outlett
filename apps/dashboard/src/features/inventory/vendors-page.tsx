@@ -33,14 +33,14 @@ function View({ payload }: { payload: VendorsData }) {
   const canWrite = !ctx.isPlatformAdmin && can(access.role, "supplier:write");
   const choices = items.map((i) => ({ id: i.id, name: i.name, code: i.code, category: i.category }));
   const form = (
-    <FormPanel title="New vendor" description="Bank details and the payment QR are visible to your team so they can pay without asking." buttonLabel={rows.length ? "New vendor" : "Add first vendor"}>
+    <FormPanel title="New vendor" buttonLabel={rows.length ? "New vendor" : "Add first vendor"}>
       <SupplierForm outletSlug={outletSlug} items={choices} />
     </FormPanel>
   );
 
   return (
     <>
-      <PageHeader title="Vendors" description={`Vendors for all locations in ${access.outletName}, with supplied items, payment terms and payment details.`} />
+      <PageHeader title="Vendors" />
       {canWrite && rows.length > 0 && <div className="mb-6">{form}</div>}
       {rows.length === 0 ? (
         <Card><CardContent className="p-5"><EmptyState icon={Truck} title="No vendors yet" description="Add your vendors with their bank details and payment QR.">{canWrite && form}</EmptyState></CardContent></Card>

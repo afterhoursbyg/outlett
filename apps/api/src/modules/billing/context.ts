@@ -1,27 +1,44 @@
 import { requestHeaders } from "../../server/request-context";
 import { ApiProblem } from "../../server/errors";
+import { clientIp } from "../../server/client-ip";
 
-import { canUseBillingApp, isBillingAppMode, parseBillingPermissions, type BillingAppMode } from "@outlett/auth/billing-permissions";
-import { requireOutletContext } from "../auth/session";
+import { BILLING_APP_ROLES, isBillingAppMode, type BillingAppMode } from "@outlett/auth/billing-permissions";
+import type { RequestContext } from "@outlett/auth/context";
+import { requireSession } from "../auth/session";
+import { appPinDestination, hasVerifiedAppPin } from "./services/app-pin";
+import { findBillingAppAssignment } from "./repositories/app-assignments";
 
-/**
- * The signed-in person's billing context for the outlet in the URL.
- * Standalone apps require a staff assignment with explicitly granted permissions.
- */
+/** Standalone requests use only the grants and location assigned for that app. */
 export async function requireBillingContext(outletSlug: string, mode?: BillingAppMode) {
-  const base = await requireOutletContext(outletSlug);
-  // Legacy Staff accounts can sign into either app. Scope their grants by the
-  // Captain origin as well as by the mode supplied by the session endpoint.
-  const origin = requestHeaders().get("origin");
-  const captain = mode === "captain" || origin === "https://captain.outlett.in" ||
-    origin === "http://localhost:3003" || origin === "http://127.0.0.1:3003";
-  const billingPermissions = captain ? parseBillingPermissions(base.ctx.billingPermissions ?? []) : base.ctx.billingPermissions;
-  if (!canUseBillingApp(base.access.role, billingPermissions, captain ? "captain" : mode)) {
-    throw new ApiProblem(403, "Ask an outlet owner to grant access in Dashboard → Billing.", "/no-access");
+  const session = await requireSession();
+  const headers = requestHeaders();
+  const origin = headers.get("origin");
+  const originMode = origin === "https://captain.outlett.in" || origin === "http://localhost:3003" || origin === "http://127.0.0.1:3003" ? "captain"
+    : origin === "https://billing.outlett.in" || origin === "http://localhost:3002" || origin === "http://127.0.0.1:3002" ? "pos"
+    : undefined;
+  if (mode && originMode && mode !== originMode) throw new ApiProblem(403, "This assignment belongs to a different app.", "/no-access");
+  const role = BILLING_APP_ROLES[originMode ?? mode ?? "pos"];
+  const assignment = await findBillingAppAssignment(session.user.id, role, { slug: outletSlug });
+  if (!assignment) throw new ApiProblem(403, "Ask an outlet owner to grant access in Dashboard → Billing.", "/no-access");
+
+  if (!(await hasVerifiedAppPin(session.session.id, role, assignment))) {
+    throw new ApiProblem(403, "Enter the app PIN to continue.", appPinDestination(assignment.outletCode));
   }
-  const locations = base.subOutlets.filter((s) => !s.outletStock);
-  const allowed = new Set(billingPermissions);
-  return { session: base.session, access: base.access, ctx: { ...base.ctx, billingPermissions }, subOutlet: base.subOutlet, locations, allowed };
+
+  const { pinHash: _pinHash, subOutlet, billingPermissions, ...outlet } = assignment;
+  const ctx: RequestContext = {
+    userId: session.user.id,
+    outletId: outlet.outletId,
+    subOutletId: subOutlet.id,
+    dineInEnabled: subOutlet.dineInEnabled,
+    role,
+    allowedOutletIds: [outlet.outletId],
+    isPlatformAdmin: false,
+    billingPermissions,
+    ipAddress: clientIp(headers),
+    userAgent: headers.get("user-agent") ?? undefined,
+  };
+  return { session, access: { ...outlet, role }, ctx, subOutlet, locations: [subOutlet], allowed: new Set(billingPermissions) };
 }
 
 export function billingModeFromRequest(request: Request) {

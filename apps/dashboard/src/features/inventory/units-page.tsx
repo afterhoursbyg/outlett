@@ -17,7 +17,7 @@ function View({ payload }: { payload: UnitsData }) {
 
   return (
     <>
-      <PageHeader title="Units" description={`The units you buy and count in, shared by every sub-outlet. Each item uses one of these as its base unit, and all its stock, purchases and wastage are recorded in it.`} />
+      <PageHeader title="Units" />
       <div><UnitManager outletSlug={outletSlug} units={units} canWrite={canWrite} /></div>
     </>
   );

@@ -150,6 +150,10 @@ export const subOutlets = pgTable("sub_outlets", {
   active: boolean("active").default(true).notNull(),
   /** Internal stock location for outlet purchases and issues. It holds raw materials only. */
   outletStock: boolean("outlet_stock").default(false).notNull(),
+  liveViewEnabled: boolean("live_view_enabled").default(true).notNull(),
+  pickupEnabled: boolean("pickup_enabled").default(true).notNull(),
+  deliveryEnabled: boolean("delivery_enabled").default(true).notNull(),
+  dineInEnabled: boolean("dine_in_enabled").default(true).notNull(),
   dineInQrEnabled: boolean("dine_in_qr_enabled").default(false).notNull(),
   /** When on, this sub-outlet keeps a separate stock of products next to its raw materials. Never on for Outlet Store. */
   productStockEnabled: boolean("product_stock_enabled").default(false).notNull(),
@@ -160,6 +164,7 @@ export const subOutlets = pgTable("sub_outlets", {
   /** Last rename, activation change or product stock change; null until the first. */
   updatedAt: timestamp("updated_at", { withTimezone: true }),
 }, (t) => [
+  unique("sub_outlets_outlet_id_id_unique").on(t.outletId, t.id),
   uniqueIndex("sub_outlets_outlet_name_unique").on(t.outletId, sql`lower(${t.name})`),
   uniqueIndex("sub_outlets_one_outlet_stock").on(t.outletId).where(sql`${t.outletStock}`),
   check("sub_outlets_store_no_products", sql`not (${t.outletStock} and ${t.productStockEnabled})`),
@@ -174,11 +179,35 @@ export const memberships = pgTable("memberships", {
   monthlySalary: money("monthly_salary"),
   /** Billers, waiters and staff work in one sub-outlet and can only see that one. Null for roles that see every sub-outlet. */
   subOutletId: uuid("sub_outlet_id").references(() => subOutlets.id),
-  /** Permissions explicitly granted by the owner. A null or empty list grants no app access. */
+  /** Legacy membership grants retained for Dashboard compatibility. Standalone access uses billingAppAssignments. */
   billingPermissions: text("billing_permissions").array(),
   createdBy: uuid("created_by").references(() => users.id),
   createdAt: createdAt(),
 }, (t) => [primaryKey({ columns: [t.userId, t.outletId] }), index("memberships_outlet_idx").on(t.outletId)]);
+
+/** Standalone app access is separate from the member's Dashboard role and location. */
+export const billingAppAssignments = pgTable("billing_app_assignments", {
+  outletId: uuid("outlet_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  role: text("role").$type<"BILLER" | "WAITER">().notNull(),
+  subOutletId: uuid("sub_outlet_id").notNull(),
+  permissions: text("permissions").array().notNull(),
+  pinHash: text("pin_hash"),
+}, (t) => [
+  primaryKey({ columns: [t.outletId, t.userId, t.role] }),
+  foreignKey({
+    name: "billing_app_assignments_membership_fk",
+    columns: [t.userId, t.outletId],
+    foreignColumns: [memberships.userId, memberships.outletId],
+  }).onDelete("cascade"),
+  foreignKey({
+    name: "billing_app_assignments_location_fk",
+    columns: [t.outletId, t.subOutletId],
+    foreignColumns: [subOutlets.outletId, subOutlets.id],
+  }).onDelete("cascade"),
+  check("billing_app_assignments_role_check", sql`${t.role} in ('BILLER', 'WAITER')`),
+  index("billing_app_assignments_user_role_idx").on(t.userId, t.role),
+]);
 
 export const salaryStatus = pgEnum("salary_status", ["UNPAID", "PAID"]);
 export const paymentMethod = pgEnum("payment_method", ["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"]);

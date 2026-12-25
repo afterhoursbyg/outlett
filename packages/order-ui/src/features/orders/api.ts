@@ -2,6 +2,9 @@ import { postOperation } from "@outlett/api-client";
 import type * as Operations from "@outlett/types/billing/orders";
 
 export type BillingResult<T = undefined> = { ok: true; message: string; data: T } | { ok: false; message: string };
+export const billItemsAction = (...args: Parameters<typeof Operations.billItemsAction>) =>
+  postOperation<Awaited<ReturnType<typeof Operations.billItemsAction>>>("/api/billing/orders/billItemsAction", args);
+
 export const sendKotAction = (...args: Parameters<typeof Operations.sendKotAction>) =>
   postOperation<Awaited<ReturnType<typeof Operations.sendKotAction>>>("/api/billing/orders/sendKotAction", args);
 

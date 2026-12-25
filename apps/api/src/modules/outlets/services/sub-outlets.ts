@@ -10,11 +10,11 @@ import { seedDefaultUnits } from "../../inventory/services/catalog";
 export async function listSubOutlets(ctx: RequestContext) {
   authorizeRead(ctx, "stock:read");
   return withOutlet(ctx, async (tx) => {
-    const res = await tx.execute<{ id: string; name: string; active: boolean; product_stock: boolean; created_at: string; updated_at: string | null }>(sql`
-      select s.id, s.name, s.active, s.product_stock_enabled as product_stock, s.created_at::text, s.updated_at::text
+    const res = await tx.execute<{ id: string; name: string; active: boolean; dine_in: boolean; pickup: boolean; delivery: boolean; live_view: boolean; product_stock: boolean; created_at: string; updated_at: string | null }>(sql`
+      select s.id, s.name, s.active, s.dine_in_enabled as dine_in, s.pickup_enabled as pickup, s.delivery_enabled as delivery, s.live_view_enabled as live_view, s.product_stock_enabled as product_stock, s.created_at::text, s.updated_at::text
       from sub_outlets s where s.outlet_id = ${ctx.outletId} and not s.outlet_stock
       order by s.active desc, s.created_at, lower(s.name)`);
-    return res.rows.map((r) => ({ id: r.id, name: r.name, active: r.active, productStock: r.product_stock, createdAt: r.created_at, updatedAt: r.updated_at }));
+    return res.rows.map((r) => ({ id: r.id, name: r.name, active: r.active, dineInEnabled: r.dine_in, pickupEnabled: r.pickup, deliveryEnabled: r.delivery, liveViewEnabled: r.live_view, productStock: r.product_stock, createdAt: r.created_at, updatedAt: r.updated_at }));
   });
 }
 
@@ -50,6 +50,72 @@ export async function renameSubOutlet(ctx: RequestContext, subOutletId: string, 
     await assertNameFree(tx, ctx.outletId, input.name, subOutletId);
     await tx.update(subOutlets).set({ name: input.name, updatedAt: new Date() }).where(eq(subOutlets.id, subOutletId));
     await tx.insert(auditLog).values({ outletId: ctx.outletId, actorId: ctx.userId, action: "sub_outlet.renamed", entityType: "sub_outlet", entityId: subOutletId, before, after: input, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin });
+  });
+}
+
+export async function setDineInEnabled(ctx: RequestContext, subOutletId: string, enabled: boolean) {
+  authorize(ctx, "suboutlet:manage");
+  return withOutlet(ctx, async (tx) => {
+    const scope = and(eq(subOutlets.id, subOutletId), eq(subOutlets.outletId, ctx.outletId), eq(subOutlets.outletStock, false));
+    const [before] = await tx.select({ dineInEnabled: subOutlets.dineInEnabled }).from(subOutlets).where(scope).for("update");
+    if (!before) throw new ServiceError("Sub-outlet not found.");
+    if (before.dineInEnabled === enabled) return;
+    if (!enabled) {
+      const running = await tx.execute<Record<string, unknown>>(sql`
+        select 1 from orders where outlet_id = ${ctx.outletId} and sub_outlet_id = ${subOutletId}
+          and type = 'DINE_IN' and status in ('OPEN', 'BILLED') limit 1`);
+      if (running.rows.length) throw new ServiceError("Close the running dine-in orders before turning off Dine-in.");
+    }
+    await tx.update(subOutlets).set({ dineInEnabled: enabled, updatedAt: new Date() }).where(scope);
+    await tx.insert(auditLog).values({
+      outletId: ctx.outletId, actorId: ctx.userId, action: "sub_outlet.dine_in", entityType: "sub_outlet", entityId: subOutletId,
+      before, after: { dineInEnabled: enabled }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    });
+  });
+}
+
+export async function setPickupEnabled(ctx: RequestContext, subOutletId: string, enabled: boolean) {
+  authorize(ctx, "suboutlet:manage");
+  return withOutlet(ctx, async (tx) => {
+    const scope = and(eq(subOutlets.id, subOutletId), eq(subOutlets.outletId, ctx.outletId), eq(subOutlets.outletStock, false));
+    const [before] = await tx.select({ pickupEnabled: subOutlets.pickupEnabled }).from(subOutlets).where(scope).for("update");
+    if (!before) throw new ServiceError("Sub-outlet not found.");
+    if (before.pickupEnabled === enabled) return;
+    await tx.update(subOutlets).set({ pickupEnabled: enabled, updatedAt: new Date() }).where(scope);
+    await tx.insert(auditLog).values({
+      outletId: ctx.outletId, actorId: ctx.userId, action: "sub_outlet.pickup", entityType: "sub_outlet", entityId: subOutletId,
+      before, after: { pickupEnabled: enabled }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    });
+  });
+}
+
+export async function setDeliveryEnabled(ctx: RequestContext, subOutletId: string, enabled: boolean) {
+  authorize(ctx, "suboutlet:manage");
+  return withOutlet(ctx, async (tx) => {
+    const scope = and(eq(subOutlets.id, subOutletId), eq(subOutlets.outletId, ctx.outletId), eq(subOutlets.outletStock, false));
+    const [before] = await tx.select({ deliveryEnabled: subOutlets.deliveryEnabled }).from(subOutlets).where(scope).for("update");
+    if (!before) throw new ServiceError("Sub-outlet not found.");
+    if (before.deliveryEnabled === enabled) return;
+    await tx.update(subOutlets).set({ deliveryEnabled: enabled, updatedAt: new Date() }).where(scope);
+    await tx.insert(auditLog).values({
+      outletId: ctx.outletId, actorId: ctx.userId, action: "sub_outlet.delivery", entityType: "sub_outlet", entityId: subOutletId,
+      before, after: { deliveryEnabled: enabled }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    });
+  });
+}
+
+export async function setLiveViewEnabled(ctx: RequestContext, subOutletId: string, enabled: boolean) {
+  authorize(ctx, "suboutlet:manage");
+  return withOutlet(ctx, async (tx) => {
+    const scope = and(eq(subOutlets.id, subOutletId), eq(subOutlets.outletId, ctx.outletId), eq(subOutlets.outletStock, false));
+    const [before] = await tx.select({ liveViewEnabled: subOutlets.liveViewEnabled }).from(subOutlets).where(scope).for("update");
+    if (!before) throw new ServiceError("Sub-outlet not found.");
+    if (before.liveViewEnabled === enabled) return;
+    await tx.update(subOutlets).set({ liveViewEnabled: enabled, updatedAt: new Date() }).where(scope);
+    await tx.insert(auditLog).values({
+      outletId: ctx.outletId, actorId: ctx.userId, action: "sub_outlet.live_view", entityType: "sub_outlet", entityId: subOutletId,
+      before, after: { liveViewEnabled: enabled }, reason: ctx.adminReason, adminAction: ctx.isPlatformAdmin,
+    });
   });
 }
 

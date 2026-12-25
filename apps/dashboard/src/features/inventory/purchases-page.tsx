@@ -50,7 +50,7 @@ function View({ payload }: { payload: PurchasesData }) {
 
   return (
     <>
-      <PageHeader title="Outlet purchases" description={`Purchases for ${access.outletName} (${access.outletCode}) go into Outlet Store. Issue the stock to sub-outlets from Transfers.`} />
+      <PageHeader title="Outlet purchases" />
       {archives.length > 0 && (
         <nav aria-label="Purchase records" className="mb-6 flex flex-wrap gap-3 text-sm">
           <Link href="?" aria-current={!archive ? "page" : undefined} className="underline underline-offset-4">Outlet purchases</Link>

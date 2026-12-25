@@ -49,7 +49,7 @@ export type OutletAccess = {
   role: AppRole;
 };
 
-export type SubOutletOption = { id: string; name: string; productStock: boolean; outletStock: boolean };
+export type SubOutletOption = { id: string; name: string; productStock: boolean; outletStock: boolean; dineInEnabled: boolean };
 
 /** Remember the selection separately for each frontend and outlet. */
 function subOutletCookie(requestHeaders: Headers, outletId: string) {
@@ -79,7 +79,7 @@ export async function requireOutletContext(outletSlug: string, scope: "selected"
     const [here] = await tx.select({ role: memberships.role, subOutletId: memberships.subOutletId, billingPermissions: memberships.billingPermissions })
       .from(memberships).where(and(eq(memberships.userId, session.user.id), eq(memberships.outletId, outlet.id), eq(memberships.status, "ACTIVE")));
     if (!here && !user.platformAdmin) return null;
-    const subs = await tx.select({ id: subOutlets.id, name: subOutlets.name, productStock: subOutlets.productStockEnabled, outletStock: subOutlets.outletStock }).from(subOutlets).where(and(eq(subOutlets.outletId, outlet.id), eq(subOutlets.active, true))).orderBy(asc(subOutlets.createdAt), asc(sql`lower(${subOutlets.name})`));
+    const subs = await tx.select({ id: subOutlets.id, name: subOutlets.name, productStock: subOutlets.productStockEnabled, outletStock: subOutlets.outletStock, dineInEnabled: subOutlets.dineInEnabled }).from(subOutlets).where(and(eq(subOutlets.outletId, outlet.id), eq(subOutlets.active, true))).orderBy(asc(subOutlets.createdAt), asc(sql`lower(${subOutlets.name})`));
     return { outlet, role: (here?.role ?? "PLATFORM_ADMIN") as AppRole, assignedSubOutletId: here?.subOutletId ?? null, billing: here ? effectiveBillingPermissions(here.role, here.billingPermissions) : [], platformAdmin: user.platformAdmin && !here, subs };
   });
   if (!result) throw new AccessError(401, "Please sign in.", "/sign-in");

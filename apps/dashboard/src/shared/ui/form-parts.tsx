@@ -55,7 +55,7 @@ export function FormPanel({
   defaultOpen = false,
 }: {
   title: string;
-  description: string;
+  description?: string;
   buttonLabel: string;
   children: React.ReactNode;
   defaultOpen?: boolean;
@@ -74,7 +74,7 @@ export function FormPanel({
       <CardHeader className="flex-row items-start justify-between gap-4">
         <div>
           <CardTitle>{title}</CardTitle>
-          <CardDescription className="mt-1">{description}</CardDescription>
+          {description && <CardDescription className="mt-1">{description}</CardDescription>}
         </div>
         <IconAction label="Close" icon={X} onClick={() => setOpen(false)} />
       </CardHeader>

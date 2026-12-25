@@ -95,6 +95,18 @@ export const reopenDayAction = (...args: Parameters<typeof Operations.reopenDayA
 export const setStockQuantityAction = (...args: Parameters<typeof Operations.setStockQuantityAction>) =>
   postOperation<Awaited<ReturnType<typeof Operations.setStockQuantityAction>>>("/api/dashboard/inventory/setStockQuantityAction", args);
 
+export const setPickupAction = (...args: Parameters<typeof Operations.setPickupAction>) =>
+  postOperation<Awaited<ReturnType<typeof Operations.setPickupAction>>>("/api/dashboard/inventory/setPickupAction", args);
+
+export const setDeliveryAction = (...args: Parameters<typeof Operations.setDeliveryAction>) =>
+  postOperation<Awaited<ReturnType<typeof Operations.setDeliveryAction>>>("/api/dashboard/inventory/setDeliveryAction", args);
+
+export const setLiveViewAction = (...args: Parameters<typeof Operations.setLiveViewAction>) =>
+  postOperation<Awaited<ReturnType<typeof Operations.setLiveViewAction>>>("/api/dashboard/inventory/setLiveViewAction", args);
+
+export const setDineInAction = (...args: Parameters<typeof Operations.setDineInAction>) =>
+  postOperation<Awaited<ReturnType<typeof Operations.setDineInAction>>>("/api/dashboard/inventory/setDineInAction", args);
+
 export const setProductStockAction = (...args: Parameters<typeof Operations.setProductStockAction>) =>
   postOperation<Awaited<ReturnType<typeof Operations.setProductStockAction>>>("/api/dashboard/inventory/setProductStockAction", args);
 

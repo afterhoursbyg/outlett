@@ -74,7 +74,7 @@ export const queries: Record<string, (s: Scope) => SQL> = {
     select oi.name as item, ${category} as category, sum(oi.qty)::float8 as qty, sum(round(oi.price * oi.qty, 2))::text as amount
     from ${soldLines} where ${s.mine} and o.status = 'SETTLED' and not oi.cancelled group by oi.name, ${category} order by sum(round(oi.price * oi.qty, 2)) desc, oi.name`,
   "cancelled-items": (s) => sql`
-    select o.business_date::text as date, o.order_no as "billNo", oi.name as item, oi.qty::float8 as qty, round(oi.price * oi.qty, 2)::text as amount, oi.kot_no as "kotNo", u.name as "takenBy"
+    select o.business_date::text as date, o.order_no as "billNo", oi.name as item, oi.qty::float8 as qty, round(oi.price * oi.qty, 2)::text as amount, nullif(oi.kot_no, 0) as "kotNo", u.name as "takenBy"
     from order_items oi join orders o on o.id = oi.order_id join users u on u.id = oi.created_by
     where ${s.mine} and oi.cancelled order by o.business_date, o.order_no, oi.name`,
   "unsold-items": (s) => sql`

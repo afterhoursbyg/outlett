@@ -36,6 +36,8 @@ export const kotSchema = z.object({
   message: "Set packing charges and tips separately on an existing order.",
 });
 export type KotInput = z.infer<typeof kotSchema>;
+export const billItemsSchema = kotSchema.and(z.object({ discount: amount.optional() }));
+export type BillItemsInput = z.infer<typeof billItemsSchema>;
 
 /** Details of a running order that can change at any time: who it is for, how many guests, a note for the kitchen. */
 export const orderDetailsSchema = z.object({

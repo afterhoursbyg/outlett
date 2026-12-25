@@ -40,12 +40,12 @@ type NavItem = {
 
 /** The screens a person can open, in drawer order. The same list feeds the counter top bar. */
 function useNav() {
-  const { base, can, mode } = useBilling();
+  const { base, can, dineInEnabled, liveViewEnabled, mode } = useBilling();
   const items: NavItem[] = [
     {
       href: base,
       label: mode === "captain" ? "All tables" : "Billing",
-      icon: DiningTableIcon,
+      icon: dineInEnabled ? DiningTableIcon : ReceiptText,
       show: true,
       match: (p) => p === base || p.startsWith(`${base}/order`),
     },
@@ -66,7 +66,7 @@ function useNav() {
       href: `${base}/live`,
       label: mode === "captain" ? "Pending bills" : "Live view",
       icon: Radio,
-      show: true,
+      show: liveViewEnabled,
     },
     {
       href: `${base}/bills`,

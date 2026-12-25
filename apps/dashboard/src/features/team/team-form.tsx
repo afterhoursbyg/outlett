@@ -8,7 +8,7 @@ import { useState } from "react";
 import { CredentialField } from "@/shared/ui/credential-field";
 
 import { Button } from "@ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@ui/card";
 import { Input } from "@ui/input";
 import { useFormAction } from "@ui/use-form-action";
 import { cn } from "@ui/utils";
@@ -25,7 +25,6 @@ export function TeamForm({ outletSlug, subOutlets, selectedSubOutletId }: { outl
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><UserPlus className="size-5 text-primary" />Add staff member</CardTitle>
-        <CardDescription>Usernames are automatically isolated to this outlet.</CardDescription>
       </CardHeader>
       <CardContent>
         <Form key={formKey} onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">

@@ -43,7 +43,7 @@ function View({ payload }: { payload: SalariesData }) {
 
   return (
     <>
-      <PageHeader title="Salaries" description={`${access.outletName}: monthly pay for every staff member. Mark each salary as paid with the amount settled; if it is not the exact salary, note the reason.`} />
+      <PageHeader title="Salaries" />
       <div className="mb-6 flex flex-wrap gap-1.5">
         {months.map((m) => (
           <Link key={m} href={`/outlet/${outletSlug}/salaries?month=${m}`} className={cn("rounded-full border px-3 py-1 text-sm transition-colors", m === month ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground")}>

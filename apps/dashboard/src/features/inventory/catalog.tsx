@@ -17,7 +17,6 @@ import { Button } from "@ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@ui/card";
@@ -119,10 +118,6 @@ export function CategoryManager({
     <Card>
       <CardHeader>
         <CardTitle>Categories</CardTitle>
-        <CardDescription>
-          Group raw materials for reports and stock counts. A category can be deleted
-          only when it has no raw materials.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {canWrite && (
@@ -264,11 +259,6 @@ export function UnitManager({
     <Card>
       <CardHeader>
         <CardTitle>Units</CardTitle>
-        <CardDescription>
-          Anything you count or buy in: kg, ml, pc, tray, case. A unit can be
-          deleted only when no item uses it as its base unit and no posted
-          purchase used it.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {canWrite && (

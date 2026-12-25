@@ -1,0 +1,1 @@
+ALTER TABLE "billing_app_assignments" ADD COLUMN "pin_hash" text;

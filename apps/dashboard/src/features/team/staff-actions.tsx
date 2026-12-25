@@ -142,12 +142,9 @@ export function TeamRow({ outletSlug, member, canManage, locations, cols, showAc
                 ) : (
                   <p className="self-end pb-2 text-xs text-muted-foreground">{role === "ACCOUNTANT" ? "Works across the outlet." : "Has access to every sub-outlet."}</p>
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2 lg:col-span-4">
-                  <p className="text-xs text-muted-foreground">Manage Captain and Billing access in the Billing tab.</p>
-                  <div className="flex gap-2">
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setPanel(null)}>Cancel</Button>
-                    <Button type="submit" size="sm" disabled={save.pending}>{save.pending && <Loader2 className="animate-spin" />}Save changes</Button>
-                  </div>
+                <div className="flex justify-end gap-2 sm:col-span-2 lg:col-span-4">
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setPanel(null)}>Cancel</Button>
+                  <Button type="submit" size="sm" disabled={save.pending}>{save.pending && <Loader2 className="animate-spin" />}Save changes</Button>
                 </div>
               </Form>
             ) : (

@@ -76,7 +76,7 @@ function View({ payload }: { payload: StockData }) {
 
   return (
     <>
-      <PageHeader title="Stock" description={showCost ? `${subOutlet.name}: live on-hand quantity and value of ${noun}s, in their base unit at weighted average cost.` : `${subOutlet.name}: on-hand quantity of ${noun}s issued here, in their base unit.`} actions={canManageItems ? <Button asChild variant="outline"><Link href={`/outlet/${outletSlug}/inventory/${kind === "PRODUCT" ? "products" : "raw-materials"}`}>Manage {noun}s</Link></Button> : undefined} />
+      <PageHeader title="Stock" actions={canManageItems ? <Button asChild variant="outline"><Link href={`/outlet/${outletSlug}/inventory/${kind === "PRODUCT" ? "products" : "raw-materials"}`}>Manage {noun}s</Link></Button> : undefined} />
 
       {waitingForMe.length > 0 && (
         <Card className="mb-6 border-amber-200">

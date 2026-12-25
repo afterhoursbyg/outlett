@@ -147,7 +147,7 @@ function View({ payload }: { payload: TransfersData }) {
 
       <OutletIssuesSummary outletSlug={outletSlug} outletName={access.outletName} issues={issues} showLink={false} />
       <Card>
-        <CardHeader><CardTitle>Transfer log</CardTitle><CardDescription>Raw material issues from {outletStock.name}, product transfers between sub-outlets, and earlier history.</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Transfer log</CardTitle></CardHeader>
         <CardContent>
           {historyPage.total === 0 && !filtered ? <EmptyState icon={ArrowLeftRight} title="No transfers yet" description="Issued stock will appear here with the destination, quantities, date, and issuer." /> : (
             <>

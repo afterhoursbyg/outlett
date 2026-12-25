@@ -2,6 +2,7 @@ import { z } from "zod";
 import { operationInput } from "../../../server/operation-schema";
 
 export const billingOrdersOperationSchemas = {
+  billItemsAction: operationInput(z.tuple([z.string(), z.unknown()])),
   sendKotAction: operationInput(z.tuple([z.string(), z.unknown()])),
   updateDetailsAction: operationInput(z.tuple([z.string(), z.string(), z.unknown()])),
   shiftTableAction: operationInput(z.tuple([z.string(), z.string(), z.string()])),

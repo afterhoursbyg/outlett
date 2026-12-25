@@ -18,11 +18,11 @@ const FILTERS = [["all", "All"], ["OPEN", "Running"], ["BILLED", "Bill printed"]
 
 /** Every running order with its KOT lines: what is cooking, and which bills still wait for payment. */
 export function LiveScreen() {
-  const { base, mode, can } = useBilling();
+  const { base, mode, can, dineInEnabled, kotEnabled } = useBilling();
   const live = useLiveOrders();
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>(mode === "captain" ? "BILLED" : "all");
   if (!live.data) return <ScreenState layout="live" loading={live.isPending} error={live.error} onRetry={() => live.refetch()} />;
-  const visible = mode === "captain" ? live.data.filter((o) => o.type === "DINE_IN") : live.data;
+  const visible = live.data.filter((order) => order.type === "DINE_IN" ? dineInEnabled : mode === "pos");
   const orders = visible.filter((o) => filter === "all" || o.status === filter);
   const waiting = visible.filter((o) => o.status === "BILLED").length;
 
@@ -47,7 +47,7 @@ export function LiveScreen() {
                   <li key={i} className="flex gap-2">
                     <span className="w-7 shrink-0 font-semibold tabular-nums">{l.qty}×</span>
                     <span className="min-w-0 flex-1 truncate">{l.name}</span>
-                    <span className="text-[11px] text-muted-foreground">KOT {l.kotNo}</span>
+                    {kotEnabled && l.kotNo > 0 && <span className="text-[11px] text-muted-foreground">KOT {l.kotNo}</span>}
                   </li>
                 ))}
                 {o.lines.length === 0 && <li className="text-muted-foreground">No items.</li>}

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0e728fc2-3bee-485d-88b1-ddebe6d668fb",
+  "prevIds": [
+    "d4fe99ab-ca32-4578-820e-31487bc02add"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sub_outlets",
+        "live_view_enabled"
+      ],
+      "writes": [
+        "s|col|public.sub_outlets.live_view_enabled",
+        "n|col|public.sub_outlets.live_view_enabled",
+        "e|col|public.sub_outlets.live_view_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "live_view_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

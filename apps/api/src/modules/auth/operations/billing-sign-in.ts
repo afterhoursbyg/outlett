@@ -1,11 +1,12 @@
 import { findActiveOutletByCode } from "../../outlets/services/outlet-code";
 import { ADMIN_OUTLET_CODE, outletCodeSchema } from "@outlett/validators/accounts";
-import { and, eq, sql } from "drizzle-orm";
-
-import { db } from "@outlett/database";
-import { memberships, outlets, subOutlets, users } from "@outlett/database/schema";
+import { requestHeaders } from "../../../server/request-context";
+import { verifySecret } from "@outlett/auth/pin";
+import { limitPublicAttempts } from "../services/outlet-lookup-limit";
+import { hasVerifiedAppPin, recordVerifiedAppPin } from "../../billing/services/app-pin";
 import { getCurrentSession } from "../session";
-import { canUseBillingApp, effectiveBillingPermissions, type BillingAppMode } from "@outlett/auth/billing-permissions";
+import { BILLING_APP_ROLES, type BillingAppMode } from "@outlett/auth/billing-permissions";
+import { findBillingAppAssignment } from "../../billing/repositories/app-assignments";
 
 const genericOutletError = "We could not continue with those details.";
 
@@ -18,27 +19,25 @@ export async function checkOutletCode(rawCode: string) {
   return { ok: true as const, code: row.code, name: row.name };
 }
 
-export async function resolveSignedInDestination(rawCode: string, mode: BillingAppMode) {
+export async function resolveSignedInDestination(rawCode: string, mode: BillingAppMode, pin?: string | null) {
   const session = await getCurrentSession();
   if (!session) return { ok: false as const, message: genericOutletError };
   const code = rawCode.trim();
 
   if (code === ADMIN_OUTLET_CODE || !outletCodeSchema.safeParse(code).success) return { ok: false as const, message: genericOutletError };
 
-  const result = await db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.is_platform_admin', 'true', true)`);
-    const [user] = await tx.select({ status: users.status }).from(users).where(eq(users.id, session.user.id)).limit(1);
-    if (!user || user.status !== "ACTIVE") return null;
-    const [access] = await tx.select({ slug: outlets.slug, outletId: outlets.id, role: memberships.role, subOutletId: memberships.subOutletId, billingPermissions: memberships.billingPermissions }).from(memberships).innerJoin(outlets, eq(memberships.outletId, outlets.id)).where(and(eq(memberships.userId, session.user.id), eq(memberships.status, "ACTIVE"), eq(outlets.outletCode, code), eq(outlets.status, "ACTIVE"))).limit(1);
-    if (!access) return null;
-    if (!canUseBillingApp(access.role, effectiveBillingPermissions(access.role, access.billingPermissions), mode)) {
-      return { error: `Ask an outlet owner to grant you ${mode === "captain" ? "Captain" : "Billing"} access in Dashboard → Billing.` };
+  const role = BILLING_APP_ROLES[mode];
+  const assignment = await findBillingAppAssignment(session.user.id, role, { code });
+  if (!assignment) {
+    return { ok: false as const, message: `Ask an outlet owner to assign you to an active sub-outlet and grant ${mode === "captain" ? "Captain" : "Billing"} access in Dashboard → Billing.` };
+  }
+  if (assignment.pinHash && !(await hasVerifiedAppPin(session.session.id, role, assignment))) {
+    if (!pin) return { ok: true as const, requiresPin: true as const };
+    await limitPublicAttempts(requestHeaders(), "app-pin", 5, "Too many PIN attempts. Wait five minutes and try again.", session.user.id);
+    if (!(await verifySecret({ hash: assignment.pinHash, password: pin }))) {
+      return { ok: false as const, message: "That app PIN is incorrect." };
     }
-    const [assigned] = access.subOutletId ? await tx.select({ id: subOutlets.id }).from(subOutlets).where(and(eq(subOutlets.id, access.subOutletId), eq(subOutlets.outletId, access.outletId), eq(subOutlets.active, true), eq(subOutlets.outletStock, false))).limit(1) : [];
-    if (!assigned) return { error: "Ask an outlet owner to assign you to an active sub-outlet." };
-    return { destination: `/outlet/${access.slug}` };
-  });
-
-  if (result?.error) return { ok: false as const, message: result.error };
-  return result?.destination ? { ok: true as const, destination: result.destination } : { ok: false as const, message: genericOutletError };
+    await recordVerifiedAppPin(session.session, role, assignment, assignment.pinHash);
+  }
+  return { ok: true as const, requiresPin: false as const, destination: `/outlet/${assignment.outletSlug}` };
 }

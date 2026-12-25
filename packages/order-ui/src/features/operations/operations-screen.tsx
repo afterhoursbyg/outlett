@@ -9,11 +9,11 @@ import { useBilling } from "../../shared/outlet-session";
 
 /** The counter's tile menu: one tap to every screen this person may use. */
 export function OperationsScreen() {
-  const { base, can, canStartOrder, defaultOrderType } = useBilling();
+  const { base, can, canStartOrder, defaultOrderType, dineInEnabled, kotEnabled, liveViewEnabled } = useBilling();
   const tiles: { href: string; label: string; hint: string; icon: LucideIcon; show: boolean }[] = [
     { href: `${base}/order`, label: "New order", hint: "Start an order", icon: Plus, show: !!defaultOrderType },
-    { href: base, label: "Table view", hint: "Running and empty tables", icon: DiningTableIcon, show: true },
-    { href: `${base}/live`, label: "Live view", hint: "Running orders and KOTs", icon: Radio, show: true },
+    { href: base, label: "Table view", hint: "Running and empty tables", icon: DiningTableIcon, show: dineInEnabled },
+    { href: `${base}/live`, label: "Live view", hint: kotEnabled ? "Running orders and KOTs" : "Running orders and bills awaiting payment", icon: Radio, show: liveViewEnabled },
     { href: `${base}/order?type=DELIVERY`, label: "Delivery", hint: "Start a delivery order", icon: ShoppingBag, show: canStartOrder("DELIVERY") },
     { href: `${base}/bills`, label: "Orders", hint: "Today's bills and payments", icon: ScrollText, show: can("bill:reports") },
     { href: `${base}/items`, label: "Item on/off", hint: "Switch off what has run out", icon: ToggleRight, show: can("menu:onoff") },

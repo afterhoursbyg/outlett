@@ -124,7 +124,7 @@ export function ItemForm({
       <label className={cn(labelClass, "lg:col-span-3")}>
         Name
         <Input
-          className="mt-1.5 text-base lg:text-sm"
+          className="mt-1.5 font-normal"
           name="name"
           autoComplete="off"
           defaultValue={item?.name}

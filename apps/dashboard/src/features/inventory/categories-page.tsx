@@ -17,7 +17,7 @@ function View({ payload }: { payload: CategoriesData }) {
 
   return (
     <>
-      <PageHeader title="Categories" description="Add, rename or remove item categories. They are shared by every sub-outlet." />
+      <PageHeader title="Categories" />
       <div><CategoryManager outletSlug={outletSlug} categories={categories} canWrite={canWrite} /></div>
     </>
   );

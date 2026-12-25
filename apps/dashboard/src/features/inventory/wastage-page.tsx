@@ -41,7 +41,7 @@ function View({ payload }: { payload: WastageData }) {
 
   return (
     <>
-      <PageHeader title="Wastage" description={forApproval ? `${subOutlet.name}: report spoilage, breakage and other losses. An inventory manager, manager or owner approves each report before it leaves your stock.` : `${subOutlet.name} keeps its own wastage. Cost is snapshotted at the average cost when logged. Staff reports wait for an inventory manager, manager or owner. ${Number(threshold) > 0 ? `Other entries above ${formatINR(threshold)} wait for owner approval.` : "No approval threshold is set for this outlet."}`} />
+      <PageHeader title="Wastage" />
       {canWrite && (
         <div className="mb-6">
           <FormPanel title={forApproval ? "Report wastage" : "Log wastage"} description="Spoilage, expiry, breakage, samples and staff meals." buttonLabel={forApproval ? "Report wastage" : "Log wastage"}>

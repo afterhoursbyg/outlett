@@ -34,7 +34,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ErrorNote, Modal, ScreenState } from "../../shared/ui/modal";
 import { Tip } from "../../shared/ui/tip";
-import { orderQueryOptions, useCancelOrder, useChangeItem, useDiscount, useEditBill, useGenerateBill, useMenu, useOrder, usePacking, useSendKot, useSettle, useTip, useShiftTable, useUpdateDetails } from "./queries";
+import { orderQueryOptions, useBillItems, useCancelOrder, useChangeItem, useDiscount, useEditBill, useGenerateBill, useMenu, useOrder, usePacking, useSendKot, useSettle, useTip, useShiftTable, useUpdateDetails } from "./queries";
 import { useBilling } from "../../shared/outlet-session";
 import { useFloor } from "../floor/queries";
 import { formatINR } from "@core/lib/format";
@@ -117,7 +117,7 @@ export function OrderScreen({
   editBill?: boolean;
 }) {
   const session = useBilling();
-  const { base, mode, can, canStartOrder, outletName, subOutlet } = session;
+  const { base, mode, can, canStartOrder, dineInEnabled, pickupEnabled, deliveryEnabled, kotEnabled, outletName, subOutlet } = session;
   const captain = mode === "captain";
   const router = useRouter();
   const client = useQueryClient();
@@ -148,6 +148,7 @@ export function OrderScreen({
   const [payChoice, setPayChoice] = useState<PayChoice>("unpaid");
   const [more, setMore] = useState(false);
   const [extras, setExtras] = useState(showAmounts || editBill);
+  const [discountDraft, setDiscountDraft] = useState<string>();
   const [tipDraft, setTipDraft] = useState("");
   const [packingDraft, setPackingDraft] = useState("");
   const [customerPaid, setCustomerPaid] = useState("");
@@ -168,6 +169,7 @@ export function OrderScreen({
   const tipMutation = useTip();
   const packingMutation = usePacking();
   const bill = useGenerateBill();
+  const billItems = useBillItems();
   const settle = useSettle();
   const cancel = useCancelOrder();
   const update = useUpdateDetails();
@@ -179,28 +181,31 @@ export function OrderScreen({
     tipMutation.isPending ||
     packingMutation.isPending ||
     bill.isPending ||
+    billItems.isPending ||
     settle.isPending ||
     cancel.isPending ||
     update.isPending ||
     shift.isPending;
 
   const loadedOrder = orderId ? orderQuery.data : null;
-  const order = mode === "captain" && loadedOrder?.type !== "DINE_IN" ? null : loadedOrder ?? null;
+  const order = loadedOrder && (loadedOrder.type === "DINE_IN" ? dineInEnabled : mode === "pos") ? loadedOrder : null;
   const menu = menuQuery.data;
   // The server uses the current menu tax when it sends an unsent line to the kitchen.
   const cart = draftCart.map((line) => {
     const item = menu?.items.find(({ id }) => id === line.menuItemId);
     return item ? { ...line, taxPercent: Number(item.taxPercent) } : line;
   });
-  const type = order?.type ?? draftType;
+  const disabledDraftType = !orderId && ((draftType === "DELIVERY" && !deliveryEnabled) || (draftType === "TAKEAWAY" && !pickupEnabled));
+  const type = order?.type ?? (!dineInEnabled && draftType === "DINE_IN" ? session.defaultOrderType ?? "TAKEAWAY" : draftType);
   const live = !order || order.status === "OPEN" || order.status === "BILLED";
-  const canEditOrderDetails = canStartOrder(type) || (!!order && can("order:take"));
+  const canEditOrderDetails = canStartOrder(type) || (!!order && (can("order:take") || (type === "DELIVERY" && can("order:delivery")) || (type === "TAKEAWAY" && can("order:pickup"))));
   const canAdd =
     !editBill &&
+    (kotEnabled || can("bill:generate")) &&
     live &&
     canEditOrderDetails &&
     (order?.status !== "BILLED" || can("bill:edit"));
-  const tables = floor.data?.tables ?? [];
+  const tables = dineInEnabled ? floor.data?.tables ?? [] : [];
   const draftTable = tables.find((t) => t.id === tableId);
 
   // Print once the receipt for the chosen bill or KOT is on the page; a paid bill then returns to the tables.
@@ -255,7 +260,9 @@ export function OrderScreen({
   const newTotal = cart.reduce((s, c) => s + round2(c.price * c.qty), 0);
   const newCount = round3(cart.reduce((s, c) => s + c.qty, 0));
   const subtotal = Number(order?.subtotal ?? 0) + newTotal;
-  const discount = Math.min(Number(order?.discount ?? 0), subtotal);
+  const directCart = !kotEnabled && cart.length > 0;
+  const cartDiscount = directCart && can("bill:discount") ? discountDraft : undefined;
+  const discount = Math.min(Number(cartDiscount ?? order?.discount ?? 0), subtotal);
   // Same sums as the server: tax is each line's percent on its discounted amount, then the bill is rounded to the rupee.
   const packing = order ? Number(order.packingCharge) : Number(packingDraft || 0);
   const lineTax = sent.reduce((s, l) => s + (Number(l.price) * l.qty * Number(l.taxPercent)) / 100, 0) + cart.reduce((s, c) => s + (c.price * c.qty * c.taxPercent) / 100, 0);
@@ -288,12 +295,14 @@ export function OrderScreen({
   const latest = (id: string) =>
     client.fetchQuery({ ...orderQueryOptions(session, id), staleTime: 0 });
 
-  /** Sends the new items. The first KOT creates the order; the address bar follows without reloading the screen. */
-  const sendKot = async () => {
+  /** Save the cart and follow the resulting order without remounting the screen. */
+  const submitCart = async (directBill: boolean) => {
     if (!order && type === "DINE_IN" && !tableId)
       throw new Error("Choose a table for a dine-in order.");
-    const firstKot = !orderId;
-    const r = await kot.mutateAsync({
+    const firstOrder = !orderId;
+    const submit = directBill ? billItems.mutateAsync : kot.mutateAsync;
+    const r = await submit({
+      ...(directBill && cartDiscount !== undefined && { discount: discount.toFixed(2) }),
       orderId: orderId ?? undefined,
       type,
       tableId: orderId ? undefined : tableId || undefined,
@@ -301,12 +310,13 @@ export function OrderScreen({
       customerPhone: details.phone,
       persons: type === "DINE_IN" && details.persons ? Number(details.persons) : undefined,
       orderNote: details.note,
-      packingCharge: firstKot && packingDraft ? packingDraft : undefined,
-      tip: firstKot && tipDraft && can("bill:settle") ? tipDraft : undefined,
+      packingCharge: firstOrder && packingDraft ? packingDraft : undefined,
+      tip: firstOrder && tipDraft && can("bill:settle") ? tipDraft : undefined,
       items: cart.map((c) => ({ menuItemId: c.menuItemId, variantId: c.variantId, qty: c.qty, note: c.note })),
     });
     setCart([]);
-    if (firstKot) {
+    setDiscountDraft(undefined);
+    if (firstOrder) {
       setPackingDraft("");
       setTipDraft("");
     }
@@ -318,14 +328,14 @@ export function OrderScreen({
   };
   const kotOnly = () =>
     run(async () => {
-      await sendKot();
+      await submitCart(false);
       if (mode === "captain") setSheet(false);
     });
   const kotAndPrint = () =>
     run(async () => {
-      const r = await sendKot();
+      const r = await submitCart(false);
       const fresh = await latest(r.orderId);
-      if (fresh) setPrint({ order: fresh, what: { kot: r.kotNo } });
+      if (fresh && "kotNo" in r && typeof r.kotNo === "number") setPrint({ order: fresh, what: { kot: r.kotNo } });
       if (captain) setSheet(false);
     });
   /** Sends anything new, prints the bill and, with "It's paid" ticked, settles it in the chosen mode. */
@@ -334,9 +344,10 @@ export function OrderScreen({
       // A part payment must cover the bill exactly, checked before anything is sent or printed.
       if (settleNow && payChoice === "part" && partsLeft !== 0)
         throw new Error(partsLeft > 0 ? `Part payments are ${money(partsLeft)} short of the bill.` : `Part payments are ${money(-partsLeft)} more than the bill.`);
-      const id = cart.length ? (await sendKot()).orderId : orderId;
+      const directBill = directCart;
+      const id = cart.length ? (await submitCart(directBill)).orderId : orderId;
       if (!id) return;
-      await bill.mutateAsync({ orderId: id });
+      if (!directBill) await bill.mutateAsync({ orderId: id });
       let fresh = await latest(id);
       if (settleNow && fresh) {
         await settle.mutateAsync({
@@ -392,7 +403,7 @@ export function OrderScreen({
     );
   if (orderId && !order) {
     if (orderQuery.isSuccess)
-      return <NotFoundPage destination={base} action="Back to tables" message="This order is unavailable in this sub-outlet." />;
+      return <NotFoundPage destination={base} action={dineInEnabled ? "Back to tables" : "New order"} message="This order is unavailable in this sub-outlet." />;
     return (
       <ScreenState layout="order" captain={mode === "captain"}
         loading={orderQuery.isPending}
@@ -425,7 +436,7 @@ export function OrderScreen({
         : "Dine In"
       : typeLabel[type];
   const busyTable = !order && type === "DINE_IN" ? draftTable?.order : null;
-  const canBillNow = !!order || cart.length > 0;
+  const canBillNow = !disabledDraftType && (!!order || cart.length > 0);
   const hasLines = sent.length > 0 || cart.length > 0;
 
   function selectCategory(id: string) {
@@ -457,6 +468,8 @@ export function OrderScreen({
 
   // "Not Paid" never settles, whatever the tick says.
   const settleNow = paid && payChoice !== "unpaid" && can("bill:settle");
+  const kitchenTickets = kotEnabled ? [...new Set(order?.items.map((line) => line.kotNo).filter((number) => number > 0))] : [];
+  const lineGroups = !kotEnabled || order?.items.some((line) => line.kotNo === 0) ? [...kitchenTickets, 0] : kitchenTickets;
   const printedInBilling = mode === "pos" && order?.status === "BILLED";
   const showMore = more && live && mode === "pos" && !printedInBilling && can("bill:settle");
 
@@ -496,6 +509,11 @@ export function OrderScreen({
           })}
         </div>
       )}
+      {disabledDraftType && (
+        <p role="status" className="border-b px-4 py-2 text-sm text-muted-foreground">
+          {typeLabel[draftType]} is turned off. Choose another order type to keep working on this cart.
+        </p>
+      )}
       {/* Order details as buttons: each opens its editor right below. */}
       <div className="shrink-0 border-b">
         <div className="flex items-stretch">
@@ -526,7 +544,7 @@ export function OrderScreen({
         )}
         {order && (
           <div className="flex items-center gap-2 border-t px-4 py-1.5 text-xs text-muted-foreground">
-            <span className="mr-auto truncate">Order #{order.orderNo}{order.items.length > 0 && ` · KOT ${[...new Set(order.items.map((l) => l.kotNo))].join(", ")}`} · {typeLabel[type]} · by {order.createdByName}</span>
+            <span className="mr-auto truncate">Order #{order.orderNo}{kitchenTickets.length > 0 && ` · KOT ${kitchenTickets.join(", ")}`} · {typeLabel[type]} · by {order.createdByName}</span>
             <Badge variant={statusBadge[order.status][1]}>{statusBadge[order.status][0]}</Badge>
           </div>
         )}
@@ -540,7 +558,14 @@ export function OrderScreen({
             <Button type="button" variant="ghost" size="icon-sm" onClick={() => setMore(false)} aria-label="Close payment options" className="text-muted-foreground"><X className="size-5" /></Button>
           </div>
           <div className="grid grid-cols-4 gap-2">
-            {([["unpaid", "Not Paid"], ["card", "Card"], ["part", "Part"], ["other", "Other"]] as const).map(([k, label]) => <PayButton key={k} large active={payChoice === k} onClick={() => { setError(""); setPayChoice(k); if (k === "unpaid") setPaid(false); }}>{label}</PayButton>)}
+            {([["unpaid", "Not Paid"], ["card", "Card"], ["part", "Part"], ["other", "Other"]] as const).map(([choice, label]) => (
+              <PayButton key={choice} large active={payChoice === choice} onClick={() => {
+                setError("");
+                setPayChoice(choice);
+                if (choice === "unpaid") setPaid(false);
+                if (choice !== "part") setMore(false);
+              }}>{label}</PayButton>
+            ))}
           </div>
           {payChoice === "part" && (
             <Form className="space-y-3 rounded-lg border bg-muted/40 p-3" onSubmit={() => {
@@ -565,15 +590,16 @@ export function OrderScreen({
             </Form>
           )}
           {error && <ErrorNote>{error}</ErrorNote>}
-          <div className="mt-auto flex justify-end gap-2 border-t pt-3">
-            <Button onClick={() => setMore(false)}>Done</Button>
-          </div>
         </div>
       )}
-      {overlay === "discount" && order && (
-        <DiscountPanel subtotal={Number(order.subtotal)} current={Number(order.discount)} pending={discountMutation.isPending} error={error}
+      {overlay === "discount" && (order || directCart) && (
+        <DiscountPanel subtotal={directCart ? subtotal : Number(order?.subtotal)} current={directCart ? discount : Number(order?.discount)} pending={discountMutation.isPending} error={error}
           onCancel={() => { setError(""); setOverlay(null); }}
-          onSave={(amount) => run(async () => { await discountMutation.mutateAsync({ orderId: order.id, discount: amount }); setOverlay(null); })} />
+          onSave={(amount) => run(async () => {
+            if (directCart) setDiscountDraft(amount);
+            else if (order) await discountMutation.mutateAsync({ orderId: order.id, discount: amount });
+            setOverlay(null);
+          })} />
       )}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {busyTable && (
@@ -598,9 +624,9 @@ export function OrderScreen({
         )}
 
         {order &&
-          [...new Set(order.items.map((l) => l.kotNo))].map((kotNo) => (
+          lineGroups.map((kotNo) => (
             <div key={kotNo}>
-              <div className="mb-1.5 flex items-center justify-between pt-2">
+              {kotNo > 0 && <div className="mb-1.5 flex items-center justify-between pt-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   KOT {kotNo}
                 </p>
@@ -612,10 +638,10 @@ export function OrderScreen({
                   <Printer className="size-3" />
                   Print KOT
                 </button>
-              </div>
+              </div>}
               <ul className={captain ? "space-y-2" : "-mx-4 divide-y border-b"}>
                 {order.items
-                  .filter((l) => l.kotNo === kotNo)
+                  .filter((l) => !kotEnabled || l.kotNo === kotNo)
                   .map((l) => (
                     <li
                       key={l.id}
@@ -718,7 +744,7 @@ export function OrderScreen({
             <div className="bill-details-gray max-h-[45vh] space-y-2 overflow-y-auto bg-background px-4 py-3 text-sm text-foreground">
               <Row label={`Subtotal (${count} item${count === 1 ? "" : "s"})`}><span className="tabular-nums">{money(subtotal)}</span></Row>
               <Row label="Discount">
-                <Button size="sm" variant="outline" className="min-w-28 justify-end text-sm tabular-nums" disabled={!order || !can("bill:discount")} title={!order ? "Send the first KOT, then add a discount" : undefined} onClick={() => { setError(""); setOverlay("discount"); }}>
+                <Button size="sm" variant="outline" className="min-w-28 justify-end text-sm tabular-nums" disabled={(!order && !directCart) || !can("bill:discount")} title={!order && kotEnabled ? "Send the first KOT, then add a discount" : undefined} onClick={() => { setError(""); setOverlay("discount"); }}>
                   {discount > 0 ? money(discount) : "Add"}
                 </Button>
               </Row>
@@ -800,14 +826,14 @@ export function OrderScreen({
               </div>
             )}
             {(!printedInBilling || extras || cart.length > 0) && (
-              <div className="grid grid-cols-3 gap-2">
+              <div className={cn("grid gap-2", kotEnabled && "grid-cols-3")}>
                 {can("bill:generate") && (
                   <Button
-                    className="col-span-3 sm:col-span-1"
+                    className={cn(kotEnabled && "col-span-3 sm:col-span-1")}
                     disabled={busy || !canBillNow || !hasLines}
                     onClick={() => printBill(!printedInBilling && settleNow)}
                   >
-                    {bill.isPending || settle.isPending ? (
+                    {bill.isPending || billItems.isPending || settle.isPending ? (
                       <Loader2 className="animate-spin" />
                     ) : (
                       <Printer />
@@ -819,7 +845,7 @@ export function OrderScreen({
                         : "Print Bill"}
                   </Button>
                 )}
-                {canAdd && (
+                {kotEnabled && canAdd && (
                   <Button
                     variant="outline"
                     disabled={busy || cart.length === 0}
@@ -829,7 +855,7 @@ export function OrderScreen({
                     KOT &amp; Print
                   </Button>
                 )}
-                {canAdd && (
+                {kotEnabled && canAdd && (
                   <Button
                     variant="outline"
                     disabled={busy || cart.length === 0}
@@ -944,7 +970,7 @@ export function OrderScreen({
               asChild
               className={cn(order.status !== "SETTLED" && "col-span-2")}
             >
-              <Link href={base}>Back To Tables</Link>
+              <Link href={base}>{dineInEnabled ? "Back To Tables" : "New Order"}</Link>
             </Button>
           </div>
         )}
@@ -1353,7 +1379,7 @@ function NoteForm({ initial, pending, onSave }: { initial: string; pending: bool
 function PayButton({ active, large, segment, onClick, children }: { active: boolean; large?: boolean; segment?: boolean; onClick: () => void; children: React.ReactNode }) {
   // A segment is one third of a full-width bar: no box of its own, the bar draws the lines.
   if (segment) return <button type="button" aria-pressed={active} onClick={onClick} className={cn("truncate px-1 py-2.5 text-sm font-semibold transition-colors", active ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted")}>{children}</button>;
-  return <Button type="button" variant="outline" size={large ? "lg" : "default"} aria-pressed={active} onClick={onClick} className={cn("px-1 font-semibold shadow-none", active ? "border-primary bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary" : "text-muted-foreground")}>{children}</Button>;
+  return <Button type="button" variant="outline" size={large ? "lg" : "default"} aria-pressed={active} onClick={onClick} className={cn("px-1 font-semibold shadow-none", large && "h-18", active ? "border-primary bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary" : "text-muted-foreground")}>{children}</Button>;
 }
 
 /** A note for the kitchen about one unsent item, typed right under its row. */

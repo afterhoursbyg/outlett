@@ -5,7 +5,7 @@ import { DataTable, PageHeader, PageTabs, Td, Th } from "@/shared/ui/page-parts"
 
 import { effectiveBillingPermissions, parseBillingPermissions, type BillingRole } from "@outlett/auth/billing-permissions";
 
-import { Badge } from "@ui/badge";
+import { roleLabel as dashboardRoleLabel } from "@outlett/auth/permissions";
 import { Button } from "@ui/button";
 import { Card, CardContent } from "@ui/card";
 import { cn } from "@ui/utils";
@@ -25,7 +25,7 @@ function PeopleTable({ people, role, roleLabel, isOwner, outletSlug }: { people:
   return (
     <DataTable>
       <thead>
-        <tr><Th>{roleLabel} name</Th><Th>Username</Th><Th>Works in</Th><Th>App access</Th><Th className="text-right">Action</Th></tr>
+        <tr><Th>{roleLabel} name</Th><Th>Username</Th><Th>Dashboard role</Th><Th>Works in</Th><Th className="text-right">Action</Th></tr>
       </thead>
       <tbody>
         {people.length === 0 && <tr><Td colSpan={5} className="py-10 text-center text-muted-foreground">No {roleLabel.toLowerCase()} assignments yet.</Td></tr>}
@@ -35,10 +35,8 @@ function PeopleTable({ people, role, roleLabel, isOwner, outletSlug }: { people:
             <tr key={p.id}>
               <Td className="font-medium">{p.name}</Td>
               <Td className="font-mono text-xs text-muted-foreground">{p.username ?? "—"}</Td>
+              <Td>{dashboardRoleLabel(p.dashboardRole)}</Td>
               <Td className={cn(!p.subOutletName && "text-amber-700")}>{p.subOutletName ?? "No sub-outlet"}</Td>
-              <Td>{p.status === "ACTIVE"
-                ? allowed.length > 0 && p.subOutletActive ? <Badge variant="success">Enabled</Badge> : <Badge variant="secondary">No access</Badge>
-                : <Badge variant="destructive">{p.status === "LOCKED" ? "Locked" : "Disabled"}</Badge>}</Td>
               <Td className="text-right">
                 <div className="flex justify-end gap-2"><BillingStaffDetails outletSlug={outletSlug} role={role} roleLabel={roleLabel} canEdit={isOwner} person={p} permissions={parseBillingPermissions(allowed)} /></div>
               </Td>
@@ -58,7 +56,7 @@ export default function BillerAppPage() {
 }
 
 function View({ payload }: { payload: BillerAppData }) {
-  const { tab, people, staff, outletSlug, base, isOwner } = payload;
+  const { tab, people, staff, locations, outletSlug, base, isOwner } = payload;
   const current = TABS.find((t) => t.key === tab)!;
 
   return (
@@ -79,7 +77,7 @@ function View({ payload }: { payload: BillerAppData }) {
           };
         })}
         action={isOwner
-          ? <AddBillingStaff key={current.role} outletSlug={outletSlug} role={current.role} roleLabel={current.label} staff={staff} />
+          ? <AddBillingStaff key={current.role} outletSlug={outletSlug} role={current.role} roleLabel={current.label} locations={locations} staff={staff.filter((member) => !people.some((person) => person.id === member.id && person.role === current.role))} />
           : undefined}
       />
       <Card>

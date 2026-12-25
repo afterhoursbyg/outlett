@@ -11,9 +11,9 @@ export async function limitOutletLookup(headers: Headers) {
   await limitPublicAttempts(headers, "outlet", 10, "Too many Outlet ID attempts. Wait five minutes and try again.");
 }
 
-export async function limitPublicAttempts(headers: Headers, bucket: "outlet" | "sign-in" | "two-factor", max: number, message: string) {
+export async function limitPublicAttempts(headers: Headers, bucket: "outlet" | "sign-in" | "two-factor" | "app-pin" | "app-pin-change", max: number, message: string, userId?: string) {
   const ip = clientIp(headers);
-  const key = ip
+  const key = userId ? sql`${userId}` : ip
     ? sql`encode(sha256(convert_to(network(set_masklen(${ip}::inet,
         case
           when family(${ip}::inet) = 4 then 32

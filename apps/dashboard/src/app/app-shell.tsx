@@ -58,7 +58,7 @@ type ShellProps = {
   isPlatformAdmin: boolean;
   counts: NavCounts;
   outletStore: { id: string; name: string; productStock: boolean };
-  subOutlets: { id: string; name: string; productStock: boolean }[];
+  subOutlets: { id: string; name: string; productStock: boolean; dineInEnabled: boolean }[];
   subOutletId: string;
   children: React.ReactNode;
 };
@@ -279,6 +279,7 @@ export function AppShell({
   const inOutletStore = subOutletId === outletStore.id;
   const location = inOutletStore ? outletStore : subOutlets.find((s) => s.id === subOutletId);
   const subOutletName = location?.name;
+  const showTables = subOutlets.some((subOutlet) => subOutlet.id === subOutletId && subOutlet.dineInEnabled);
 
   const showProductsTab = !inOutletStore && !!location?.productStock;
   const visible = (items: NavItem[]) =>
@@ -286,6 +287,7 @@ export function AppShell({
       (item) =>
         canAny(role, item.permissions) &&
         (item.requires !== "productStock" || showProductsTab) &&
+        (item.href !== "/menu/tables" || showTables) &&
         (item.requires !== "subOutlet" || !inOutletStore),
     );
   // Accountants, inventory managers and sub-outlet staff (billers, waiters, staff) have no
@@ -583,7 +585,7 @@ export function AppShell({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-md sm:px-6">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-md sm:px-6">
             <Tooltip content="Open menu" side="bottom">
               <Button
                 variant="ghost"

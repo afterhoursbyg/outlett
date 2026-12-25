@@ -1,0 +1,1 @@
+ALTER TABLE "sub_outlets" ADD COLUMN "pickup_enabled" boolean DEFAULT true NOT NULL;

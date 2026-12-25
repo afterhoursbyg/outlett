@@ -4,7 +4,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 
 import { toInternalUsername } from "@core/lib/outlet-username";
 import { db } from "@outlett/database";
-import { accounts, auditLog, memberships, sessions, subOutlets, users } from "@outlett/database/schema";
+import { accounts, auditLog, billingAppAssignments, memberships, sessions, subOutlets, users } from "@outlett/database/schema";
 import { isSubOutletRole } from "@outlett/auth/permissions";
 import { hashSecret, isStaffAccount } from "@outlett/auth/pin";
 import { ServiceError } from "@outlett/auth/context";
@@ -195,6 +195,9 @@ export async function removeStaffMember(outletSlug: string, userId: string): Pro
     if (!before) return { ok: false, message: "That team member cannot be removed from this outlet.", at: Date.now() };
 
     await tx.update(memberships).set({ status: "DISABLED", billingPermissions: null }).where(member);
+    await tx.delete(billingAppAssignments).where(and(
+      eq(billingAppAssignments.outletId, access.outletId), eq(billingAppAssignments.userId, userId),
+    ));
     await tx.insert(auditLog).values({
       outletId: access.outletId,
       actorId: session.user.id,

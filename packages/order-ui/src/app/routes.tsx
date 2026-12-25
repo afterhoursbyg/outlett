@@ -61,6 +61,18 @@ function Permission({ permission, children }: { permission: Parameters<ReturnTyp
   return can(permission) ? children : <Navigate replace to={base} />;
 }
 
+function OutletIndex() {
+  const { base, dineInEnabled, defaultOrderType } = useBilling();
+  if (dineInEnabled) return <FloorScreen />;
+  if (defaultOrderType) return <Navigate replace to={`${base}/order`} />;
+  return <p className="p-6 text-sm text-muted-foreground">No order types are available at this sub-outlet.</p>;
+}
+
+function LiveRoute() {
+  const { base, liveViewEnabled } = useBilling();
+  return liveViewEnabled ? <LiveScreen /> : <Navigate replace to={base} />;
+}
+
 export type OrderAppProps = { mode: "pos"; settings?: never } | { mode: "captain"; settings: ReactNode };
 
 export function OrderRoutes({ mode, settings }: OrderAppProps) {
@@ -70,8 +82,8 @@ export function OrderRoutes({ mode, settings }: OrderAppProps) {
       <Route path="sign-in" element={<SignInPage mode={mode} />} />
       <Route path="no-access" element={<NoAccessPage mode={mode} />} />
       <Route path="outlet/:outletSlug" element={<OutletLayout mode={mode} />}>
-        <Route index element={<FloorScreen />} />
-        <Route path="live" element={<LiveScreen />} />
+        <Route index element={<OutletIndex />} />
+        <Route path="live" element={<LiveRoute />} />
         <Route path="order" element={<OrderRoute />} />
         <Route path="order/:orderId" element={<OrderRoute />} />
         <Route path="operations" element={<OperationsScreen />} />

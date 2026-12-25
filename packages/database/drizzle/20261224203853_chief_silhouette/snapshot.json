@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "17430a8c-45af-4069-a0b5-a3583215e3cc",
+  "prevIds": [
+    "d3937713-9c81-4e13-b4bc-29ee451e6176"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "billing_app_assignments",
+        "pin_hash"
+      ],
+      "writes": [
+        "s|col|public.billing_app_assignments.pin_hash",
+        "n|col|public.billing_app_assignments.pin_hash",
+        "e|col|public.billing_app_assignments.pin_hash"
+      ],
+      "reads": [
+        "n|tbl|public.billing_app_assignments",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "pin_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

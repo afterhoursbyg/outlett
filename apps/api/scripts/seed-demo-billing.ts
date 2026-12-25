@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { BILLING_PERMISSIONS, effectiveBillingPermissions, type BillingPermission, type BillingRole } from "@outlett/auth/billing-permissions";
 import type { RequestContext } from "@outlett/auth/context";
 import { hashSecret } from "@outlett/auth/pin";
-import { diningTables, memberships, menuCategories, menuItems, subOutlets, users } from "@outlett/database/schema";
+import { billingAppAssignments, diningTables, memberships, menuCategories, menuItems, subOutlets, users } from "@outlett/database/schema";
 import { withOutlet } from "@outlett/database/with-outlet";
 import { assertOutletUsernameAvailable, insertCredentialUser, lockOutletUsernames } from "../src/modules/auth/services/users";
 import { sendKot, settleOrder } from "../src/modules/billing/services/billing";
@@ -58,7 +58,8 @@ export async function seedDemoBilling(outlet: { id: string; code: string; create
           name: username, email, username, outletCode: outlet.code, passwordHash: await hashSecret(pin),
         });
         await tx.update(users).set({ mustChangePassword: false }).where(eq(users.id, userId));
-        await tx.insert(memberships).values({ ...base, userId, role, billingPermissions: permissions });
+        await tx.insert(memberships).values({ ...base, userId, role });
+        await tx.insert(billingAppAssignments).values({ outletId: outlet.id, userId, role, subOutletId: subOutlet.id, permissions });
         staff.set(username, userId);
       }
 

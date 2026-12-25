@@ -6,7 +6,7 @@ import { Check, Loader2, MapPin, Pencil, Plus, Power, PowerOff, Settings, Trash2
 import { Fragment, useState, useTransition } from "react";
 
 import { initialActionState } from "@/shared/api/action-state";
-import { createSubOutletAction, deleteSubOutletAction, renameSubOutletAction, setProductStockAction, toggleSubOutletAction } from "@/features/inventory/api";
+import { createSubOutletAction, deleteSubOutletAction, renameSubOutletAction, setDeliveryAction, setDineInAction, setLiveViewAction, setPickupAction, setProductStockAction, toggleSubOutletAction } from "@/features/inventory/api";
 import { Badge } from "@ui/badge";
 import { Button } from "@ui/button";
 import { useConfirm } from "@ui/confirm-dialog";
@@ -22,7 +22,7 @@ import { Status } from "@/shared/ui/form-parts";
 import { DataTable, Td, Th } from "@/shared/ui/page-parts";
 import { RecordLogsButton } from "@/shared/ui/record-logs";
 
-type Row = { id: string; name: string; active: boolean; productStock: boolean; createdAt: string; updatedAt: string | null };
+type Row = { id: string; name: string; active: boolean; dineInEnabled: boolean; pickupEnabled: boolean; deliveryEnabled: boolean; liveViewEnabled: boolean; productStock: boolean; createdAt: string; updatedAt: string | null };
 
 function ToggleButton({ outletSlug, row }: { outletSlug: string; row: Row }) {
   const [pending, start] = useTransition();
@@ -54,7 +54,12 @@ function DeleteButton({ outletSlug, row }: { outletSlug: string; row: Row }) {
   );
 }
 
-function ProductStockSetting({ outletSlug, row }: { outletSlug: string; row: Row }) {
+function SubOutletSetting({ checked, label, description, save }: {
+  checked: boolean;
+  label: string;
+  description: string;
+  save: (enabled: boolean) => ReturnType<typeof setDineInAction>;
+}) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; message: string; at: number } | null>(null);
   return (
@@ -62,14 +67,25 @@ function ProductStockSetting({ outletSlug, row }: { outletSlug: string; row: Row
       <label className="flex items-start gap-3 text-sm">
         <FormInput
           type="checkbox"
-          checked={row.productStock}
+          checked={checked}
           disabled={pending}
-          onChange={(e) => start(async () => { const r = await setProductStockAction(outletSlug, row.id, e.target.checked); setResult(r); if (r.ok) notify(r.message); })}
+          onChange={(event) => {
+            const enabled = event.target.checked;
+            start(async () => {
+              try {
+                const response = await save(enabled);
+                setResult(response);
+                if (response.ok) notify(response.message);
+              } catch (error) {
+                setResult({ ok: false, message: error instanceof Error ? error.message : "Could not save the setting.", at: Date.now() });
+              }
+            });
+          }}
           className="mt-0.5 size-4 accent-[var(--primary)]"
         />
         <span>
-          <span className="font-medium">Maintain product-level stock</span>
-          <span className="mt-0.5 block text-muted-foreground">Keep a separate stock of finished products (codes P001, P002…) next to raw materials. Products can be written off and transferred to other sub-outlets that also keep product stock. Outlet Store never holds products. Raw materials are always tracked.</span>
+          <span className="font-medium">{label}</span>
+          <span className="mt-0.5 block text-muted-foreground">{description}</span>
         </span>
       </label>
       {result?.message && <Status state={result} />}
@@ -118,7 +134,23 @@ function SubOutletRow({ outletSlug, row }: { outletSlug: string; row: Row }) {
                 {!state.ok && state.message && <p className="w-full text-xs text-red-600">{state.message}</p>}
               </Form>
             ) : (
-              <ProductStockSetting outletSlug={outletSlug} row={row} />
+              <div className="space-y-4">
+                <SubOutletSetting checked={row.dineInEnabled} label="Dine-in"
+                  description="Enable tables and kitchen order tickets. Turn it off to bill directly from the item screen."
+                  save={(enabled) => setDineInAction(outletSlug, row.id, enabled)} />
+                <SubOutletSetting checked={row.pickupEnabled} label="Pickup"
+                  description="Allow new pickup orders in Billing."
+                  save={(enabled) => setPickupAction(outletSlug, row.id, enabled)} />
+                <SubOutletSetting checked={row.deliveryEnabled} label="Delivery"
+                  description="Allow new delivery orders in Billing."
+                  save={(enabled) => setDeliveryAction(outletSlug, row.id, enabled)} />
+                <SubOutletSetting checked={row.liveViewEnabled} label="Live view"
+                  description="Show Live view in Billing and Pending bills in Captain."
+                  save={(enabled) => setLiveViewAction(outletSlug, row.id, enabled)} />
+                <SubOutletSetting checked={row.productStock} label="Maintain product-level stock"
+                  description="Track finished-product stock separately from raw materials."
+                  save={(enabled) => setProductStockAction(outletSlug, row.id, enabled)} />
+              </div>
             )}
           </Td>
         </tr>

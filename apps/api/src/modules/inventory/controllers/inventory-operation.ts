@@ -134,6 +134,22 @@ export const POST = operationHandler({
     const { args } = parseOperationInput(inventoryOperationSchemas.setStockQuantityAction, rawArgs);
     return operations.setStockQuantityAction(args[0], args[1]);
   },
+  setPickupAction: async (rawArgs) => {
+    const { args } = parseOperationInput(inventoryOperationSchemas.setPickupAction, rawArgs);
+    return subOutletOperations.setPickupAction(...args);
+  },
+  setDeliveryAction: async (rawArgs) => {
+    const { args } = parseOperationInput(inventoryOperationSchemas.setDeliveryAction, rawArgs);
+    return subOutletOperations.setDeliveryAction(...args);
+  },
+  setLiveViewAction: async (rawArgs) => {
+    const { args } = parseOperationInput(inventoryOperationSchemas.setLiveViewAction, rawArgs);
+    return subOutletOperations.setLiveViewAction(...args);
+  },
+  setDineInAction: async (rawArgs) => {
+    const { args: [outletSlug, subOutletId, enabled] } = parseOperationInput(inventoryOperationSchemas.setDineInAction, rawArgs);
+    return subOutletOperations.setDineInAction(outletSlug, subOutletId, enabled);
+  },
   setProductStockAction: async (rawArgs) => {
     const { args } = parseOperationInput(inventoryOperationSchemas.setProductStockAction, rawArgs);
     return subOutletOperations.setProductStockAction(...([args[0] ?? null, args[1] ?? null, args[2] ?? null] as Parameters<typeof subOutletOperations.setProductStockAction>));

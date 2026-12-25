@@ -21,9 +21,13 @@ export const POST = operationHandler({
     const [outletSlug, userId, role, permissions] = args;
     return operations.saveBillingPermissionsAction(outletSlug, userId, role, permissions as string[]);
   },
+  changeAppPinAction: async (rawArgs) => {
+    const { args } = parseOperationInput(billerAppOperationSchemas.changeAppPinAction, rawArgs);
+    return operations.changeAppPinAction(...args);
+  },
   setBillingRoleAction: async (rawArgs) => {
     const { args } = parseOperationInput(billerAppOperationSchemas.setBillingRoleAction, rawArgs);
-    const [outletSlug, userId, role, permissions] = args;
-    return operations.setBillingRoleAction(outletSlug, userId, role, permissions as string[] | null);
+    const [outletSlug, userId, role, permissions, subOutletId, pin] = args;
+    return operations.setBillingRoleAction(outletSlug, userId, role, permissions as string[] | null, subOutletId, pin);
   },
 });

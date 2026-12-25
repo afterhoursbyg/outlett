@@ -1,0 +1,1 @@
+ALTER TABLE "sub_outlets" ADD COLUMN "live_view_enabled" boolean DEFAULT true NOT NULL;

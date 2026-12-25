@@ -4,11 +4,10 @@ import { FormSelect } from "@ui/form-field";
 import { Form } from "@ui/form";
 import { LoadingRows } from "@ui/skeleton";
 
-import { Ban, Bike, ChevronLeft, Eye, History, LayoutGrid, Loader2, Printer, Search, SquarePen, type LucideIcon } from "lucide-react";
+import { Ban, Bike, Eye, History, LayoutGrid, Loader2, Printer, Search, SquarePen, type LucideIcon } from "lucide-react";
 import { DiningTableIcon } from "@ui/dining-table-icon";
 import { PaperBag } from "lucide-react";
 import Link from "@outlett/api-client/router";
-import { useRouter } from "@outlett/api-client/router";
 import { useState } from "react";
 
 import { ErrorNote, Modal, ScreenState } from "../../shared/ui/modal";
@@ -29,8 +28,8 @@ import { cn } from "@ui/utils";
 const TYPES: readonly (readonly ["all" | OrderType, string, LucideIcon])[] = [
   ["all", "All", LayoutGrid],
   ["DINE_IN", "Dine In", DiningTableIcon],
-  ["DELIVERY", "Delivery", Bike],
   ["TAKEAWAY", "Pick Up", PaperBag],
+  ["DELIVERY", "Delivery", Bike],
 ];
 const typeLabel = { DINE_IN: "Dine In", TAKEAWAY: "Pick Up", DELIVERY: "Delivery" } as const;
 
@@ -58,8 +57,7 @@ const moment = (date: string, time: string, fallback: string) => (date ? `${date
 
 /** Bills of the last three days (or of a searched period), a page at a time, with the counter's corrections. */
 export function BillsScreen() {
-  const { base, can, mode } = useBilling();
-  const router = useRouter();
+  const { base, can, mode, dineInEnabled, pickupEnabled, deliveryEnabled } = useBilling();
   const [type, setType] = useState<"all" | OrderType>("all");
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>("latest");
   const [page, setPage] = useState(1);
@@ -69,6 +67,15 @@ export function BillsScreen() {
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [cancelling, setCancelling] = useState<OrderRow | null>(null);
   const [logsFor, setLogsFor] = useState<OrderRow | null>(null);
+
+  const availableTypes = TYPES.filter(([key]) =>
+    (key !== "DINE_IN" || dineInEnabled) && (key !== "TAKEAWAY" || pickupEnabled) && (key !== "DELIVERY" || deliveryEnabled),
+  );
+  const showTypeFilters = mode === "pos" && availableTypes.filter(([key]) => key !== "all").length > 1;
+  if (mode === "pos" && type !== "all" && (!showTypeFilters || !availableTypes.some(([key]) => key === type))) {
+    setType("all");
+    setPage(1);
+  }
 
   const { fromDate, fromTime, toDate, toTime, ...rest } = filters;
   const orders = useOrderSearch({
@@ -88,17 +95,16 @@ export function BillsScreen() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-stretch border-b px-3 sm:px-5">
-        <div role={mode === "pos" ? "tablist" : undefined} className="no-scrollbar flex flex-1 overflow-x-auto overflow-y-hidden">
-          {mode === "pos" && TYPES.map(([key, label, Icon]) => (
+      {showTypeFilters && (
+        <div role="tablist" className="no-scrollbar flex overflow-x-auto overflow-y-hidden border-b px-3 sm:px-5">
+          {availableTypes.map(([key, label, Icon]) => (
             <button key={key} type="button" role="tab" aria-selected={type === key} onClick={() => first(setType)(key)} className={cn("flex w-24 shrink-0 flex-col items-center gap-1 border-b-2 py-3 text-sm font-medium transition-colors sm:w-32", type === key ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
               <Icon className="size-6" />
               {label}
             </button>
           ))}
         </div>
-        <Button variant="outline" className="my-auto ml-2" onClick={() => router.back()}><ChevronLeft />Back</Button>
-      </div>
+      )}
 
       <div className="min-w-0 flex-1 space-y-2 p-3 sm:p-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

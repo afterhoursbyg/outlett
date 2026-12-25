@@ -11,7 +11,10 @@ export function BillingRealtime() {
     if (!change || change === "session") {
       void client.invalidateQueries({ queryKey: billingKeys.session(outletSlug, mode) });
     }
-    if (change === "session") return;
+    if (change === "session") {
+      void client.invalidateQueries({ queryKey: billingKeys.outlet(outletSlug) });
+      return;
+    }
     void client.invalidateQueries({
       queryKey: billingKeys.outlet(outletSlug),
       predicate: ({ queryKey }) => change

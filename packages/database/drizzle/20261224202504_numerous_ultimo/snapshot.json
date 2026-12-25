@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d3937713-9c81-4e13-b4bc-29ee451e6176",
+  "prevIds": [
+    "52d47e60-7207-4a7c-b5ba-81632f553ab2"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sub_outlets",
+        "dine_in_enabled"
+      ],
+      "writes": [
+        "s|col|public.sub_outlets.dine_in_enabled",
+        "n|col|public.sub_outlets.dine_in_enabled",
+        "e|col|public.sub_outlets.dine_in_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "dine_in_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

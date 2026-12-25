@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { canUseBillingApp, effectiveBillingPermissions, parseBillingPermissions } from "@outlett/auth/billing-permissions";
-import { kotSchema, orderSearchSchema, settleSchema } from "@outlett/validators/billing";
+import { billItemsSchema, kotSchema, orderSearchSchema, settleSchema } from "@outlett/validators/billing";
 import { isCalendarDate } from "@outlett/validators/dates";
 import { monthSchema } from "@outlett/validators/salaries";
 
@@ -37,6 +37,13 @@ test("pickup and delivery are automatic in Billing and excluded from Captain", (
   const legacyStaff = effectiveBillingPermissions("STAFF", ["order:pickup"]);
   assert.equal(canUseBillingApp("STAFF", legacyStaff, "pos"), true);
   assert.equal(canUseBillingApp("STAFF", legacyStaff, "captain"), false);
+});
+
+test("direct bills validate the optional cart discount", () => {
+  const input = { type: "TAKEAWAY", items: [{ menuItemId: "10000000-0000-4000-8000-000000000001", qty: 1 }] };
+  assert.equal(billItemsSchema.parse({ ...input, discount: "12.50" }).discount, "12.50");
+  assert.equal(billItemsSchema.safeParse({ ...input, discount: "-1" }).success, false);
+  assert.equal(billItemsSchema.safeParse({ ...input, items: [] }).success, false);
 });
 
 test("settlement accepts a tip while preserving payments that omit it", () => {

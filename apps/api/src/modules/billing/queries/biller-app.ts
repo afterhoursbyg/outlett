@@ -1,7 +1,7 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
-import { db } from "@outlett/database";
-import { memberships, subOutlets, users } from "@outlett/database/schema";
+import { withOutlet } from "@outlett/database/with-outlet";
+import { billingAppAssignments, memberships, subOutlets, users } from "@outlett/database/schema";
 
 import { requireOutletContext, requirePermission } from "../../auth/session";
 
@@ -18,32 +18,33 @@ export async function loadBillerAppData(routeParams: { outletSlug: string }, que
   const searchParams = query;
   const { outletSlug } = params;
   const sp = searchParams;
-  const { access } = await requireOutletContext(outletSlug);
+  const { access, ctx, subOutlets: locations } = await requireOutletContext(outletSlug);
   requirePermission(access.role, ["staff:manage", "item:write"]);
   const tab: TabKey = TABS.find((t) => t.key === sp.tab)?.key ?? "billers";
   const base = `/outlet/${outletSlug}`;
   const isOwner = access.role === "OWNER";
 
-  const { people, staff } = await db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.outlet_ids', ${access.outletId}, true)`);
-    const people = await tx
-      .select({ id: users.id, name: users.name, email: users.email, username: users.displayUsername, role: memberships.role, status: users.status, subOutletName: subOutlets.name, subOutletActive: subOutlets.active, billingPermissions: memberships.billingPermissions })
-      .from(memberships).innerJoin(users, eq(memberships.userId, users.id))
-      .leftJoin(subOutlets, and(eq(subOutlets.id, memberships.subOutletId), eq(subOutlets.outletId, memberships.outletId), eq(subOutlets.outletStock, false)))
-      .where(and(eq(memberships.outletId, access.outletId), eq(memberships.status, "ACTIVE"), inArray(memberships.role, ["BILLER", "WAITER"])))
+  const { people, staff } = await withOutlet(ctx, async (tx) => {
+    const people = await tx.select({
+      id: users.id, name: users.name, email: users.email, username: users.displayUsername,
+      role: billingAppAssignments.role, dashboardRole: memberships.role, status: users.status,
+      subOutletName: subOutlets.name, subOutletActive: subOutlets.active, billingPermissions: billingAppAssignments.permissions,
+    })
+      .from(billingAppAssignments)
+      .innerJoin(memberships, and(eq(memberships.outletId, billingAppAssignments.outletId), eq(memberships.userId, billingAppAssignments.userId)))
+      .innerJoin(users, eq(memberships.userId, users.id))
+      .innerJoin(subOutlets, and(eq(subOutlets.id, billingAppAssignments.subOutletId), eq(subOutlets.outletId, memberships.outletId)))
+      .where(and(eq(memberships.outletId, access.outletId), eq(memberships.status, "ACTIVE"), eq(users.platformAdmin, false)))
       .orderBy(asc(sql`lower(${users.name})`));
     const staff = isOwner ? await tx
-      .select({ id: users.id, name: users.name, username: users.displayUsername, subOutletName: subOutlets.name })
+      .select({ id: users.id, name: users.name, username: users.displayUsername, role: memberships.role, subOutletId: memberships.subOutletId })
       .from(memberships).innerJoin(users, eq(memberships.userId, users.id))
-      .innerJoin(subOutlets, and(eq(subOutlets.id, memberships.subOutletId), eq(subOutlets.outletId, memberships.outletId)))
-      .where(and(
-        eq(memberships.outletId, access.outletId), eq(memberships.status, "ACTIVE"), eq(memberships.role, "STAFF"),
-        eq(users.status, "ACTIVE"), eq(users.platformAdmin, false), eq(subOutlets.active, true), eq(subOutlets.outletStock, false),
-      ))
+      .where(and(eq(memberships.outletId, access.outletId), eq(memberships.status, "ACTIVE"),
+        eq(users.status, "ACTIVE"), eq(users.platformAdmin, false)))
       .orderBy(asc(sql`lower(${users.name})`), asc(users.id)) : [];
     return { people, staff };
   });
-  return { tab, people, staff, outletSlug, base, isOwner };
+  return { tab, people, staff, locations: locations.filter((location) => !location.outletStock), outletSlug, base, isOwner };
 }
 
 export type BillerAppData = Awaited<ReturnType<typeof loadBillerAppData>>;

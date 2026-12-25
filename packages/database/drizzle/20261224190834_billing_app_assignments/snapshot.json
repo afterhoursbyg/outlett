@@ -1,0 +1,327 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "52d47e60-7207-4a7c-b5ba-81632f553ab2",
+  "prevIds": [
+    "f82c01bb-af08-4d13-9c83-60c201919630"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "billing_app_assignments"
+      ],
+      "writes": [
+        "s|tbl|public.billing_app_assignments",
+        "n|tbl|public.billing_app_assignments",
+        "e|tbl|public.billing_app_assignments",
+        "n|rel|public.billing_app_assignments",
+        "n|type|public.billing_app_assignments",
+        "n|rel|public.billing_app_assignments_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "sub_outlets"
+      ],
+      "writes": [
+        "s|uq|public.sub_outlets.sub_outlets_outlet_id_id_unique",
+        "n|uq|public.sub_outlets.sub_outlets_outlet_id_id_unique",
+        "e|uq|public.sub_outlets.sub_outlets_outlet_id_id_unique",
+        "n|con|public.sub_outlets.sub_outlets_outlet_id_id_unique",
+        "n|rel|public.sub_outlets_outlet_id_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.sub_outlets.outlet_id",
+        "n|col|public.sub_outlets.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "billing_app_assignments",
+        "billing_app_assignments_user_role_idx"
+      ],
+      "writes": [
+        "s|idx|public.billing_app_assignments_user_role_idx",
+        "n|idx|public.billing_app_assignments_user_role_idx",
+        "e|idx|public.billing_app_assignments_user_role_idx",
+        "n|rel|public.billing_app_assignments_user_role_idx"
+      ],
+      "reads": [
+        "n|tbl|public.billing_app_assignments",
+        "n|sch|public",
+        "n|col|public.billing_app_assignments.user_id",
+        "n|col|public.billing_app_assignments.role"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "billing_app_assignments"
+      ],
+      "writes": [
+        "s|fk|public.billing_app_assignments.billing_app_assignments_membership_fk",
+        "n|fk|public.billing_app_assignments.billing_app_assignments_membership_fk",
+        "e|fk|public.billing_app_assignments.billing_app_assignments_membership_fk",
+        "n|con|public.billing_app_assignments.billing_app_assignments_membership_fk"
+      ],
+      "reads": [
+        "n|tbl|public.billing_app_assignments",
+        "n|sch|public",
+        "n|tbl|public.memberships",
+        "n|sch|public",
+        "n|col|public.billing_app_assignments.user_id",
+        "n|col|public.billing_app_assignments.outlet_id",
+        "n|col|public.memberships.user_id",
+        "n|col|public.memberships.outlet_id",
+        "e|uniqueness|public.memberships.outlet_id.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "billing_app_assignments"
+      ],
+      "writes": [
+        "s|fk|public.billing_app_assignments.billing_app_assignments_location_fk",
+        "n|fk|public.billing_app_assignments.billing_app_assignments_location_fk",
+        "e|fk|public.billing_app_assignments.billing_app_assignments_location_fk",
+        "n|con|public.billing_app_assignments.billing_app_assignments_location_fk"
+      ],
+      "reads": [
+        "n|tbl|public.billing_app_assignments",
+        "n|sch|public",
+        "n|tbl|public.sub_outlets",
+        "n|sch|public",
+        "n|col|public.billing_app_assignments.outlet_id",
+        "n|col|public.billing_app_assignments.sub_outlet_id",
+        "n|col|public.sub_outlets.outlet_id",
+        "n|col|public.sub_outlets.id",
+        "e|uniqueness|public.sub_outlets.id.outlet_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "billing_app_assignments",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "role",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "sub_outlet_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "permissions",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "billing_app_assignments_user_role_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "role",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "billing_app_assignments_membership_fk",
+        "nameExplicit": true,
+        "columns": [
+          "user_id",
+          "outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "memberships",
+        "columnsTo": [
+          "user_id",
+          "outlet_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "billing_app_assignments_location_fk",
+        "nameExplicit": true,
+        "columns": [
+          "outlet_id",
+          "sub_outlet_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sub_outlets",
+        "columnsTo": [
+          "outlet_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "billing_app_assignments_pkey",
+        "columns": [
+          "outlet_id",
+          "user_id",
+          "role"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sub_outlets",
+        "name": "sub_outlets_outlet_id_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          "outlet_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billing_app_assignments",
+        "name": "billing_app_assignments_role_check",
+        "value": "\"role\" in ('BILLER', 'WAITER')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

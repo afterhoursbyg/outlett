@@ -6,7 +6,7 @@ import { withOutlet, type Tx } from "@outlett/database/with-outlet";
 import { authorizeBilling, ServiceError, type RequestContext } from "@outlett/auth/context";
 import { DINE_IN_SESSION_MS, isGuestOrderingUnlocked, resolveGuestOrdering, menuAreaKey, menuOptions, type DineInOrderingStatus, type DineInRequest, type MenuDetails } from "@outlett/types/menu";
 import { ApiProblem } from "../../../server/errors";
-import { sendKotInTransaction } from "./billing";
+import { assertBillingLocation, sendKotInTransaction } from "./billing";
 
 type GuestTable = { id: string; outletId: string; locationId: string; area: string; ordering: DineInOrdering | null; openOrderId?: string };
 type GuestLine = { menuItemId: string; variantId?: string; qty: number };
@@ -28,7 +28,7 @@ async function tableForUpdate(tx: Tx, id: string, ctx?: RequestContext) {
     join sub_outlets s on s.id = t.sub_outlet_id and s.outlet_id = t.outlet_id
     join outlets o on o.id = t.outlet_id
     where t.id = ${id} and t.active and s.active and not s.outlet_stock
-      and s.dine_in_qr_enabled and o.status = 'ACTIVE'
+      and s.dine_in_enabled and s.dine_in_qr_enabled and o.status = 'ACTIVE'
       ${ctx ? sql`and t.outlet_id = ${ctx.outletId} and t.sub_outlet_id = ${ctx.subOutletId}` : sql``}
     for update of t`);
   if (!table) return undefined;
@@ -37,7 +37,7 @@ async function tableForUpdate(tx: Tx, id: string, ctx?: RequestContext) {
     select (select r.id from orders r where r.table_id = ${table.id}
       and r.outlet_id = ${table.outletId} and r.sub_outlet_id = s.id and r.status = 'OPEN') as "openOrderId"
     from sub_outlets s join outlets o on o.id = s.outlet_id
-    where s.id = ${table.locationId} and s.active and not s.outlet_stock and s.dine_in_qr_enabled and o.status = 'ACTIVE'`);
+    where s.id = ${table.locationId} and s.active and not s.outlet_stock and s.dine_in_enabled and s.dine_in_qr_enabled and o.status = 'ACTIVE'`);
   return enabled ? { ...table, openOrderId: enabled.openOrderId ?? undefined } : undefined;
 }
 
@@ -123,6 +123,7 @@ export function setGuestOrdering(ctx: RequestContext, id: string, unlock: boolea
 export function reviewGuestRequest(ctx: RequestContext, id: string, requestId: string, approve: boolean) {
   authorizeBilling(ctx, "order:take");
   return withOutlet(ctx, async (tx) => {
+    await assertBillingLocation(tx, ctx);
     const runningOrder = (lock: boolean) => tx.execute<{ id: string; status: string }>(sql`
       select id, status::text from orders where table_id = ${id} and outlet_id = ${ctx.outletId}
         and sub_outlet_id = ${ctx.subOutletId} and status in ('OPEN', 'BILLED')

@@ -12,6 +12,6 @@ export const POST = operationHandler({
   },
   resolveSignedInDestination: async (rawArgs) => {
     const { args } = parseOperationInput(billingSignInOperationSchemas.resolveSignedInDestination, rawArgs);
-    return operations.resolveSignedInDestination(args[0], args[1]);
+    return operations.resolveSignedInDestination(args[0], args[1], args[2]);
   },
 });

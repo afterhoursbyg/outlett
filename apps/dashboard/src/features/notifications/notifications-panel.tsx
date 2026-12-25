@@ -12,7 +12,6 @@ import {
   CalendarX,
   ChevronRight,
   PackageX,
-  RefreshCw,
   Trash2,
   UndoDot,
   Wallet,
@@ -128,7 +127,6 @@ export function NotificationsPanel({ outletSlug, subOutletId, count }: { outletS
               <h2 className="font-semibold">Notifications</h2>
               {items && <p className="text-xs text-muted-foreground">{items.length ? `${items.length} notification${items.length === 1 ? "" : "s"}` : "All caught up"}</p>}
             </div>
-            <IconAction label="Refresh" icon={RefreshCw} pending={notifications.isFetching} onClick={() => void notifications.refetch()} />
             <IconAction label="Close" icon={X} onClick={() => setOpen(false)} />
           </header>
 

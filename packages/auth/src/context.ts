@@ -6,6 +6,7 @@ export type RequestContext = {
   outletId: string;
   /** The sub-outlet (area) the request works in: stock, purchases, wastage, transfers and closing are scoped to it. */
   subOutletId: string;
+  dineInEnabled?: boolean;
   role: AppRole;
   allowedOutletIds: readonly string[];
   isPlatformAdmin: boolean;

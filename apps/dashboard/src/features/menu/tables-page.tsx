@@ -17,7 +17,7 @@ export default function MenuTablesPage() {
           <Card>
             <CardContent className="p-5">
               {data.view === "restricted" ? (
-                <EmptyState icon={DiningTableIcon} title={`${data.subOutlet.name} has no tables`} description="Switch to a sub-outlet from the location picker to manage its tables." />
+                <EmptyState icon={DiningTableIcon} title={`${data.subOutlet.name} has no tables`} description={data.subOutlet.outletStock ? "Switch to a sub-outlet from the location picker to manage its tables." : "Turn on Dine-in in the sub-outlet settings to manage tables."} />
               ) : <TablesManager outletSlug={data.outletSlug} tables={data.tables} canWrite={data.canWrite} />}
             </CardContent>
           </Card>

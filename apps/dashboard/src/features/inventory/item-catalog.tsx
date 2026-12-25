@@ -44,7 +44,7 @@ function View({ payload }: { payload: ItemCatalogData }) {
 
   return (
     <>
-      <PageHeader title={c.plural} description={kind === "PRODUCT" ? `${c.blurb} Shared by every sub-outlet.` : `The ${c.blurb}, shared by every sub-outlet: code, name, category, base unit, low stock alert and par level. New stock enters Outlet Store and reaches a sub-outlet when it is issued. Quantities on hand live on the Stock page.`} />
+      <PageHeader title={c.plural} description={kind === "PRODUCT" ? `${c.blurb} Shared by every sub-outlet.` : undefined} />
       {canWrite && <div className="mb-6">{form}</div>}
 
       {all.length === 0 ? (

@@ -9,7 +9,7 @@ export async function GET(request: Request, { params }: { params: { outletSlug: 
     return {
       outletSlug,
       outletName: access.outletName,
-      subOutlet: { id: subOutlet.id, name: subOutlet.name },
+      subOutlet: { id: subOutlet.id, name: subOutlet.name, dineInEnabled: subOutlet.dineInEnabled, pickupEnabled: subOutlet.pickupEnabled, deliveryEnabled: subOutlet.deliveryEnabled, liveViewEnabled: subOutlet.liveViewEnabled },
       locations: locations.map(({ id, name }) => ({ id, name })),
       userName: session.user.name,
       roleLabel: roleLabel(access.role),

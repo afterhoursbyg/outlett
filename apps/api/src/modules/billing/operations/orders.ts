@@ -2,8 +2,8 @@ import { notifyBillingChange } from "../changes";
 import { requireBillingContext } from "../context";
 import { ServiceError } from "@outlett/auth/context";
 import { rememberSubOutlet } from "../../auth/session";
-import { cancelOrder, changeOrderItem, editSettledBill, findOrderByNo, generateBill, sendKot, shiftTable, updateOrderDetails, setItemAvailability, setOrderDiscount, setOrderPackingCharge, setOrderTip, settleOrder } from "../services/billing";
-import { billEditSchema, cancelSchema, discountSchema, kotSchema, orderDetailsSchema, packingSchema, tipSchema, settleSchema } from "@outlett/validators/billing";
+import { billOrderItems, cancelOrder, changeOrderItem, editSettledBill, findOrderByNo, generateBill, sendKot, shiftTable, updateOrderDetails, setItemAvailability, setOrderDiscount, setOrderPackingCharge, setOrderTip, settleOrder } from "../services/billing";
+import { billEditSchema, billItemsSchema, cancelSchema, discountSchema, kotSchema, orderDetailsSchema, packingSchema, tipSchema, settleSchema } from "@outlett/validators/billing";
 
 export type BillingResult<T = undefined> = { ok: true; message: string; data: T } | { ok: false; message: string };
 
@@ -30,6 +30,16 @@ export async function sendKotAction(outletSlug: string, payload: unknown) {
   return run(async () => {
     const r = await sendKot(ctx, parsed.data);
     return { message: `KOT ${r.kotNo} sent for order #${r.orderNo}.`, data: r };
+  }, ctx.outletId);
+}
+
+export async function billItemsAction(outletSlug: string, payload: unknown) {
+  const { ctx } = await requireBillingContext(outletSlug);
+  const parsed = billItemsSchema.safeParse(payload);
+  if (!parsed.success) return invalid(parsed.error.issues[0]?.message);
+  return run(async () => {
+    const data = await billOrderItems(ctx, parsed.data);
+    return { message: `Bill #${data.orderNo} generated.`, data };
   }, ctx.outletId);
 }
 

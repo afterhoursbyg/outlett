@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { BillingMenu, OrderDetail, OrderLog } from "@outlett/types/billing";
-import type { KotInput, SettleInput } from "@outlett/validators/billing";
+import type { BillItemsInput, KotInput, SettleInput } from "@outlett/validators/billing";
 import { notify } from "@ui/toast";
 import { useBilling } from "../../shared/outlet-session";
 import { billingKeys, getOutletJson, type Scope } from "../../shared/outlet-api";
-import { billAction, cancelAction, editBillAction, changeItemAction, discountAction, packingAction, sendKotAction, settleAction, shiftTableAction, tipAction, updateDetailsAction, type BillingResult } from "./api";
+import { billAction, billItemsAction, cancelAction, editBillAction, changeItemAction, discountAction, packingAction, sendKotAction, settleAction, shiftTableAction, tipAction, updateDetailsAction, type BillingResult } from "./api";
 
 export function useMenu() {
   const s = useBilling();
@@ -51,6 +51,7 @@ function useBillingMutation<V, T>(name: string, action: (outletSlug: string, var
 
 export type KotVariables = KotInput;
 
+export const useBillItems = () => useBillingMutation("bill-items", (slug, v: BillItemsInput) => billItemsAction(slug, v), billingKeys.orders, { quiet: true });
 export const useSendKot = () => useBillingMutation("kot", (slug, v: KotVariables) => sendKotAction(slug, v), billingKeys.orders);
 export type OrderDetailsVariables = { orderId: string; customerName: string; customerPhone: string; persons: string; note: string };
 export const useUpdateDetails = () => useBillingMutation("details", (slug, { orderId, ...details }: OrderDetailsVariables) => updateDetailsAction(slug, orderId, details), billingKeys.orders);

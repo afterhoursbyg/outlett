@@ -16,3 +16,6 @@ export const saveBillingPermissionsAction = (...args: Parameters<typeof Operatio
 
 export const setBillingRoleAction = (...args: Parameters<typeof Operations.setBillingRoleAction>) =>
   postOperation<Awaited<ReturnType<typeof Operations.setBillingRoleAction>>>("/api/dashboard/biller-app/setBillingRoleAction", args);
+
+export const changeAppPinAction = (...args: Parameters<typeof Operations.changeAppPinAction>) =>
+  postOperation<Awaited<ReturnType<typeof Operations.changeAppPinAction>>>("/api/dashboard/biller-app/changeAppPinAction", args);

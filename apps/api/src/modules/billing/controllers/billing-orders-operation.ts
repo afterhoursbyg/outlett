@@ -4,6 +4,10 @@ import { operationHandler } from "../../../server/http";
 import * as operations from "../operations/orders";
 
 export const POST = operationHandler({
+  billItemsAction: async (rawArgs) => {
+    const { args: [outletSlug, payload] } = parseOperationInput(billingOrdersOperationSchemas.billItemsAction, rawArgs);
+    return operations.billItemsAction(outletSlug, payload);
+  },
   sendKotAction: async (rawArgs) => {
     const { args } = parseOperationInput(billingOrdersOperationSchemas.sendKotAction, rawArgs);
     return operations.sendKotAction(...([args[0] ?? null, args[1] ?? null] as Parameters<typeof operations.sendKotAction>));

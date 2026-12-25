@@ -82,7 +82,7 @@ const fieldLabels: Record<string, string> = {
   reason: "Reason", returnStatus: "Return status", qty: "Quantity", occurredOn: "Business date", enabled: "Enabled",
   name: "Name", symbol: "Symbol", code: "Code", shortCode: "Short code", price: "Price", kind: "Type", categoryId: "Category", baseUnitId: "Base unit",
   lowStockAlert: "Low stock alert", parLevel: "Par level", openingQty: "Opening stock", openingCost: "Opening cost / unit",
-  unavailableAreas: "Unavailable areas", active: "Status", billingPermissions: "Billing permissions", productStockEnabled: "Product stock", role: "Role", subOutletId: "Works in", email: "Email", username: "Username",
+  unavailableAreas: "Unavailable areas", active: "Status", billingApp: "App", billingPermissions: "Billing permissions", dineInEnabled: "Dine-in", pickupEnabled: "Pickup", deliveryEnabled: "Delivery", liveViewEnabled: "Live view", productStockEnabled: "Product stock", role: "Role", subOutletId: "Works in", email: "Email", username: "Username",
   phone: "Phone", paymentTerms: "Payment terms", accountHolder: "Account holder", bankName: "Bank", accountNumber: "Account number",
   ifsc: "IFSC", branch: "Branch", itemIds: "Raw materials", qrUploaded: "Payment QR", qrRemoved: "Payment QR removed",
   saleDate: "Sale date", cash: "Cash", upi: "UPI", card: "Card", other: "Other", total: "Total", note: "Note",
@@ -108,7 +108,7 @@ function show(key: string, value: unknown, names: Names): string {
   if (value === null || value === undefined || value === "") return "—";
   if (key === "enabled") return value ? "On" : "Off";
   if (key === "active") return value ? "Active" : "Inactive";
-  if (key === "productStockEnabled") return value ? "On" : "Off";
+  if (key === "productStockEnabled" || key === "dineInEnabled" || key === "pickupEnabled" || key === "deliveryEnabled" || key === "liveViewEnabled") return value ? "On" : "Off";
   if (key === "qrUploaded" || key === "qrRemoved") return value ? "Yes" : "No";
   if (key === "role") return roleLabel(String(value));
   if (key === "kind") return value === "PRODUCT" ? "Product" : "Raw material";

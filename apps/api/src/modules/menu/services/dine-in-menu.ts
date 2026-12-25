@@ -11,7 +11,7 @@ export async function setDineInQr(ctx: RequestContext, enabled: boolean) {
   if (ctx.role !== "OWNER" && ctx.role !== "MANAGER") throw new ServiceError("Only an owner or manager can change Dine-in QR settings.");
   return withOutlet(ctx, async (tx) => {
     const [location] = await tx.update(subOutlets).set({ dineInQrEnabled: enabled })
-      .where(and(eq(subOutlets.id, ctx.subOutletId), eq(subOutlets.outletId, ctx.outletId), eq(subOutlets.outletStock, false), eq(subOutlets.active, true)))
+      .where(and(eq(subOutlets.id, ctx.subOutletId), eq(subOutlets.outletId, ctx.outletId), eq(subOutlets.outletStock, false), eq(subOutlets.active, true), eq(subOutlets.dineInEnabled, true)))
       .returning({ id: subOutlets.id });
     if (!location) throw new ServiceError("Choose an active dining location.");
     if (!enabled) await tx.update(diningTables).set({ dineInOrdering: null }).where(and(eq(diningTables.outletId, ctx.outletId), eq(diningTables.subOutletId, location.id)));

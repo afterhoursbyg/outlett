@@ -24,7 +24,7 @@ function View({ payload }: { payload: MenuItemsData }) {
       </>
     );
   }
-  const { ctx, access, outletSlug, rows, categories, variants, taxes, tables, qr } = payload;
+  const { ctx, access, outletSlug, rows, categories, variants, taxes, tables, qr, subOutlet } = payload;
   const canWrite = !ctx.isPlatformAdmin && can(access.role, "item:write");
-  return <MenuItemsView outletSlug={outletSlug} rows={rows} categories={categories} variants={variants} taxes={taxes} tables={tables} qrEnabled={qr} canManageQr={canWrite && (access.role === "OWNER" || access.role === "MANAGER")} canWrite={canWrite} showCost={can(access.role, "stock:cost")} />;
+  return <MenuItemsView outletSlug={outletSlug} rows={rows} categories={categories} variants={variants} taxes={taxes} tables={tables} qrEnabled={qr} canManageQr={subOutlet.dineInEnabled && canWrite && (access.role === "OWNER" || access.role === "MANAGER")} canWrite={canWrite} showCost={can(access.role, "stock:cost")} />;
 }

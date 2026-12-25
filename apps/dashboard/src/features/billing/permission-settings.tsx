@@ -9,6 +9,8 @@ import { useState, useTransition } from "react";
 import { saveBillingPermissionsAction, setBillingRoleAction } from "@/features/billing/api";
 import { SidePanel } from "@/shared/ui/side-panel";
 import { BILLING_PERMISSIONS, type BillingRole } from "@outlett/auth/billing-permissions";
+import { roleLabel as dashboardRoleLabel } from "@outlett/auth/permissions";
+import { PasswordInput } from "@ui/password-input";
 import { Button } from "@ui/button";
 import { useConfirm } from "@ui/confirm-dialog";
 import { IconAction } from "@ui/icon-action";
@@ -56,32 +58,36 @@ function PermissionChecklist({ checked, onChange, disabled, readOnly = false }: 
 }
 
 type RoleProps = { outletSlug: string; role: BillingRole; roleLabel: string };
-type StaffOption = { id: string; name: string; username: string | null; subOutletName: string };
+type StaffOption = { id: string; name: string; username: string | null; role: string; subOutletId: string | null };
 
-export function AddBillingStaff({ outletSlug, role, roleLabel, staff }: RoleProps & { staff: StaffOption[] }) {
+export function AddBillingStaff({ outletSlug, role, roleLabel, staff, locations }: RoleProps & { staff: StaffOption[]; locations: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false);
   const [userId, setUserId] = useState("");
+  const [pin, setPin] = useState("");
+  const ownerSelected = staff.some((member) => member.id === userId && member.role === "OWNER");
+  const [subOutletId, setSubOutletId] = useState("");
   const [checked, setChecked] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
   return (
     <>
-      <Button size="sm" type="button" onClick={() => { setUserId(""); setChecked([]); setError(""); setOpen(true); }}>
+      <Button size="sm" type="button" onClick={() => { setUserId(""); setPin(""); setSubOutletId(""); setChecked([]); setError(""); setOpen(true); }}>
         <UserPlus /> Add {roleLabel}
       </Button>
       <SidePanel open={open} onClose={() => { if (!pending) setOpen(false); }} title={`Add ${roleLabel}`}>
-        {staff.length === 0 ? (
-          <p className="text-sm text-muted-foreground">There are no eligible Staff accounts. Add a Staff member in Team and assign them to an active sub-outlet first.</p>
+        {staff.length === 0 || locations.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{staff.length === 0 ? "All active members already have access to this app." : "Add an active sub-outlet before assigning app access."}</p>
         ) : (
           <Form className="space-y-4" onSubmit={() => {
-            if (!userId || !checked.length || pending) return;
+            if (!userId || !subOutletId || !checked.length || pending) return;
             setError("");
             start(async () => {
               try {
-                const result = await setBillingRoleAction(outletSlug, userId, role, checked);
+                const result = await setBillingRoleAction(outletSlug, userId, role, checked, subOutletId, ownerSelected && pin ? pin : undefined);
                 if (!result.ok) return setError(result.message);
                 notify(result.message);
+                setPin("");
                 setOpen(false);
               } catch (error) {
                 setError(error instanceof Error ? error.message : "Could not add this person.");
@@ -89,26 +95,47 @@ export function AddBillingStaff({ outletSlug, role, roleLabel, staff }: RoleProp
             });
           }}>
             <label className="block text-sm font-medium">
-              Staff member
+              Outlet member
               <FormSelect
                 className="mt-1.5 h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
                 value={userId}
                 disabled={pending}
-                onChange={(event) => { setUserId(event.target.value); setChecked([]); setError(""); }}
+                onChange={(event) => {
+                  const id = event.target.value;
+                  const assigned = staff.find((member) => member.id === id)?.subOutletId;
+                  setUserId(id);
+                  setPin("");
+                  setSubOutletId(locations.find((location) => location.id === assigned)?.id ?? (locations.length === 1 ? locations[0].id : ""));
+                  setChecked([]);
+                  setError("");
+                }}
                 required
               >
-                <option value="" disabled>Choose a staff member</option>
+                <option value="" disabled>Choose an outlet member</option>
                 {staff.map((person) => (
-                  <option key={person.id} value={person.id}>{person.name}{person.username ? ` (@${person.username})` : ""} · {person.subOutletName}</option>
+                  <option key={person.id} value={person.id}>{person.name}{person.username ? ` (@${person.username})` : ""} · {dashboardRoleLabel(person.role)}</option>
                 ))}
               </FormSelect>
             </label>
-            <p className="text-sm text-muted-foreground">Choose at least one permission to grant app access.</p>
+            <label className="block text-sm font-medium">
+              App location
+              <FormSelect className="mt-1.5 w-full rounded-lg border border-input bg-background px-3" value={subOutletId}
+                required disabled={pending || !userId} onChange={(event) => setSubOutletId(event.target.value)}>
+                <option value="" disabled>Choose a sub-outlet</option>
+                {locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
+              </FormSelect>
+            </label>
+            {ownerSelected && (
+              <PasswordInput label={`New ${roleLabel} PIN (optional)`} name="pin" value={pin}
+                onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric" pattern="[0-9]{6}" autoComplete="new-password" disabled={pending} />
+            )}
+            <p className="text-sm text-muted-foreground">The member keeps their Dashboard role. Choose the permissions they need in this app.</p>
             <PermissionChecklist checked={checked} onChange={setChecked} disabled={pending || !userId} />
             {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={pending || !userId || checked.length === 0}>{pending && <Loader2 className="animate-spin" />}Add with permissions</Button>
+              <Button type="submit" disabled={pending || !userId || !subOutletId || checked.length === 0}>{pending && <Loader2 className="animate-spin" />}Add with permissions</Button>
             </div>
           </Form>
         )}
@@ -156,7 +183,7 @@ export function BillingStaffDetails({ outletSlug, role, roleLabel, person, permi
     const app = role === "BILLER" ? "Billing" : "Captain";
     if (await confirm({
       title: `Remove ${person.name}’s ${app} access?`,
-      description: "They’ll move back to Staff and stay on the outlet’s team.",
+      description: "They’ll keep their Dashboard role and access to any other app.",
       actionLabel: "Remove app access",
       destructive: true,
     })) save(true);

@@ -106,7 +106,7 @@ export async function createMenuCategoryAction(outletSlug: string, _: ActionStat
   return run(async () => {
     await createMenuCategory(ctx, parsed.data.name);
     return `${parsed.data.name} added.`;
-  }, ctx.outletId);
+  });
 }
 
 export async function renameMenuCategoryAction(outletSlug: string, id: string, _: ActionState, formData: FormData): Promise<ActionState> {
@@ -116,12 +116,12 @@ export async function renameMenuCategoryAction(outletSlug: string, id: string, _
   return run(async () => {
     await renameMenuCategory(ctx, id, parsed.data.name);
     return `Renamed to ${parsed.data.name}.`;
-  }, ctx.outletId);
+  });
 }
 
 export async function deleteMenuCategoryAction(outletSlug: string, id: string): Promise<ActionState> {
   const { ctx } = await requireOutletContext(outletSlug);
-  return run(async () => `${await deleteMenuCategory(ctx, id)} deleted.`, ctx.outletId);
+  return run(async () => `${await deleteMenuCategory(ctx, id)} deleted.`);
 }
 
 const orderSchema = z.array(z.uuid()).min(1).max(5000);
@@ -134,7 +134,7 @@ export async function reorderMenuAction(outletSlug: string, kind: "items" | "cat
   return run(async () => {
     await reorderMenu(ctx, kind, parsed.data);
     return "Order saved.";
-  }, ctx.outletId);
+  });
 }
 
 export async function setDineInQrAction(outletSlug: string, enabled: boolean) {

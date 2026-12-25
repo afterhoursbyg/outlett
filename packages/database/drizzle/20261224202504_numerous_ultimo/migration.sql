@@ -1,0 +1,1 @@
+ALTER TABLE "sub_outlets" ADD COLUMN "dine_in_enabled" boolean DEFAULT true NOT NULL;

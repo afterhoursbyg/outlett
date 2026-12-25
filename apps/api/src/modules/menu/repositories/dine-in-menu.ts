@@ -14,7 +14,7 @@ async function findDineInTable(tx: Tx, tableId: string) {
     from dining_tables t
     join sub_outlets s on s.id = t.sub_outlet_id and s.outlet_id = t.outlet_id
     join outlets o on o.id = t.outlet_id
-    where t.id = ${tableId} and t.active and s.active and not s.outlet_stock and s.dine_in_qr_enabled and o.status = 'ACTIVE'`);
+    where t.id = ${tableId} and t.active and s.active and not s.outlet_stock and s.dine_in_enabled and s.dine_in_qr_enabled and o.status = 'ACTIVE'`);
   return table;
 }
 
