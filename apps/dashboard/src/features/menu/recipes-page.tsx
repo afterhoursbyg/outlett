@@ -120,10 +120,12 @@ function View({ payload }: { payload: RecipesData }) {
           </CardContent>
         </Card>
       )}
-      <SidePanel open={!!selected} title={selected?.name ?? "Recipe ingredients"} subtitle="Ingredients per portion"
-        onClose={() => void navigate({ pathname, search }, { replace: true, preventScrollReset: true })}>
-        {selected && <RecipeIngredients key={selected.id} outletSlug={outletSlug} item={selected} ingredients={ingredients} canWrite={canWrite} showCost={showCost} />}
-      </SidePanel>
+      {selected && (
+        <SidePanel open title={selected.name} subtitle="Ingredients per portion"
+          onClose={() => void navigate({ pathname, search }, { replace: true, preventScrollReset: true })}>
+          <RecipeIngredients key={selected.id} outletSlug={outletSlug} item={selected} ingredients={ingredients} canWrite={canWrite} showCost={showCost} />
+        </SidePanel>
+      )}
     </>
   );
 }

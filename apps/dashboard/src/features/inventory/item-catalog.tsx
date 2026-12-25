@@ -7,10 +7,10 @@ import { ListToolbar, Pagination, type ListCtx } from "@/shared/ui/list-controls
 import { ItemsTable } from "@/features/inventory/items-table";
 import { EmptyState, PageHeader } from "@/shared/ui/page-parts";
 import { Card, CardContent } from "@ui/card";
-import { matchesSearch, paginate, sortRows, type ListSpec } from "@core/lib/list-params";
+import { matchesSearch, paginate, parseList, sortRows, type ListSpec } from "@core/lib/list-params";
 import { can, inventoryItemWritePermission } from "@outlett/auth/permissions";
 
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { DashboardData } from "@/shared/api/dashboard-data";
 import type { ItemCatalogData } from "@outlett/types/dashboard/outlet/inventory-item-catalog";
 
@@ -24,11 +24,15 @@ export type CatalogKind = "RAW_MATERIAL" | "PRODUCT";
 
 export function ItemCatalogPage({ kind }: { kind: CatalogKind }) {
   const { outletSlug } = useParams();
-  return <DashboardData<ItemCatalogData> path={`outlet/${encodeURIComponent(outletSlug!)}/inventory/${kind === "PRODUCT" ? "products" : "raw-materials"}`}>{(payload) => <View payload={payload} />}</DashboardData>;
+  return <DashboardData<ItemCatalogData> includeSearch={false} path={`outlet/${encodeURIComponent(outletSlug!)}/inventory/${kind === "PRODUCT" ? "products" : "raw-materials"}`}>{(payload) => <View payload={payload} />}</DashboardData>;
 }
 
 function View({ payload }: { payload: ItemCatalogData }) {
-  const { ctx, access, categoryRows, unitRows, all, category, state, q, kind, c, outletSlug } = payload;
+  const { ctx, access, categoryRows, unitRows, all, kind, c, outletSlug } = payload;
+  const [search] = useSearchParams();
+  const state = parseList(Object.fromEntries(search), catalogSpec);
+  const category = search.get("category") ?? "";
+  const { q } = state;
   const canWrite = !ctx.isPlatformAdmin && can(access.role, inventoryItemWritePermission(kind));
 
   const categories = categoryRows.map((c) => ({ id: c.id, name: c.name }));
@@ -38,7 +42,7 @@ function View({ payload }: { payload: ItemCatalogData }) {
   const page = paginate(sorted, state.page, state.size);
   const list: ListCtx = { state, spec: catalogSpec, extra: category ? { category } : {} };
   const codeRe = new RegExp(`^${c.prefix}(\\d+)$`);
-  const highest = Math.max(0, ...all.map((i) => Number(codeRe.exec(i.code)?.[1] ?? 0)));
+  const highest = all.reduce((max, item) => Math.max(max, Number(codeRe.exec(item.code)?.[1] ?? 0)), 0);
   const nextCode = `${c.prefix}${String(highest + 1).padStart(3, "0")}`;
   const form = <FormPanel title={`New ${c.singular}`} description={`The code is assigned automatically. Stock starts at zero. Use Edit stock on the Stock tab in ${kind === "PRODUCT" ? "this sub-outlet" : "Outlet Store"} to set the quantity.`} buttonLabel={all.length ? `New ${c.singular}` : `Add first ${c.singular}`}><ItemForm kind={kind} outletSlug={outletSlug} categories={categories} units={units} nextCode={nextCode} /></FormPanel>;
 

@@ -271,6 +271,7 @@ export function AppShell({
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const base = `/outlet/${outletSlug}`;
+  const compactInventoryPage = pathname === `${base}/inventory/raw-materials` || pathname === `${base}/inventory/recipes`;
   const accountant = role === "ACCOUNTANT";
   const accountantDashboard = accountant && pathname === base;
 
@@ -585,7 +586,7 @@ export function AppShell({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-md sm:px-6">
+          <header className={cn("sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-md sm:px-6", compactInventoryPage && "max-sm:bg-background max-sm:backdrop-filter-none")}>
             <Tooltip content="Open menu" side="bottom">
               <Button
                 variant="ghost"

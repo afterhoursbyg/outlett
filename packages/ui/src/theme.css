@@ -122,6 +122,13 @@
   }
 }
 
+/* Mobile Safari zooms when a text field smaller than 16px gains focus. */
+@media (any-pointer: coarse) {
+  :is(input:not([type="button"], [type="checkbox"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="radio"], [type="range"], [type="reset"], [type="submit"]), textarea, select) {
+    font-size: 16px;
+  }
+}
+
 /* Use the staff sign-in spacing for labeled form controls and inline errors. */
 label > [data-validation-field]:not([type="checkbox"], [type="radio"], [type="hidden"]),
 label + [data-password-control] {

@@ -80,9 +80,11 @@ export function RecordLogsButton({ outletSlug, kind, id, name }: { outletSlug: s
   return (
     <>
       <IconAction label={kind === "table_changes" || kind === "menu_settings" || kind === "outlet_activity" ? title : "Logs"} icon={History} active={open} aria-haspopup="dialog" onClick={() => setOpen(true)} />
-      <SidePanel open={open} onClose={() => setOpen(false)} title={title} subtitle={name}>
-        <LogsBody outletSlug={outletSlug} kind={kind} id={id} />
-      </SidePanel>
+      {open && (
+        <SidePanel open onClose={() => setOpen(false)} title={title} subtitle={name}>
+          <LogsBody outletSlug={outletSlug} kind={kind} id={id} />
+        </SidePanel>
+      )}
     </>
   );
 }
